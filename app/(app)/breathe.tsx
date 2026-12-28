@@ -27,7 +27,7 @@ export default function Breathe() {
   const router = useRouter();
   const tr = useTr();
   const { c } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const reduce = useReducedMotion();
   const focused = useIsFocused();
   const [here, setHere] = useState(true);
@@ -69,8 +69,9 @@ export default function Breathe() {
             {Array.from({ length: BREATHS }, (_, i) => <Ellipse key={i} cx={0} cy={-56} rx={24} ry={43} fill={i < step.n ? c.brand : c.mauve} fillOpacity={i < step.n ? 0.62 : 0.2} transform={`rotate(${i * 36})`} />)}
           </Svg>
         </Animated.View>
-        <View style={{ minHeight: 104, gap: 8, alignItems: 'center' }}>
+        <View style={{ minHeight: 112 * Math.max(1, fontScale), gap: 8, alignItems: 'center' }}>
           <Animated.View key={part} entering={FadeIn.duration(420)}><Text variant="headline" align="center" accessibilityLiveRegion="polite">{WORDS[part]}</Text></Animated.View>
+          {/* The room below is kept for the longest line, so the flower stays where it is. */}
           <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 320 }}>{line}</Text>
         </View>
       </View>
