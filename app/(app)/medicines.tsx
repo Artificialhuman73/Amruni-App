@@ -1,5 +1,6 @@
+import { Press } from '@/ui/Press';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Page, Section } from '@/ui/Page';
@@ -11,7 +12,7 @@ import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
 import { LinkRow, Note } from '@/ui/Rows';
 import { EmptyState, OfflineBanner, ProgressBar, Skeleton } from '@/ui/Feedback';
-import { Pill, Plus } from '@/ui/icons';
+import { Pill, Plus, WifiOff } from '@/ui/icons';
 import { IconButton } from '@/ui/IconButton';
 import { useSnackbar } from '@/ui/Snackbar';
 import { qk, useMeds } from '@/features/queries';
@@ -82,7 +83,7 @@ export default function Medicines() {
   const { c } = useTheme();
   const qc = useQueryClient();
   const snack = useSnackbar();
-  const { medications, past, today: due, isLoading } = useMeds();
+  const { medications, past, today: due, isLoading, isError, data: known, refetch } = useMeds();
   const adherence = useQuery({ queryKey: ['adherence'], queryFn: () => medsApi.adherence(14), enabled: medications.some((m) => m.times?.length) });
   const [sheet, setSheet] = useState<{ med: Medication | null } | null>(null);
   const taken = due.filter((d) => d.taken).length;
@@ -101,7 +102,9 @@ export default function Medicines() {
   return (
     <Page title="Medicines" right={<IconButton icon={Plus} label="Add a medicine" onPress={() => setSheet({ med: null })} />} gap={28} onRefresh={() => qc.invalidateQueries({ queryKey: qk.meds })}>
       <OfflineBanner />
-      {isLoading ? <><Skeleton h={120} r={18} /><Skeleton h={180} r={18} /></> : !medications.length && !past.length ? (
+      {isLoading ? <><Skeleton h={120} r={18} /><Skeleton h={180} r={18} /></> : isError && !known ? (
+        <EmptyState icon={WifiOff} tone="error" title="Your medicines couldn't load" body="They are safe. Check your connection, and keep taking them as usual." action="Try again" onAction={() => void refetch()} />
+      ) : !medications.length && !past.length ? (
         <EmptyState icon={Pill} title="No medicines yet" body="Add what you take and we will remind you, quietly. Anything a doctor prescribes here appears by itself." action="Add a medicine" onAction={() => setSheet({ med: null })} />
       ) : null}
 
@@ -111,14 +114,14 @@ export default function Medicines() {
           <Group>
             {[...due].sort((a, b) => (a.slot < b.slot ? -1 : 1)).map((d, i) => (
               <Animated.View key={`${d.id}-${d.slot}`} layout={LinearTransition.duration(200)}>
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: d.taken }} accessibilityLabel={`${d.name}, ${clock(d.slot)}`} onPress={() => mark(d)}
+                <Press accessibilityRole="checkbox" accessibilityState={{ checked: d.taken }} accessibilityLabel={`${d.name}, ${clock(d.slot)}`} onPress={() => mark(d)}
                   style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: i === due.length - 1 ? 0 : 1, borderBottomColor: c.divider }}>
                   <View style={{ flex: 1 }}>
                     <Text variant="body" weight="semi" color={d.taken ? 'inkMuted' : 'ink'} asIs>{d.name}</Text>
                     <Text variant="bodySm" color="inkMuted">{[clock(d.slot), d.dose].filter(Boolean).join(' · ')}</Text>
                   </View>
                   <Tick on={d.taken} />
-                </Pressable>
+                </Press>
               </Animated.View>
             ))}
           </Group>

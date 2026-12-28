@@ -1,4 +1,5 @@
-import { Pressable, View } from 'react-native';
+import { Press } from '@/ui/Press';
+import { View } from 'react-native';
 import { Text } from '@/ui/Text';
 import { Card } from '@/ui/Surface';
 import { Checkbox, Radio, Switch } from '@/ui/Controls';
@@ -30,7 +31,7 @@ export function ShareChooser({ value, onChange, history, doctorName }: { value: 
       {(['all', 'selected', 'none'] as ShareMode[]).map((m) => {
         const on = value.mode === m;
         return (
-          <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${SHARE_MODES[m].label}. ${sub[m]}`}
+          <Press key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${SHARE_MODES[m].label}. ${sub[m]}`}
             onPress={() => { tap(); onChange({ mode: m, categories: m === 'selected' ? cats : [], documentIds: m === 'selected' ? docs : [] }); }}
             style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: on ? c.brand : c.borderStrong, backgroundColor: on ? c.brandSoft : c.surface }}>
             <View style={{ marginTop: 1 }}><Radio selected={on} /></View>
@@ -38,7 +39,7 @@ export function ShareChooser({ value, onChange, history, doctorName }: { value: 
               <Text variant="body" weight="bold" color={on ? 'onBrandSoft' : 'ink'}>{SHARE_MODES[m].label}</Text>
               <Text variant="bodySm" color={on ? 'onBrandSoft' : 'inkSubtle'}>{sub[m]}</Text>
             </View>
-          </Pressable>
+          </Press>
         );
       })}
 
@@ -47,14 +48,14 @@ export function ShareChooser({ value, onChange, history, doctorName }: { value: 
           {HISTORY_CATEGORIES.map((cat, i) => {
             const n = counts[cat.id] ?? 0;
             return (
-              <Pressable key={cat.id} accessibilityRole="checkbox" accessibilityState={{ checked: cats.includes(cat.id) }} onPress={() => toggleCat(cat.id)}
+              <Press key={cat.id} accessibilityRole="checkbox" accessibilityState={{ checked: cats.includes(cat.id) }} onPress={() => toggleCat(cat.id)}
                 style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: i === HISTORY_CATEGORIES.length - 1 ? 0 : 1, borderBottomColor: c.divider }}>
                 <Checkbox checked={cats.includes(cat.id)} />
                 <View style={{ flex: 1 }}>
                   <Text variant="body" weight="semi">{cat.patient}</Text>
                   <Text variant="labelSm" weight="regular" color="inkSubtle">{n ? `${n} saved` : cat.hint}</Text>
                 </View>
-              </Pressable>
+              </Press>
             );
           })}
         </Card>

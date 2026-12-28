@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
+import { Linking, RefreshControl, useWindowDimensions, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import Animated, { FadeInDown, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
@@ -166,7 +166,7 @@ function HomeLarge() {
       <View style={{ gap: 20, paddingTop: 12 }}>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <View style={{ flex: 1 }}><Text variant="bodyLg" color="inkMuted" style={big}>{greeting()}</Text><Text variant="display" accessibilityRole="header">{name || 'Welcome'}</Text></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.push('/settings')}><PhotoAvatar size={60} /></Pressable>
+          <Press accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.push('/settings')}><PhotoAvatar size={60} /></Press>
         </View>
         <Card padded={20}>
           <Text variant="title">Next visit</Text>

@@ -8,7 +8,7 @@ import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Controls';
 import { EmptyState, Loading } from '@/ui/Feedback';
 import { Pair } from '@/ui/Rows';
-import { Package, ShoppingBag } from '@/ui/icons';
+import { Package, ShoppingBag, WifiOff } from '@/ui/icons';
 import { Qty } from '@/features/shop/Qty';
 import { KitArt } from '@/features/shop/look';
 import { STORE_ORDER } from '@/lib/unfinished';
@@ -52,6 +52,7 @@ export default function Checkout() {
     </Page>
   );
   if (q.isLoading) return <Page title="Your basket"><Loading /></Page>;
+  if (q.isError && !q.data) return <Page title="Your basket"><EmptyState icon={WifiOff} tone="error" title="The store couldn't load" body="Your basket is safe. Check your connection." action="Try again" onAction={() => void q.refetch()} /></Page>;
   if (!lines.length && !busy) return <Page title="Your basket"><EmptyState icon={ShoppingBag} title="Nothing here yet" action="See the store" onAction={() => router.dismissTo('/store')} />{sheet}</Page>;
   return (
     <Page title="Your basket" footer={<Button label={`Pay ${rupees(total)}`} loading={busy} onPress={go} />}>

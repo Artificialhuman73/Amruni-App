@@ -7,7 +7,7 @@ import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { Card, Tag, SectionLabel } from '@/ui/Surface';
 import { EmptyState, Loading } from '@/ui/Feedback';
-import { CircleAlert } from '@/ui/icons';
+import { CircleAlert, WifiOff } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { bookingApi } from '@/services/endpoints';
 import { doctorName } from '@/lib/appointments';
@@ -33,6 +33,7 @@ export default function Summary() {
   useEffect(() => { if (has) void markNotesRead(id); }, [has, id]);
 
   if (q.isLoading) return <Screen><AppBar /><Loading /></Screen>;
+  if (!a && q.isError) return <Screen><AppBar /><EmptyState icon={WifiOff} tone="error" title="This summary couldn't load" body="Check your connection." action="Try again" onAction={() => void q.refetch()} /></Screen>;
   if (!a) return <Screen><AppBar /><EmptyState icon={CircleAlert} title="Summary not found" action="Back" onAction={() => router.back()} /></Screen>;
 
   const r = a.record;

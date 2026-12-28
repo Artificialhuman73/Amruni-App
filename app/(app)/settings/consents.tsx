@@ -42,6 +42,7 @@ export default function Consents() {
   );
   return (
     <Page title="Consents" intro="What you have agreed to, and since when. Change your mind any time.">
+      {q.isError && !q.data ? <Note>We couldn't check your latest choices. What you see here is what this phone remembers.</Note> : null}
       <Section title="Needed to use Amruni">
         {rows(CONSENTS.filter((d) => d.required), true)}
         <Note>To withdraw these, close your account from Your data.</Note>

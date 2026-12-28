@@ -926,6 +926,20 @@ export const KN_SCREENS: Record<string, string> = {
   'Complete': 'ಪರಿಪೂರ್ಣ',
   'Warm': 'ಬೆಚ್ಚಗಿನ ಭಾವ',
   'Time for myself': 'ನನಗಾಗಿ ಸಮಯ',
+  // When something could not be loaded
+  'We couldn\'t load your contacts. You can still call 112.': 'ನಿಮ್ಮ ಸಂಪರ್ಕಗಳನ್ನು ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಆದರೂ 112 ಗೆ ಕರೆ ಮಾಡಬಹುದು.',
+  'Your contacts couldn\'t load, so nothing was sent. Call 112.': 'ನಿಮ್ಮ ಸಂಪರ್ಕಗಳು ತೆರೆಯಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ಕಳುಹಿಸಿಲ್ಲ. 112 ಗೆ ಕರೆ ಮಾಡಿ.',
+  'Your medicines couldn\'t load': 'ನಿಮ್ಮ ಔಷಧಿಗಳು ತೆರೆಯಲಿಲ್ಲ',
+  'They are safe. Check your connection, and keep taking them as usual.': 'ಅವು ಸುರಕ್ಷಿತವಾಗಿವೆ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ, ಮತ್ತು ಎಂದಿನಂತೆ ಔಷಧಿ ತೆಗೆದುಕೊಳ್ಳಿ.',
+  'We couldn\'t check who has a link': 'ಯಾರ ಬಳಿ ಲಿಂಕ್ ಇದೆ ಎಂದು ನೋಡಲು ಆಗಲಿಲ್ಲ',
+  'Links you shared still work. Check your connection.': 'ನೀವು ಹಂಚಿದ ಲಿಂಕ್‌ಗಳು ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ.',
+  'This summary couldn\'t load': 'ಈ ಸಾರಾಂಶ ತೆರೆಯಲಿಲ್ಲ',
+  'This receipt couldn\'t load': 'ಈ ರಸೀದಿ ತೆರೆಯಲಿಲ್ಲ',
+  'Your basket is safe. Check your connection.': 'ನಿಮ್ಮ ಬುಟ್ಟಿ ಸುರಕ್ಷಿತವಾಗಿದೆ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ.',
+  'We couldn\'t reach the clinic, so you cannot book right now. Tele-MANAS on 14416 is free and open day and night.': 'ಕ್ಲಿನಿಕ್ ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಈಗ ಕಾಯ್ದಿರಿಸಲು ಆಗುವುದಿಲ್ಲ. Tele-MANAS 14416 ಉಚಿತ, ಹಗಲು ರಾತ್ರಿ ತೆರೆದಿರುತ್ತದೆ.',
+  'We couldn\'t check your latest choices. What you see here is what this phone remembers.': 'ನಿಮ್ಮ ಇತ್ತೀಚಿನ ಆಯ್ಕೆಗಳನ್ನು ನೋಡಲು ಆಗಲಿಲ್ಲ. ಇಲ್ಲಿ ಕಾಣುವುದು ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿದಿರುವುದು.',
+  'The details are in Consult.': 'ವಿವರಗಳು ವೈದ್ಯರ ಪುಟದಲ್ಲಿವೆ.',
+  'Getting your contacts. You can still call 112.': 'ನಿಮ್ಮ ಸಂಪರ್ಕಗಳನ್ನು ತೆರೆಯುತ್ತಿದ್ದೇವೆ. 112 ಗೆ ಈಗಲೂ ಕರೆ ಮಾಡಬಹುದು.',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */
@@ -1078,4 +1092,5 @@ export const KN_SCREEN_PATTERNS: [RegExp, string][] = [
   [/^([\d,.]+) days of (.+)\.$/, '{2}, {1} ದಿನ.'],
   [/^(.+) sees only what you choose here\.$/, 'ನೀವು ಇಲ್ಲಿ ಆರಿಸಿದ್ದು ಮಾತ್ರ {1} ಅವರಿಗೆ ಕಾಣುತ್ತದೆ.'],
   // Mood names, words and reasons
+  // When something could not be loaded
 ];

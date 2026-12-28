@@ -91,9 +91,17 @@ export default function Sos() {
     };
   }, [pregnant, pregnancy, health]);
   const summary = medicalSummary(medical);
+  // Not loaded is not the same as having none: someone may have five, on a phone that cannot reach the server.
+  const { data: loaded, errorUpdateCount: failures, refetch } = contacts;
+  // Counted, so the page does not change under a finger each time it tries again.
+  const unknown = !loaded && failures > 0;
+  const nobody = useCallback(() => {
+    if (loaded) { setAdding(true); return; }
+    warn(); snack.show("Your contacts couldn't load, so nothing was sent. Call 112."); void refetch();
+  }, [loaded, refetch, snack]);
 
   const send = useCallback(async (test: boolean) => {
-    if (!list.length) { setAdding(true); return; }
+    if (!list.length) { nobody(); return; }
     setPhase('sending'); warn();
     const { fix, denied } = await currentFix();
     const body = smsBody(user.name, fix ? mapsLink(fix.lat, fix.lng) : null, medical, { test });
@@ -105,7 +113,7 @@ export default function Sos() {
     void logged.then((ok) => { if (ok) void qc.invalidateQueries({ queryKey: qk.sosAlerts }); else snack.show('The alert was written, but we could not add it to your list of alerts.'); });
     setOutcome({ located: Boolean(fix), denied, opened: sent !== 'unavailable', test });
     setPhase('done');
-  }, [list, user.name, medical, qc, snack]);  
+  }, [list, user.name, medical, qc, snack, nobody]);  
 
   const fire = useCallback(() => { fired.current = true; void send(false); }, [send]);
 
@@ -115,7 +123,7 @@ export default function Sos() {
   };
 
   const press = () => {
-    if (!list.length) { setAdding(true); return; }
+    if (!list.length) { nobody(); return; }
     fired.current = false; setHolding(true);
     stop.current();
     // The clock sends the alert, never the ring. With "reduce motion" on, an animation ends the
@@ -202,8 +210,8 @@ export default function Sos() {
       <View style={short ? { flex: 1 } : undefined}>
       <View style={{ alignItems: 'center', gap: 6, marginTop: -12 }}>
         <Text variant="headline" align="center">Emergency alert</Text>
-        <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 300 }}>
-          {list.length ? `${tr(reader ? 'Press the button and confirm.' : 'Hold the button.')} ${list.length === 1 ? tr('{who} will get an SMS with your location.', { who: list[0].name.trim().split(' ')[0] }) : tr('{n} contacts will get an SMS with your location.', { n: list.length })}` : 'Add someone first. They are who this alert reaches.'}
+        <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 300, minHeight: 44 }}>
+          {list.length ? `${tr(reader ? 'Press the button and confirm.' : 'Hold the button.')} ${list.length === 1 ? tr('{who} will get an SMS with your location.', { who: list[0].name.trim().split(' ')[0] }) : tr('{n} contacts will get an SMS with your location.', { n: list.length })}` : unknown ? "We couldn't load your contacts. You can still call 112." : !loaded ? 'Getting your contacts. You can still call 112.' : 'Add someone first. They are who this alert reaches.'}
         </Text>
       </View>
 
@@ -217,7 +225,7 @@ export default function Sos() {
               <Plus size={16} color={c.brand} /><Text variant="label" weight="bold" color="brand">Add</Text>
             </Pressable>
           </View>
-          {contacts.isLoading ? <Loading /> : list.length ? list.map((x, i) => (
+          {contacts.isLoading && !unknown ? <Loading /> : list.length ? list.map((x, i) => (
             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderTopWidth: i ? StyleSheet.hairlineWidth * 2 : 0, borderTopColor: c.divider }}>
               <View style={{ flex: 1 }}>
                 <Text variant="body" weight="bold">{x.name}{x.relation ? ` · ${x.relation.toLowerCase()}` : ''}</Text>
@@ -225,7 +233,7 @@ export default function Sos() {
               </View>
               <IconButton icon={X} label={tr('Remove {who}', { who: x.name })} size={18} color={c.inkSubtle} onPress={() => void remove(x)} />
             </View>
-          )) : <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>No emergency contacts yet. Add a partner, parent or friend.</Text>}
+          )) : unknown ? <View style={{ marginTop: 8, gap: 8 }}><Button label="Call 112 now" variant="danger" icon={Phone} onPress={() => Linking.openURL('tel:112')} /><Button label="Try again" variant="tonal" size="md" loading={contacts.isFetching} onPress={() => void refetch()} /></View> : <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>No emergency contacts yet. Add a partner, parent or friend.</Text>}
         </Card>
 
         <Card padded={16}>

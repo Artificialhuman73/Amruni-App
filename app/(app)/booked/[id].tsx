@@ -29,7 +29,7 @@ export default function Booked() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { c } = useTheme();
-  const { data: a } = useQuery({ queryKey: ['appointment', id], queryFn: () => bookingApi.get(id) });
+  const { data: a, isError } = useQuery({ queryKey: ['appointment', id], queryFn: () => bookingApi.get(id) });
 
   const ring = useSharedValue(0);
   const tick = useSharedValue(0);
@@ -61,7 +61,7 @@ export default function Booked() {
         </View>
         <Animated.View entering={FadeInDown.delay(900).duration(500)} style={{ alignItems: 'center' }}>
           <Text variant="display" style={{ marginTop: 24 }}>You're booked</Text>
-          {a ? <Text variant="bodyLg" color="inkMuted" align="center" style={{ marginTop: 8 }}>{whenLabel(a)}{'\n'}with {doctorName(a)}</Text> : null}
+          {a ? <Text variant="bodyLg" color="inkMuted" align="center" style={{ marginTop: 8 }}>{whenLabel(a)}{'\n'}with {doctorName(a)}</Text> : isError ? <Text variant="bodyLg" color="inkMuted" align="center" style={{ marginTop: 8 }}>The details are in Consult.</Text> : null}
         </Animated.View>
         {a ? (
           <Animated.View entering={FadeInDown.delay(1050).duration(500)} style={{ alignSelf: 'stretch', gap: 12, marginTop: 20 }}>
