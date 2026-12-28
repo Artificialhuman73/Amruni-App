@@ -944,17 +944,6 @@ export const KN_SCREENS: Record<string, string> = {
   'Anything you booked is still booked. Check your connection.': 'ನೀವು ಕಾಯ್ದಿರಿಸಿದ್ದು ಹಾಗೆಯೇ ಇದೆ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ.',
   'This profile couldn\'t load': 'ಈ ಪರಿಚಯ ಪುಟ ತೆರೆಯಲಿಲ್ಲ',
   'This doctor is no longer listed here.': 'ಈ ವೈದ್ಯರು ಈಗ ಇಲ್ಲಿ ಇಲ್ಲ.',
-  // Breathing page and small confirmations
-  'Breathe with a flower': 'ಹೂವಿನ ಜೊತೆ ಉಸಿರಾಡಿ',
-  'Ten slow breaths, under two minutes': 'ಹತ್ತು ನಿಧಾನ ಉಸಿರು, ಎರಡು ನಿಮಿಷಕ್ಕಿಂತ ಕಡಿಮೆ',
-  'Sit comfortably': 'ಆರಾಮವಾಗಿ ಕುಳಿತುಕೊಳ್ಳಿ',
-  'Breathe in': 'ಉಸಿರು ಒಳಗೆ ತೆಗೆದುಕೊಳ್ಳಿ',
-  'Breathe out': 'ಉಸಿರು ಹೊರಗೆ ಬಿಡಿ',
-  'Ten slow breaths': 'ಹತ್ತು ನಿಧಾನ ಉಸಿರು',
-  'In as the flower opens, out as it closes. If you feel dizzy, stop and breathe as usual.': 'ಹೂವು ಅರಳುವಾಗ ಒಳಗೆ, ಮುಚ್ಚುವಾಗ ಹೊರಗೆ. ತಲೆ ಸುತ್ತಿದರೆ ನಿಲ್ಲಿಸಿ, ಎಂದಿನಂತೆ ಉಸಿರಾಡಿ.',
-  'Notice your shoulders and your jaw. Stay here as long as you like.': 'ನಿಮ್ಮ ಭುಜ ಮತ್ತು ದವಡೆಯನ್ನು ಗಮನಿಸಿ. ಬೇಕಾದಷ್ಟು ಹೊತ್ತು ಇಲ್ಲೇ ಇರಿ.',
-  'Once more': 'ಮತ್ತೊಮ್ಮೆ',
-  'Your place is saved': 'ನಿಮ್ಮ ಜಾಗ ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ',
   'e.g. trouble sleeping, worry, low mood…': 'ಉದಾ. ನಿದ್ರೆ ಬಾರದಿರುವುದು, ಚಿಂತೆ, ಮನಸ್ಸು ಕುಗ್ಗಿರುವುದು…',
   'That is everything for today.': 'ಇವತ್ತಿನ ಎಲ್ಲವೂ ಆಯಿತು.',
   'Take this again': 'ಇದನ್ನು ಮತ್ತೆ ತೆಗೆದುಕೊಳ್ಳಿ',
@@ -971,6 +960,18 @@ export const KN_SCREENS: Record<string, string> = {
   'Keep editing': 'ತಿದ್ದುವುದನ್ನು ಮುಂದುವರಿಸಿ',
   'Your doctor wrote: {words}': 'ನಿಮ್ಮ ವೈದ್ಯರು ಬರೆದಿದ್ದು: {words}',
   'Amruni guesses the times from the prescription, and can get them wrong. Always follow what your doctor wrote. To change a time, open the medicine below.': 'Amruni ಚೀಟಿಯಿಂದ ಸಮಯವನ್ನು ಅಂದಾಜು ಮಾಡುತ್ತದೆ, ಅದು ತಪ್ಪಾಗಬಹುದು. ಯಾವಾಗಲೂ ನಿಮ್ಮ ವೈದ್ಯರು ಬರೆದಂತೆ ತೆಗೆದುಕೊಳ್ಳಿ. ಸಮಯ ಬದಲಾಯಿಸಲು ಕೆಳಗಿನ ಔಷಧಿಯನ್ನು ತೆರೆಯಿರಿ.',
+  'Choose your flow': 'ಸ್ರಾವ ಆರಿಸಿ',
+  'Please check that date. It does not fit a pregnancy now.': 'ದಯವಿಟ್ಟು ಆ ದಿನಾಂಕವನ್ನು ಪರಿಶೀಲಿಸಿ. ಅದು ಈಗಿನ ಗರ್ಭಧಾರಣೆಗೆ ಹೊಂದುವುದಿಲ್ಲ.',
+  'Breathe with a flower': 'ಹೂವಿನ ಜೊತೆ ಉಸಿರಾಡಿ',
+  'Ten slow breaths, under two minutes': 'ಹತ್ತು ನಿಧಾನ ಉಸಿರು, ಎರಡು ನಿಮಿಷಕ್ಕಿಂತ ಕಡಿಮೆ',
+  'Sit comfortably': 'ಆರಾಮವಾಗಿ ಕುಳಿತುಕೊಳ್ಳಿ',
+  'Breathe in': 'ಉಸಿರು ಒಳಗೆ ತೆಗೆದುಕೊಳ್ಳಿ',
+  'Breathe out': 'ಉಸಿರು ಹೊರಗೆ ಬಿಡಿ',
+  'Ten slow breaths': 'ಹತ್ತು ನಿಧಾನ ಉಸಿರು',
+  'In as the flower opens, out as it closes. If you feel dizzy, stop and breathe as usual.': 'ಹೂವು ಅರಳುವಾಗ ಒಳಗೆ, ಮುಚ್ಚುವಾಗ ಹೊರಗೆ. ತಲೆ ಸುತ್ತಿದರೆ ನಿಲ್ಲಿಸಿ, ಎಂದಿನಂತೆ ಉಸಿರಾಡಿ.',
+  'Notice your shoulders and your jaw. Stay here as long as you like.': 'ನಿಮ್ಮ ಭುಜ ಮತ್ತು ದವಡೆಯನ್ನು ಗಮನಿಸಿ. ಬೇಕಾದಷ್ಟು ಹೊತ್ತು ಇಲ್ಲೇ ಇರಿ.',
+  'Once more': 'ಮತ್ತೊಮ್ಮೆ',
+  'Your place is saved': 'ನಿಮ್ಮ ಜಾಗ ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */
@@ -1095,7 +1096,6 @@ export const KN_SCREEN_PATTERNS: [RegExp, string][] = [
   [/^([\d,.]+) replies\. Open the post$/, '{1} ಉತ್ತರಗಳು. ಪೋಸ್ಟ್ ತೆರೆಯಿರಿ'],
   [/^Post as (.+)$/, '{1} ಹೆಸರಿನಲ್ಲಿ ಹಾಕಿ'],
   // First steps and sign-in
-  [/^([\d,.]+) of ([\d,.]+)$/, '{2} ರಲ್ಲಿ {1}'],
   [/^Step ([\d,.]+) of ([\d,.]+)$/, '{2} ರಲ್ಲಿ {1} ನೇ ಹೆಜ್ಜೆ'],
   // Lines built from names and times
   [/^Shows (.+), until (.+)\.$/, '{1} ಕಾಣುತ್ತದೆ, {2} ವರೆಗೆ.'],
@@ -1126,4 +1126,5 @@ export const KN_SCREEN_PATTERNS: [RegExp, string][] = [
   // Mood names, words and reasons
   // When something could not be loaded
   [/^([\d,.]+) of 4 shared · opened once$/, '4ರಲ್ಲಿ {1} ಹಂಚಲಾಗಿದೆ · ಒಮ್ಮೆ ತೆರೆಯಲಾಗಿದೆ'],
+  [/^([\d,.]+) of ([\d,.]+)$/, '{2} ರಲ್ಲಿ {1}'],
 ];

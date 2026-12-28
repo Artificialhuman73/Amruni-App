@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppBar, Screen } from '@/ui/Screen';
@@ -26,6 +26,12 @@ export default function Community() {
   const q = useFeed(tag);
   const { cycles } = useWho();
   const posts = (q.data?.pages.flatMap((p) => p.posts) ?? []).filter((p) => postFits(p, cycles));
+  // A page can hold only posts that are not shown to this person. The list does not grow then, so it would never ask for the next one.
+  const pages = q.data?.pages ?? [];
+  const thin = posts.length < 8 || !pages.at(-1)?.posts.some((p) => postFits(p, cycles));
+  const more = thin && !!q.hasNextPage && !q.isError && pages.length < 20;
+  const { fetchNextPage, isFetching } = q;
+  useEffect(() => { if (more && !isFetching) void fetchNextPage(); }, [more, isFetching, fetchNextPage]);
   const pick = (t: string | null) => { tap(); setTag(t); };
   const write = () => router.push({ pathname: '/community/new', params: tag ? { tag } : {} });
 
@@ -54,7 +60,7 @@ export default function Community() {
           </View>
         }
         ListEmptyComponent={
-          q.isLoading ? <View style={{ gap: 12 }}><Skeleton h={168} r={20} /><Skeleton h={168} r={20} /><Skeleton h={168} r={20} /></View>
+          q.isLoading || more ? <View style={{ gap: 12 }}><Skeleton h={168} r={20} /><Skeleton h={168} r={20} /><Skeleton h={168} r={20} /></View>
             : q.isError ? <EmptyState icon={Users} title="The community did not load" body="Check your connection and try again." action="Try again" onAction={() => void q.refetch()} />
               : <EmptyState icon={Users} title={tag ? 'Nothing here yet' : 'Be the first to share'} body={tag ? 'No one has posted in this space. Yours could be the first.' : 'Someone is probably wondering the same thing as you.'} action="Share something" onAction={write} />
         }

@@ -60,7 +60,8 @@ export default function NewPost() {
       if (p.published === false) { setBusy(false); setHeld(true); return; }
       confirm(); setGuard(false); void act.refresh();
       snack.show('Your post is up.');
-      requestAnimationFrame(() => router.back());
+      // Someone who went back while it was being sent is already where they want to be.
+      requestAnimationFrame(() => { if (nav.isFocused()) router.back(); });
     } catch (e) { snack.show(apiError(e, 'Not posted yet. Your words are still here.')); setBusy(false); }
   };
 

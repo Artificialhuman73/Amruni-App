@@ -28,6 +28,8 @@ export default function Track() {
   const { cycle, settings, patchSettings } = useApp();
   const [pane, setPane] = useState<Pane>('cycle');
   const [day, setDay] = useState<string | null>(null);
+  const [started, setStarted] = useState(false);
+  const itStarted = () => { setStarted(true); setDay(today()); };
   const [setup, setSetup] = useState(false);
   const who = useWho();
 
@@ -84,7 +86,7 @@ export default function Track() {
         </View>
         {panes.length > 1 ? <Segmented value={active} onChange={setPane} label="What to track" options={panes} /> : null}
 
-        {active === 'conceive' ? <ConceivePane onSetup={() => setSetup(true)} onStarted={() => setDay(today())} /> : active === 'weight' ? <WeightPane /> : (
+        {active === 'conceive' ? <ConceivePane onSetup={() => setSetup(true)} onStarted={itStarted} /> : active === 'weight' ? <WeightPane /> : (
           <>
             {!cycle.lastPeriodStart ? (
               <Card padded={18} tint={c.brandSoft} borderColor="transparent">
@@ -107,7 +109,7 @@ export default function Track() {
               <Card padded={18}>
                 <Text variant="title">{`${view.late} day${view.late === 1 ? '' : 's'} late`}</Text>
                 <Text variant="body" color="inkMuted" style={{ marginTop: 4 }}>Stress, illness and travel all do this. If you could be pregnant, a home test is reliable from about now.</Text>
-                <View style={{ gap: 8, marginTop: 14 }}><Button label="It started" size="md" onPress={() => setDay(today())} /><Button label="Ask a doctor" variant="outlined" size="md" onPress={() => router.push({ pathname: '/(app)/(tabs)/consult', params: { spec: 'Gynaecology' } })} /></View>
+                <View style={{ gap: 8, marginTop: 14 }}><Button label="It started" size="md" onPress={itStarted} /><Button label="Ask a doctor" variant="outlined" size="md" onPress={() => router.push({ pathname: '/(app)/(tabs)/consult', params: { spec: 'Gynaecology' } })} /></View>
               </Card>
             ) : who.predictions && view.stale ? (
               <Card padded={18}>
@@ -165,7 +167,7 @@ export default function Track() {
         )}
       </View>
 
-      <LogDaySheet date={day} onClose={() => setDay(null)} />
+      <LogDaySheet date={day} started={started} onClose={() => { setDay(null); setStarted(false); }} />
       <SetupCycleSheet visible={setup} onClose={() => setSetup(false)} />
     </Screen>
   );

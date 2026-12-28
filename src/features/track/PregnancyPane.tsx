@@ -16,7 +16,7 @@ import { useApp } from '@/store/app';
 import { useSosContacts } from '@/features/queries';
 import { WeightPane } from './WeightPane';
 import { pregnancyView, TRIMESTER } from '@/lib/cycle';
-import { addDays, fmt, today } from '@/lib/dates';
+import { addDays, diffDays, fmt, today } from '@/lib/dates';
 import { MILESTONES, babySize } from '@/data/pregnancyWeeks';
 import { URGENCY_COPY, flagsFor } from '@/data/pregnancyRedFlags';
 import { confirm, tap, warn } from '@/lib/haptics';
@@ -83,6 +83,9 @@ export function PregnancyPane() {
   };
   const saveDue = () => {
     if (!dueDate) return;
+    // The week decides which warnings are shown, so a wrong year must not get through.
+    const from = diffDays(dueMode === 'lmp' ? dueDate : addDays(dueDate, -280), t);
+    if (from < 0 || from > 308) { snack.show('Please check that date. It does not fit a pregnancy now.'); return; }
     patchPregnancy(dueMode === 'lmp' ? { lastPeriodStart: dueDate, dueDateOverride: null } : { dueDateOverride: dueDate, lastPeriodStart: null });
     confirm(); setDueSheet(false);
   };
