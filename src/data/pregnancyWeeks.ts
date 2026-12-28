@@ -21,7 +21,7 @@ export const MILESTONES: { week: number; text: string; scanName?: string }[] = [
   { week: 8, text: 'Tiny fingers and toes are forming.' },
   { week: 12, text: 'End of first trimester. Risk of miscarriage drops significantly.', scanName: 'first-trimester scan' },
   { week: 20, text: 'Anatomy scan this week. Baby can hear your voice.', scanName: 'anatomy scan' },
-  { week: 28, text: 'Third trimester begins. Baby can open her eyes.', scanName: 'third-trimester check-in' },
-  { week: 36, text: 'Baby is considered early term. Time to finalise your birth plan.', scanName: 'birth-plan visit' },
+  { week: 28, text: "Third trimester begins. Your baby's eyes can open.", scanName: 'third-trimester check-in' },
+  { week: 36, text: 'Early term starts at week 37. Time to finalise your birth plan.', scanName: 'birth-plan visit' },
   { week: 40, text: 'Due week. Your baby is ready to meet the world.' },
 ];

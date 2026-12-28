@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   bookingApi, campApi, careApi, contentApi, doctorApi, historyApi, journalApi, medsApi, moodApi, sosApi, insuranceApi, consentApi, communityApi,
@@ -60,6 +61,9 @@ export function useNextAppointment() {
 
 export function useMeds() {
   const q = useQuery({ queryKey: qk.meds, queryFn: medsApi.list });
+  // Over midnight with the app open: the list is worked out again for the new day, also without a signal.
+  const day = useDay(); const seen = useRef(day); const again = q.refetch;
+  useEffect(() => { if (seen.current !== day) { seen.current = day; void again(); } }, [day, again]);
   return { ...q, medications: q.data?.medications ?? [], past: q.data?.past ?? [], today: q.data?.today ?? [] };
 }
 
