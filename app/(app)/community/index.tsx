@@ -9,7 +9,8 @@ import { EmptyState, OfflineBanner, Skeleton } from '@/ui/Feedback';
 import { Pencil, Users } from '@/ui/icons';
 import { PostCard } from '@/features/community/PostCard';
 import { useFeed } from '@/features/community/feed';
-import { tagLabel } from '@/features/community/tags';
+import { useWho } from '@/lib/who';
+import { postFits, tagLabel, tagsFor } from '@/features/community/tags';
 import { useCommunityTags } from '@/features/queries';
 import { tap } from '@/lib/haptics';
 import { GUTTER } from '@/theme/tokens';
@@ -23,7 +24,8 @@ export default function Community() {
   const [pulling, setPulling] = useState(false);
   const tags = useCommunityTags();
   const q = useFeed(tag);
-  const posts = q.data?.pages.flatMap((p) => p.posts) ?? [];
+  const { cycles } = useWho();
+  const posts = (q.data?.pages.flatMap((p) => p.posts) ?? []).filter((p) => postFits(p, cycles));
   const pick = (t: string | null) => { tap(); setTag(t); };
   const write = () => router.push({ pathname: '/community/new', params: tag ? { tag } : {} });
 
@@ -46,7 +48,7 @@ export default function Community() {
             {tags.data?.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER }} contentContainerStyle={{ gap: 8, paddingHorizontal: GUTTER }}>
                 <Chip kind="filter" label="All" selected={!tag} onPress={() => pick(null)} />
-                {tags.data.map((t) => <Chip key={t.id} kind="filter" label={tagLabel(t.id, t.label)} selected={tag === t.id} onPress={() => pick(t.id)} />)}
+                {tagsFor(tags.data, cycles).map((t) => <Chip key={t.id} kind="filter" label={tagLabel(t.id, t.label)} selected={tag === t.id} onPress={() => pick(t.id)} />)}
               </ScrollView>
             ) : null}
           </View>

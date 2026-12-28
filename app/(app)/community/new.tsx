@@ -17,7 +17,8 @@ import { useCommunityTags } from '@/features/queries';
 import { usePostActions } from '@/features/community/feed';
 import { HeldBack } from '@/features/community/HeldBack';
 import { IdentityWarning, useIdentityGuard } from '@/features/community/identity';
-import { tagLabel } from '@/features/community/tags';
+import { useWho } from '@/lib/who';
+import { tagLabel, tagsFor } from '@/features/community/tags';
 import { useTr } from '@/lib/i18n';
 import { confirm, tap } from '@/lib/haptics';
 import { fam } from '@/theme/type';
@@ -35,6 +36,7 @@ export default function NewPost() {
   const act = usePostActions();
   const all = useCommunityTags();
   const id = useIdentityGuard();
+  const { cycles } = useWho();
   const [type, setType] = useState<'text' | 'poll'>('text');
   const [text, setText] = useState('');
   const [options, setOptions] = useState(['', '']);
@@ -87,7 +89,7 @@ export default function NewPost() {
       {all.data?.length ? (
         <Section title="Where it belongs">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {all.data.map((t) => <Chip key={t.id} label={tagLabel(t.id, t.label)} selected={tags.includes(t.id)} onPress={() => { tap(); setTags(tags.includes(t.id) ? tags.filter((x) => x !== t.id) : [...tags, t.id]); }} />)}
+            {tagsFor(all.data, cycles).map((t) => <Chip key={t.id} role="checkbox" label={tagLabel(t.id, t.label)} selected={tags.includes(t.id)} onPress={() => { tap(); setTags(tags.includes(t.id) ? tags.filter((x) => x !== t.id) : [...tags, t.id]); }} />)}
           </View>
         </Section>
       ) : null}

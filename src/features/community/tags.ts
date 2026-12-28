@@ -5,3 +5,8 @@ const KNOWN: Record<string, string> = {
   'pregnancy-postpartum': 'Pregnancy & postpartum', 'body-image': 'Body image & self-care', random: 'Random / off-topic',
 };
 export const tagLabel = (id: string, fallback?: string) => RENAMED[id] ?? fallback ?? KNOWN[id] ?? id;
+
+/** Spaces about periods, pregnancy and hormones are not shown to someone they cannot apply to. */
+const CYCLES = ['menstruation', 'pregnancy-postpartum', 'pcos-hormones'];
+export const tagsFor = <T extends { id: string }>(tags: T[], cycles: boolean) => (cycles ? tags : tags.filter((t) => !CYCLES.includes(t.id)));
+export const postFits = (post: { tags: string[]; isMine?: boolean }, cycles: boolean) => cycles || !!post.isMine || !post.tags.some((t) => CYCLES.includes(t));

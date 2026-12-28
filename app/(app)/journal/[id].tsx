@@ -28,6 +28,7 @@ import { weatherLine } from '@/features/journal/weather';
 import { WeatherScene } from '@/features/journal/WeatherScene';
 import { IdentityWarning, useIdentityGuard } from '@/features/community/identity';
 import { tagLabel } from '@/features/community/tags';
+import { HeldBack } from '@/features/community/HeldBack';
 import { fmt, timeLabel } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
 import { confirm, tap } from '@/lib/haptics';
@@ -97,13 +98,15 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
       await journalApi.update(entry.id, { date: entry.date, text: entry.text, tags: entry.tags, moodLogId: entry.moodLogId ?? null, context: entry.context ?? {}, bringToAppointment: p.bringToAppointment ?? !!entry.bringToAppointment });
     } catch (e) { put(entry); snack.show(apiError(e, 'Could not change that. Try again.')); }
   };
+  const [held, setHeld] = useState(false);
   const publish = async () => {
     setBusy(true);
     try {
       const post = await journalApi.share(entry.id, anonymous);
       await qc.invalidateQueries({ queryKey: qk.journal }); void qc.invalidateQueries({ queryKey: ['feed'] });
       setShare(false); confirm();
-      if (post.published === false) snack.show('Shared for review. It will appear once our team has read it.');
+      // The safety check held it: help first, as it is for a post written in Community.
+      if (post.published === false) setHeld(true);
       else router.push({ pathname: '/community/[id]', params: { id: post.id } });
     } catch (e) { snack.show(apiError(e, 'Could not share this. Try again.')); } finally { setBusy(false); }
   };
@@ -206,6 +209,7 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
           </View>
         )}
       </Sheet>
+      <HeldBack visible={held} onClose={() => setHeld(false)} />
       <Sheet visible={remove} onClose={() => setRemove(false)} title="Delete this entry?">
         <View style={{ gap: 10 }}>
           <Text variant="body" color="inkMuted">{entry.sharedAsPostId ? 'It will be gone for good. The copy you shared stays in the community.' : 'It will be gone for good.'}</Text>
