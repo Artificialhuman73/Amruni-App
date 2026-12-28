@@ -59,7 +59,8 @@ export async function currentFix(): Promise<{ fix: Fix; denied: boolean }> {
     const last = await Location.getLastKnownPositionAsync({ maxAge: 60_000 });
     if (last) return { fix: { lat: last.coords.latitude, lng: last.coords.longitude }, denied: false };
     const got = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      // Without this Android may put a settings question on top, and our clock stands still behind it: the alert waited for an answer.
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }),
       new Promise<null>((r) => setTimeout(() => r(null), 8000)),
     ]);
     return { fix: got ? { lat: got.coords.latitude, lng: got.coords.longitude } : null, denied: false };
