@@ -15,10 +15,12 @@ import { useSnackbar } from '@/ui/Snackbar';
 import { profileApi } from '@/services/endpoints';
 import { apiError, statusOf } from '@/services/http';
 import { useClosure } from '@/features/queries';
-import { COLLECTED } from '@/lib/consent';
+import { collectedFor } from '@/lib/consent';
+import { useWho } from '@/lib/who';
 import { fmt, today } from '@/lib/dates';
 
 export default function YourData() {
+  const who = useWho();
   const qc = useQueryClient();
   const snack = useSnackbar();
   const closure = useClosure();
@@ -50,7 +52,7 @@ export default function YourData() {
   return (
     <Page title="Your data" gap={28}>
       <Section title="What we keep">
-        <Card padded={16}><View style={{ gap: 14 }}>{COLLECTED.map((x) => <View key={x.title}><Text variant="body" weight="semi">{x.title}</Text><Text variant="bodySm" color="inkMuted">{x.body}</Text></View>)}</View></Card>
+        <Card padded={16}><View style={{ gap: 14 }}>{collectedFor(who.cycles).map((x) => <View key={x.title}><Text variant="body" weight="semi">{x.title}</Text><Text variant="bodySm" color="inkMuted">{x.body}</Text></View>)}</View></Card>
         <Note icon={Lock}>Health details are encrypted before they are stored. We never sell your data.</Note>
       </Section>
       <Section title="Take a copy" hint="Your profile, moods, journal, checks, medicines and appointments in one file. Anyone who has the file can read it, so keep it somewhere safe.">

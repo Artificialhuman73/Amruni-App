@@ -21,6 +21,7 @@ import { newestFirst, useMoodHandoff } from '@/features/mood/handoff';
 import { useMoods } from '@/features/queries';
 import { fmt, today } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
+import { useWho } from '@/lib/who';
 import { confirm, tap } from '@/lib/haptics';
 import { fam } from '@/theme/type';
 
@@ -40,6 +41,7 @@ const clamp = (x: number, lo: number, hi: number) => { 'worklet'; return Math.mi
 
 export default function MoodPicker() {
   usePrivateScreen();
+  const who = useWho();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
@@ -109,7 +111,7 @@ export default function MoodPicker() {
     () => [...orderedWords(band, { pregnancy, usage: vocab.data?.words }), ...picked.filter((p) => !orderedWords(band, { pregnancy, usage: vocab.data?.words }).includes(p))],
     [band, pregnancy, vocab.data, picked],
   );
-  const groups = useMemo(() => orderedFactorGroups({ pregnancy, usage: vocab.data?.factors, extra: minted }), [pregnancy, vocab.data, minted]);
+  const groups = useMemo(() => orderedFactorGroups({ pregnancy, cycles: who.cycles, usage: vocab.data?.factors, extra: minted }), [pregnancy, who.cycles, vocab.data, minted]);
 
   const fv = fieldOf(finalValue);
   const label = labelOf(step === 0 ? band : finalValue);
