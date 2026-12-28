@@ -7,11 +7,13 @@ import { Text } from '@/ui/Text';
 import { Card, Avatar, SectionLabel } from '@/ui/Surface';
 import { Field, Switch } from '@/ui/Controls';
 import { Button } from '@/ui/Button';
-import { Loading } from '@/ui/Feedback';
+import { EmptyState, Loading } from '@/ui/Feedback';
+import { WifiOff } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
 import { useTheme } from '@/theme/ThemeProvider';
 import { ShareChooser } from '@/features/consult/ShareChooser';
 import { PaymentSheet } from '@/features/consult/PaymentSheet';
+import { choicesOf, retry } from '@/features/consult/hold';
 import { useConsentGate } from '@/features/consent/ConsentGate';
 import { useHistory, useInsurance, qk } from '@/features/queries';
 import { bookingApi, doctorApi, type Appointment, type Payment, type ShareChoice } from '@/services/endpoints';
@@ -27,7 +29,7 @@ import { confirm, warn } from '@/lib/haptics';
 /**
  * Book and pay. The order matters:
  *   consent (first time only) → hold the slot → pay → confirm → meeting link.
- * A booking is created once and reused if payment is cancelled and retried, so
+ * A booking is created once and reused if payment is cancelled and retried with nothing changed, so
  * a second tap, a slow network or a dismissed payment sheet can never create a
  * duplicate appointment (SRS NFR-009). The server holds the slot for ~10 minutes.
  */
@@ -53,9 +55,10 @@ export default function Book() {
   const [anonymous, setAnonymous] = useState(useApp.getState().settings.anonymousMode);
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState<Payment | null>(null);
-  const pending = useRef<{ appointmentId: string; payment: Payment; settled?: Settled } | null>(null);
+  const pending = useRef<{ appointmentId: string; payment: Payment; settled?: Settled; choices: string; at: number } | null>(null);
 
   const d = doc.data;
+  if (!d && doc.isError) return <Screen><AppBar /><EmptyState icon={WifiOff} tone="error" title="This page couldn't load" body="Nothing was booked. Check your connection." action="Try again" onAction={() => void doc.refetch()} /></Screen>;
   if (!d) return <Screen><AppBar /><Loading /></Screen>;
 
   const amount = mode === 'video' ? slot?.price ?? d.videoFee : d.chatFee;
@@ -84,12 +87,20 @@ export default function Book() {
     if (!(await gate.ensure())) return;
     setBusy(true);
     try {
+      const choices = choicesOf({ reason, anonymous: hidden, share: effectiveShare });
+      const old = pending.current;
+      if (old && !old.settled) {
+        // She may have turned on anonymous, or decided to share less, before trying again.
+        const next = retry(old, choices, Date.now());
+        if (next === 'swap') await bookingApi.cancel(old.appointmentId);
+        if (next !== 'keep') pending.current = null;
+      }
       if (!pending.current) {
         const res = await bookingApi.create({
           mode, slotId: mode === 'video' ? slot!.id : undefined, doctorId: mode === 'chat' ? d.id : undefined,
           reason: reason.trim(), anonymous: hidden, historyShare: effectiveShare,
         });
-        pending.current = { appointmentId: res.appointmentId, payment: res.payment };
+        pending.current = { appointmentId: res.appointmentId, payment: res.payment, choices, at: Date.now() };
       }
       const { appointmentId, payment, settled } = pending.current;
       if (settled) { await finish(appointmentId); return; }
@@ -139,6 +150,13 @@ export default function Book() {
             <SectionLabel>What {d.name} will see</SectionLabel>
             <ShareChooser value={share} onChange={setShare} history={history.data} doctorName={d.name} />
           </View>
+        ) : null}
+
+        {mode === 'video' && !slot && !slots.isLoading ? (
+          <Card tint={c.warningBg} borderColor={c.warningBorder} padded={14}>
+            <Text variant="body" style={{ color: c.warningInk }}>{slots.isError ? "We couldn't check this time. Check your connection." : 'That time is no longer free. Please pick another.'}</Text>
+            <View style={{ marginTop: 10 }}>{slots.isError ? <Button label="Try again" variant="tonal" size="sm" onPress={() => void slots.refetch()} /> : <Button label="Pick another time" variant="tonal" size="sm" onPress={() => router.back()} />}</View>
+          </Card>
         ) : null}
 
         {!insurance.data && !insurance.isLoading ? (

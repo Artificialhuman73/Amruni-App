@@ -3,7 +3,7 @@ import { BackHandler, Pressable, StyleSheet, TextInput, View, useWindowDimension
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Canvas, Rect, RadialGradient, vec } from '@shopify/react-native-skia';
-import Animated, { Easing, FadeInRight, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInRight, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -78,7 +78,12 @@ export default function MoodPicker() {
   const val = useSharedValue(v0);
   const colorVal = useSharedValue(v0);
   const trackW = useSharedValue(W - 48);
-  const bloomSize = Math.round(Math.max(96, Math.min(250, W * 0.6, H * 0.29)));
+  // A phone on its side is short: the flower gets its own column, and stays there through all three steps.
+  const side = H < 480 && W > H;
+  const sideW = side ? Math.round(W * 0.38) : 0;
+  const bloomSize = Math.round(Math.max(96, side ? Math.min(230, H * 0.56, sideW * 0.9) : Math.min(250, W * 0.6, H * 0.29)));
+  const sideY = useSharedValue(-1);
+  const sideK = useSharedValue(1);
   const smallSize = Math.min(step === 1 ? 112 : 92, bloomSize);
   // The flower's middle on the first step, measured below the top bar. Below zero until the layout is known.
   const restY = useSharedValue(-1);
@@ -90,20 +95,27 @@ export default function MoodPicker() {
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => { scrolled.value = e.contentOffset.y; });
   const flowerY = useDerivedValue(() => restY.value + (8 + small.value / 2 - scrolled.value - restY.value) * up.value);
-  const flower = useAnimatedStyle(() => ({
-    opacity: restY.value < 0 ? 0 : 1,
+  const flower = useAnimatedStyle(() => (side ? {
+    opacity: sideY.value < 0 ? 0 : 1,
+    transform: [{ translateY: sideY.value - bloomSize / 2 }, { scale: sideK.value }],
+  } : {
+    opacity: restY.value < 0 && up.value < 1 ? 0 : 1,
     transform: [{ translateY: flowerY.value - bloomSize / 2 }, { scale: restK.value + (small.value / bloomSize - restK.value) * up.value }],
   }));
   // The light sits behind the flower, wherever that is.
   const barH = insets.top + 60;
-  const glow = useDerivedValue(() => vec(W / 2, barH + (restY.value < 0 ? H * 0.4 : flowerY.value)));
+  const glow = useDerivedValue(() => vec(side ? insets.left + sideW / 2 : W / 2, barH + (side ? Math.max(0, sideY.value) : restY.value < 0 ? H * 0.4 : flowerY.value)));
   useEffect(() => {
     scrolled.value = 0;
     up.value = withTiming(step > 0 ? 1 : 0, { duration: 520, easing: EXPO });
     if (step > 0) small.value = withTiming(smallSize, { duration: 420, easing: EXPO });
   }, [step, smallSize, up, small, scrolled]);
 
-  useAnimatedReaction(() => val.value, (v) => { colorVal.value = withTiming(v, { duration: 240, easing: Easing.out(Easing.quad) }); });
+  // Followed once a frame. A new timing on every change never got past its first frame, so the colours waited for the thumb to stop.
+  useFrameCallback((f) => {
+    const d = val.value - colorVal.value;
+    if (d !== 0) colorVal.value = Math.abs(d) < 0.004 ? val.value : colorVal.value + d * (1 - Math.exp(-(f.timeSincePreviousFrame ?? 16) / 90));
+  });
   useAnimatedReaction(() => Math.round(val.value), (cur, prev) => {
     if (prev !== null && cur !== prev) scheduleOnRN(onBand, cur);
   });
@@ -215,17 +227,17 @@ export default function MoodPicker() {
         </Animated.View>
       </View>
 
-      <View style={{ flex: 1, overflow: 'hidden' }}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: (W - bloomSize) / 2, width: bloomSize, height: bloomSize }, flower]}>
+      <View style={{ flex: 1, overflow: 'hidden', paddingLeft: side ? insets.left + sideW : 0, paddingRight: side ? insets.right : 0 }} onLayout={(e) => { const h = e.nativeEvent.layout.height; sideY.value = h / 2; sideK.value = Math.min(1, h / bloomSize); }}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: side ? insets.left + (sideW - bloomSize) / 2 : (W - bloomSize) / 2, width: bloomSize, height: bloomSize }, flower]}>
         <Bloom value={step === 0 ? band : finalValue} source={val} size={bloomSize} live />
       </Animated.View>
       {step === 0 ? (
-        <Animated.View key="feel" entering={FadeInRight.duration(340).easing(EXPO)} style={{ flex: 1 }}>
-          <Animated.Text style={[{ fontFamily: fam.sansBold, fontSize: 27, lineHeight: 34, letterSpacing: -0.5, textAlign: 'center', marginHorizontal: 32, marginTop: 20 }, ink, knFace(tr(headline))]}>{tr(headline)}</Animated.Text>
-          <View style={{ flex: 1 }} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; restY.value = y + height / 2; restK.value = Math.min(1, Math.max(0.2, height / bloomSize)); }} />
+        <Animated.View key="feel" entering={FadeInRight.duration(340).easing(EXPO)} style={{ flex: 1, justifyContent: 'center' }}>
+          <Animated.Text style={[{ fontFamily: fam.sansBold, fontSize: 27, lineHeight: 34, letterSpacing: -0.5, textAlign: 'center', marginHorizontal: side ? 24 : 32, marginTop: side ? 0 : 20 }, ink, knFace(tr(headline))]}>{tr(headline)}</Animated.Text>
+          {side ? <View style={{ height: 14 }} /> : <View style={{ flex: 1 }} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; restY.value = y + height / 2; restK.value = Math.min(1, Math.max(0.2, height / bloomSize)); }} />}
           <Animated.Text accessibilityElementsHidden style={[{ fontFamily: fam.sansBold, fontSize: 27, letterSpacing: -0.5, textAlign: 'center' }, ink, knFace(tr(label))]}>{tr(label)}</Animated.Text>
 
-          <View style={{ marginHorizontal: 24, marginTop: 22 }}>
+          <View style={{ marginHorizontal: 24, marginTop: side ? 14 : 22 }}>
             <GestureDetector gesture={pan}>
               <Animated.View
                 accessible
@@ -240,9 +252,9 @@ export default function MoodPicker() {
                 <Animated.View pointerEvents="none" style={[styles.thumb, thumb]} />
               </Animated.View>
             </GestureDetector>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingHorizontal: 8 }} accessibilityElementsHidden>
+            <View style={{ flexDirection: 'row', gap: 16, marginTop: 10, paddingHorizontal: 8 }} accessibilityElementsHidden>
               <Animated.Text style={[styles.end, ink, knFace(tr('Very unpleasant'))]}>{tr('Very unpleasant')}</Animated.Text>
-              <Animated.Text style={[styles.end, ink, knFace(tr('Very pleasant'))]}>{tr('Very pleasant')}</Animated.Text>
+              <Animated.Text style={[styles.end, { textAlign: 'right' }, ink, knFace(tr('Very pleasant'))]}>{tr('Very pleasant')}</Animated.Text>
             </View>
           </View>
         </Animated.View>
@@ -250,7 +262,7 @@ export default function MoodPicker() {
         <Animated.View key={`s${step}`} entering={FadeInRight.duration(340).easing(EXPO)} style={{ flex: 1 }}>
           <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 18 }}>
-              <View style={{ height: smallSize }} />
+              {side ? null : <View style={{ height: smallSize }} />}
               <Text variant="title" align="center" style={{ color: fv.ink, marginTop: 6, fontSize: 20 }}>{step === 1 ? label : pickedLabel}</Text>
             </View>
             {step === 1 ? (
@@ -286,7 +298,7 @@ export default function MoodPicker() {
       )}
       </View>
 
-      <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 12 }}>
+      <View style={{ paddingHorizontal: 24, paddingTop: side ? 6 : 12, paddingBottom: Math.max(insets.bottom, 12) + (side ? 4 : 12) }}>
         <Animated.View style={[styles.cta, cta, { opacity: ctaOff ? 0.45 : 1 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={tr(ctaLabel)} accessibilityState={{ disabled: ctaOff }} disabled={ctaOff} onPress={next} android_ripple={{ color: 'rgba(255,255,255,0.25)' }} style={styles.ctaHit}>
             <Text variant="button" style={{ color: '#FFFFFF', fontSize: 18 }}>{ctaLabel}</Text>
@@ -352,7 +364,7 @@ const styles = StyleSheet.create({
   circleHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   track: { height: 48, borderRadius: 24, justifyContent: 'center' },
   thumb: { position: 'absolute', top: 2, left: 0, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: '#FFFFFF', elevation: 3, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  end: { fontFamily: fam.sansSemi, fontSize: 11.5, letterSpacing: 0.6, textTransform: 'uppercase', opacity: 0.65 },
+  end: { flex: 1, fontFamily: fam.sansSemi, fontSize: 11.5, letterSpacing: 0.6, textTransform: 'uppercase', opacity: 0.65 },
   cta: { alignSelf: 'center', width: '82%', minHeight: 56, borderRadius: 999, overflow: 'hidden', elevation: 3 },
   ctaHit: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
 });

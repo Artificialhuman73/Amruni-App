@@ -203,7 +203,7 @@ export default function Sos() {
       <View style={{ alignItems: 'center', gap: 6, marginTop: -12 }}>
         <Text variant="headline" align="center">Emergency alert</Text>
         <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 300 }}>
-          {list.length === 1 ? `${tr('Hold the button.')} ${tr('{who} will get an SMS with your location.', { who: list[0].name.trim().split(' ')[0] })}` : list.length ? `Hold the button. Your ${list.length} contacts will get an SMS with your location.` : 'Add someone first. They are who this alert reaches.'}
+          {list.length ? `${tr(reader ? 'Press the button and confirm.' : 'Hold the button.')} ${list.length === 1 ? tr('{who} will get an SMS with your location.', { who: list[0].name.trim().split(' ')[0] }) : tr('{n} contacts will get an SMS with your location.', { n: list.length })}` : 'Add someone first. They are who this alert reaches.'}
         </Text>
       </View>
 

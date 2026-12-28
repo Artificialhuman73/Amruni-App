@@ -65,6 +65,7 @@ export function Chip({ label, selected, onPress, kind = 'choice', icon: Icon, se
   const border = selected ? on : kind === 'mood' ? 'transparent' : c.borderStrong;
   return (
     <Press to={0.96}
+      hitSlop={{ top: 4, bottom: 4 }}
       accessibilityRole={role}
       accessibilityLabel={tr(label)}
       accessibilityState={role === 'button' ? { selected: !!selected } : { checked: !!selected }}

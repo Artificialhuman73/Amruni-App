@@ -695,6 +695,19 @@ export const KN_SCREENS: Record<string, string> = {
   'The call opens in your meeting app and is not recorded.': 'ಕರೆ ನಿಮ್ಮ ಮೀಟಿಂಗ್ ಆ್ಯಪ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ, ಅದನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡುವುದಿಲ್ಲ.',
   'Only the doctor’s written notes are saved.': 'ವೈದ್ಯರು ಬರೆದ ಟಿಪ್ಪಣಿ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ.',
   'You booked anonymously, so the counsellor sees a nickname.': 'ನೀವು ಹೆಸರಿಲ್ಲದೆ ಕಾಯ್ದಿರಿಸಿದ್ದೀರಿ, ಆದ್ದರಿಂದ ಸಲಹೆಗಾರರಿಗೆ ಅಡ್ಡಹೆಸರು ಮಾತ್ರ ಕಾಣುತ್ತದೆ.',
+  // Asked for by the main session
+  'Press the button and confirm.': 'ಬಟನ್ ಒತ್ತಿ, ನಂತರ ಖಚಿತಪಡಿಸಿ.',
+  '{n} contacts will get an SMS with your location.': '{n} ಜನರಿಗೆ ನೀವಿರುವ ಜಾಗದೊಂದಿಗೆ SMS ಹೋಗುತ್ತದೆ.',
+  'Lighthearted': 'ಹಗುರ ಮನಸ್ಸು',
+  'Carefree': 'ನಿಶ್ಚಿಂತೆ',
+  'A new code is on its way.': 'ಹೊಸ ಕೋಡ್ ಬರುತ್ತಿದೆ.',
+  'Not for emergencies or medical questions.': 'ತುರ್ತು ಅಥವಾ ವೈದ್ಯಕೀಯ ಪ್ರಶ್ನೆಗಳಿಗೆ ಅಲ್ಲ.',
+  'If you might act on these thoughts right now, call 112 or go to the nearest hospital emergency.': 'ಈಗಲೇ ಈ ಯೋಚನೆಗಳಂತೆ ಮಾಡಿಬಿಡಬಹುದು ಅನಿಸಿದರೆ, 112 ಗೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆಯ ತುರ್ತು ವಿಭಾಗಕ್ಕೆ ಹೋಗಿ.',
+  'This page couldn\'t load': 'ಈ ಪುಟ ತೆರೆಯಲಿಲ್ಲ',
+  'Nothing was booked. Check your connection.': 'ಏನೂ ಕಾಯ್ದಿರಿಸಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ.',
+  'We couldn\'t check this time. Check your connection.': 'ಈ ಸಮಯ ಇದೆಯೇ ಎಂದು ನೋಡಲು ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ.',
+  'That time is no longer free. Please pick another.': 'ಆ ಸಮಯ ಈಗ ಖಾಲಿ ಇಲ್ಲ. ಬೇರೆ ಸಮಯ ಆರಿಸಿ.',
+  'Pick another time': 'ಬೇರೆ ಸಮಯ ಆರಿಸಿ',
   // What we keep, about, support
   'Who you are': 'ನೀವು ಯಾರು',
   'Your phone number, name and date of birth.': 'ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ, ಹೆಸರು ಮತ್ತು ಹುಟ್ಟಿದ ದಿನಾಂಕ.',
@@ -974,6 +987,7 @@ export const KN_SCREEN_PATTERNS: [RegExp, string][] = [
   [/^Starts in ([\d,.]+) minutes?$/, 'ಇನ್ನು {1} ನಿಮಿಷದಲ್ಲಿ ಶುರು'],
   [/^Starts in ([\d,.]+) hours?$/, 'ಇನ್ನು {1} ಗಂಟೆಯಲ್ಲಿ ಶುರು'],
   [/^Starts in ([\d,.]+) days?$/, 'ಇನ್ನು {1} ದಿನದಲ್ಲಿ ಶುರು'],
+  // Asked for by the main session
   // What we keep, about, support
   // Intro lines under page titles
   [/^([\d,.]+) reply$/, '{1} ಉತ್ತರ'],
