@@ -10,7 +10,7 @@ import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
 import { LinkRow, Note } from '@/ui/Rows';
 import { EmptyState, OfflineBanner, Skeleton } from '@/ui/Feedback';
-import { Lock, Share2, Users } from '@/ui/icons';
+import { Lock, Share2, Users, WifiOff } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
 import { careApi, type CareShare } from '@/services/endpoints';
 import { apiError } from '@/services/http';
@@ -70,7 +70,7 @@ export default function Care() {
           <Group>{live.map((s, i) => <LinkRow key={s.token} icon={Users} tone="sky" title={s.label || 'Someone I trust'} value={`${s.scopes.length} of 4 shared · ${s.viewCount ? `opened ${s.viewCount} times` : 'not opened yet'}`} onPress={() => setOpen(s)} last={i === live.length - 1} />)}</Group>
           <Button label="Add someone" variant="tonal" size="md" onPress={() => void add()} />
         </Section>
-      ) : <EmptyState icon={Users} title="No one yet" body="A daughter booking for her mother, a partner checking the medicines. They need only a link, not the app." action="Add someone" onAction={() => void add()} />}
+      ) : shares.isError && !shares.data ? <EmptyState icon={WifiOff} tone="error" title="We couldn't check who has a link" body="Links you shared still work. Check your connection." action="Try again" onAction={() => void shares.refetch()} /> : <EmptyState icon={Users} title="No one yet" body="A daughter booking for her mother, a partner checking the medicines. They need only a link, not the app." action="Add someone" onAction={() => void add()} />}
 
       {care.events.length ? (
         <Section title="What has happened">

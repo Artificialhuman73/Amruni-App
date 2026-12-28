@@ -1,5 +1,6 @@
+import { Press } from '@/ui/Press';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Fold, Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
@@ -102,9 +103,9 @@ export default function ProfileScreen() {
   return (
     <Page title="Your profile" intro="Only you, and doctors you share with, see this." gap={24} footer={<Button label="Save" onPress={save} />}>
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change photo" onPress={photo}>
+        <Press accessibilityRole="button" accessibilityLabel="Change photo" onPress={photo}>
           {p.photo === app.profile.photo ? <PhotoAvatar size={96} /> : <Preview uri={p.photo} />}
-        </Pressable>
+        </Press>
         <View style={{ flexDirection: 'row' }}>
           <Button label={p.photo ? 'Change photo' : 'Add a photo'} variant="text" size="sm" onPress={photo} />
           {p.photo ? <Button label="Remove" variant="text" size="sm" onPress={() => set({ photo: undefined })} /> : null}

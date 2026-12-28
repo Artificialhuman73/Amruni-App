@@ -1,3 +1,4 @@
+import { statusOf } from '@/services/http';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -8,7 +9,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Surface';
 import { EmptyState, Loading } from '@/ui/Feedback';
 import { Note, Pair } from '@/ui/Rows';
-import { CircleAlert, FileText } from '@/ui/icons';
+import { CircleAlert, FileText, WifiOff } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
 import { insuranceApi } from '@/services/endpoints';
 import { para, sharePdf, table } from '@/lib/pdf';
@@ -27,6 +28,7 @@ export default function ReceiptScreen() {
   const [busy, setBusy] = useState(false);
   const q = useQuery({ queryKey: ['receipt', id], queryFn: () => insuranceApi.receipt(id), retry: 0 });
   const r = q.data;
+  if (!r && q.isError && statusOf(q.error) !== 404) return <Page title="Receipt"><EmptyState icon={WifiOff} tone="error" title="This receipt couldn't load" body="Check your connection." action="Try again" onAction={() => void q.refetch()} /></Page>;
   if (!r) return <Page title="Receipt">{q.isLoading ? <Loading /> : <EmptyState icon={CircleAlert} title="No receipt for this visit" body="A receipt is made once a consultation is booked and paid." action="Back" onAction={() => router.back()} />}</Page>;
   const { consultation: v, practitioner: w, payment: p } = r;
   const test = !!p.reference?.startsWith('order_mock');

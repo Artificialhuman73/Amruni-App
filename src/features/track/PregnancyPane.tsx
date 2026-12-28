@@ -1,5 +1,6 @@
+import { Press } from '@/ui/Press';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -120,9 +121,9 @@ export function PregnancyPane() {
 
           {pv.weeks >= 24 ? <Card padded={16}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Log a kick. ${kicks} today`} onPress={kick} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center', elevation: 3 }}>
+              <Press accessibilityRole="button" accessibilityLabel={`Log a kick. ${kicks} today`} onPress={kick} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center', elevation: 3 }}>
                 <Text variant="label" weight="bold" style={{ color: c.onBrand }}>Kick</Text>
-              </Pressable>
+              </Press>
               <View style={{ flex: 1 }}>
                 <Text variant="headline">{kicks} <Text variant="body" color="inkSubtle">today</Text></Text>
                 <Text variant="bodySm" color="inkMuted">Tap when you feel the baby move. There is no normal number: what matters is what is usual for your baby.</Text>
@@ -137,11 +138,11 @@ export function PregnancyPane() {
             {flags.map((f) => {
               const on = checked.includes(f.id);
               return (
-                <Pressable key={f.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); setSeen(false); setChecked(on ? checked.filter((x) => x !== f.id) : [...checked, f.id]); if (!on && f.urgency === 'now') warn(); }}
+                <Press key={f.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); setSeen(false); setChecked(on ? checked.filter((x) => x !== f.id) : [...checked, f.id]); if (!on && f.urgency === 'now') warn(); }}
                   style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Checkbox checked={on} color={c.emergency} />
                   <Text variant="body" style={{ flex: 1 }}>{f.label}</Text>
-                </Pressable>
+                </Press>
               );
             })}
           </Card>

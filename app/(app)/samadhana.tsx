@@ -33,7 +33,7 @@ export default function Samadhana() {
       <Button label="Book a free session" loading={doctors.isLoading} disabled={!centre} onPress={() => centre && router.push({ pathname: '/doctor/[id]', params: { id: centre.id } })} />
     )}>
       <Text variant="bodyLg" color="inkMuted">Free counselling from the Samadhana Center, a non-profit. For grief, family trouble, stress, or when things feel heavy and you are not sure why.</Text>
-      {!centre && !doctors.isLoading ? <Note tone="warning">The centre is not taking bookings here right now. Tele-MANAS on 14416 is free and open day and night.</Note> : null}
+      {!centre && !doctors.isLoading ? <Note tone="warning">{doctors.isError && !doctors.data ? "We couldn't reach the clinic, so you cannot book right now. Tele-MANAS on 14416 is free and open day and night." : "The centre is not taking bookings here right now. Tele-MANAS on 14416 is free and open day and night."}</Note> : null}
       <Section title="How it goes">
         <View style={{ gap: 16 }}>{STEPS.map(([t, b], i) => (
           <View key={t} style={{ flexDirection: 'row', gap: 14 }}><Text variant="headline" color="brand" style={{ width: 24, fontSize: 24, lineHeight: 28 }} importantForAccessibility="no">{String(i + 1)}</Text><View style={{ flex: 1 }}><Text variant="body" weight="bold">{t}</Text><Text variant="body" color="inkMuted">{b}</Text></View></View>

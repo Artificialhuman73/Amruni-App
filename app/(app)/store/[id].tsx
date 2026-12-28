@@ -6,7 +6,7 @@ import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { EmptyState, Loading } from '@/ui/Feedback';
 import { Note } from '@/ui/Rows';
-import { Check, ShoppingBag } from '@/ui/icons';
+import { Check, ShoppingBag, WifiOff } from '@/ui/icons';
 import { KitArt } from '@/features/shop/look';
 import { Qty } from '@/features/shop/Qty';
 import { useProducts } from '@/features/queries';
@@ -24,6 +24,7 @@ export default function ProductPage() {
   useEffect(() => { void load(); }, [load]);
   const p = q.data?.items.find((x) => x.id === id);
   if (q.isLoading) return <Page title=""><Loading /></Page>;
+  if (q.isError && !q.data) return <Page title="Store"><EmptyState icon={WifiOff} tone="error" title="The store couldn't load" body="Check your connection." action="Try again" onAction={() => void q.refetch()} /></Page>;
   if (!p) return <Page title="Store"><EmptyState icon={ShoppingBag} title="This is no longer sold" action="See the store" onAction={() => router.replace('/store')} /></Page>;
   const have = items[p.id] ?? 0;
   const bulk = p.category === 'Corporate';

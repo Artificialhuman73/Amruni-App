@@ -1,3 +1,4 @@
+import { Press } from '@/ui/Press';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -320,15 +321,14 @@ function Chips({ items, on, onToggle, add, fv, writing, draft, setDraft, commit,
       {items.map((it) => {
         const sel = on.includes(it);
         return (
-          <Pressable
-            key={it}
+          <Press key={it}
             accessibilityRole="button"
             accessibilityState={{ selected: sel }}
             onPress={() => onToggle(it)}
             style={{ width: '48.6%', minHeight: 44, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? fv.btn : 'rgba(255,255,255,0.5)' }}
           >
             <Text variant="body" weight={sel ? 'bold' : 'medium'} align="center" style={{ color: sel ? '#FFFFFF' : fv.ink, fontSize: 14.5, lineHeight: 19 }}>{it}</Text>
-          </Pressable>
+          </Press>
         );
       })}
       {add ? (
@@ -349,10 +349,10 @@ function Chips({ items, on, onToggle, add, fv, writing, draft, setDraft, commit,
             />
           </View>
         ) : (
-          <Pressable accessibilityRole="button" onPress={() => open(add)} style={{ width: '48.6%', minHeight: 44, borderRadius: 999, borderWidth: 1.5, borderStyle: 'dashed', borderColor: fv.ink, opacity: 0.65, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+          <Press accessibilityRole="button" onPress={() => open(add)} style={{ width: '48.6%', minHeight: 44, borderRadius: 999, borderWidth: 1.5, borderStyle: 'dashed', borderColor: fv.ink, opacity: 0.65, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
             <Plus size={14} color={fv.ink} />
             <Text variant="body" weight="medium" style={{ color: fv.ink, fontSize: 14.5 }}>{add === 'word' ? 'Another word' : 'Add one'}</Text>
-          </Pressable>
+          </Press>
         )
       ) : null}
     </View>

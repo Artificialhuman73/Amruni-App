@@ -1,5 +1,6 @@
+import { Press } from '@/ui/Press';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Text } from '@/ui/Text';
 import { EmptyState, Loading } from '@/ui/Feedback';
@@ -38,12 +39,12 @@ export function SlotPicker({ slots, value, onChange, bleed = 0 }: { slots: Retur
         {dates.map((d) => {
           const on = d === day; const n = slots.open.filter((s) => s.date === d).length;
           return (
-            <Pressable key={d} accessibilityRole="button" accessibilityLabel={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${n} times`} accessibilityState={{ selected: on }} onPress={() => { tap(); setDate(d); onChange(null); }}
+            <Press key={d} accessibilityRole="button" accessibilityLabel={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${n} times`} accessibilityState={{ selected: on }} onPress={() => { tap(); setDate(d); onChange(null); }}
               style={{ minWidth: 60, minHeight: 72, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: on ? c.brand : c.borderStrong, backgroundColor: on ? c.brand : c.surface, alignItems: 'center', justifyContent: 'center', gap: 1 }}>
               <Text variant="labelSm" weight="semi" style={{ color: on ? c.onBrand : c.inkMuted }}>{d === indiaToday() ? 'Today' : fmt(d, { weekday: 'short' })}</Text>
               <Text variant="title" style={{ color: on ? c.onBrand : c.ink }}>{fmt(d, { day: 'numeric' })}</Text>
               <Text variant="labelSm" weight="regular" style={{ color: on ? c.onBrand : c.inkMuted }}>{fmt(d, { month: 'short' })}</Text>
-            </Pressable>
+            </Press>
           );
         })}
       </ScrollView>
@@ -56,10 +57,10 @@ export function SlotPicker({ slots, value, onChange, bleed = 0 }: { slots: Retur
               {items.map((s) => {
                 const on = s.id === value;
                 return (
-                  <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={`${s.time} on ${fmt(s.date, { weekday: 'long', day: 'numeric', month: 'long' })}`} accessibilityState={{ selected: on }} onPress={() => { tap(); onChange(on ? null : s); }}
+                  <Press key={s.id} accessibilityRole="button" accessibilityLabel={`${s.time} on ${fmt(s.date, { weekday: 'long', day: 'numeric', month: 'long' })}`} accessibilityState={{ selected: on }} onPress={() => { tap(); onChange(on ? null : s); }}
                     style={{ width: '31.4%', maxWidth: 150, minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderColor: on ? c.brand : c.borderStrong, backgroundColor: on ? c.brandSoft : c.surface, alignItems: 'center', justifyContent: 'center' }}>
                     <Text variant="label" weight={on ? 'bold' : 'semi'} color={on ? 'onBrandSoft' : 'ink'}>{s.time.toLowerCase()}</Text>
-                  </Pressable>
+                  </Press>
                 );
               })}
             </View>
