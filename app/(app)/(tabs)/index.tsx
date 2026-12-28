@@ -22,7 +22,7 @@ import { FOCUS } from '@/data/focus';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
 import { PHASES } from '@/lib/cycle';
-import { fmtRange, greeting, today } from '@/lib/dates';
+import { clock, fmtRange, greeting, today } from '@/lib/dates';
 import { doctorName, whenLabel } from '@/lib/appointments';
 import { medsApi, type MedsToday } from '@/services/endpoints';
 import { apiError } from '@/services/http';
@@ -161,6 +161,9 @@ function HomeLarge() {
   const take = useTake();
   const caller = contacts.data?.[0];
   const big = { fontSize: 20, lineHeight: 28 };
+  const qc = useQueryClient();
+  // "Nothing" is said only when it is known. Someone who reads "Nothing to take" may skip a dose.
+  const missing = (line: string, key: readonly unknown[]) => <><Text variant="bodyLg" style={[big, { marginTop: 6 }]}>{line}</Text><View style={{ marginTop: 16 }}><Button label="Try again" size="lg" variant="tonal" onPress={() => void qc.invalidateQueries({ queryKey: key })} /></View></>;
   return (
     <Screen tabbed>
       <View style={{ gap: 20, paddingTop: 12 }}>
@@ -171,16 +174,18 @@ function HomeLarge() {
         <Card padded={20}>
           <Text variant="title">Next visit</Text>
           {h.next ? <><Text variant="bodyLg" style={[big, { marginTop: 6 }]}>{`${whenLabel(h.next)}\n${doctorName(h.next)}`}</Text><View style={{ marginTop: 16 }}><Button label="Open" size="lg" onPress={() => router.push({ pathname: '/waiting/[id]', params: { id: h.next!.appointmentId } })} /></View></>
+            : !h.visits ? (h.loading ? <Skeleton h={56} r={14} /> : missing("Your visits couldn't load.", qk.appointments))
             : <><Text variant="bodyLg" color="inkMuted" style={[big, { marginTop: 6 }]}>Nothing booked</Text><View style={{ marginTop: 16 }}><Button label="See a doctor" size="lg" variant="tonal" onPress={() => router.navigate('/(app)/(tabs)/consult')} /></View></>}
         </Card>
         <Card padded={20}>
           <Text variant="title">Medicines today</Text>
           {h.meds.today.length ? h.meds.today.map((d) => (
             <View key={`${d.id}-${d.slot}`} style={{ marginTop: 14, gap: 10 }}>
-              <Text variant="bodyLg" weight="semi" style={big}>{[d.name, d.dose].filter(Boolean).join(', ')}</Text>
+              <Text variant="bodyLg" weight="semi" style={big}>{[d.name, d.dose, clock(d.slot)].filter(Boolean).join(', ')}</Text>
               {d.taken ? <Text variant="bodyLg" weight="bold" color="success" style={big}>Taken</Text> : <Button label="I took it" onPress={() => void take(d)} />}
             </View>
-          )) : <Text variant="bodyLg" color="inkMuted" style={[big, { marginTop: 6 }]}>Nothing to take</Text>}
+          )) : h.meds.isLoading ? <Skeleton h={56} r={14} /> : !h.meds.data ? missing("Your medicines couldn't load. Take them as usual.", qk.meds)
+            : <Text variant="bodyLg" color="inkMuted" style={[big, { marginTop: 6 }]}>Nothing to take</Text>}
         </Card>
         <Button label="How are you feeling?" variant="tonal" size="lg" onPress={() => router.push({ pathname: '/mood', params: { scope: 'moment' } })} />
         {caller ? <Button label={`Call ${caller.name.split(' ')[0]}`} icon={Phone} variant="outlined" size="lg" onPress={() => void Linking.openURL(`tel:${caller.phone}`)} /> : null}

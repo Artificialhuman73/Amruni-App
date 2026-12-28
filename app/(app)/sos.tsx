@@ -118,7 +118,9 @@ export default function Sos() {
   const fire = useCallback(() => { fired.current = true; void send(false); }, [send]);
 
   const remove = async (x: (typeof list)[number]) => {
-    try { await sosApi.deleteContact(x.id); } catch (e) { warn(); snack.show(apiError(e, `${x.name} is still on your list. Please try again.`)); }
+    const again = () => sosApi.addContact({ name: x.name, phone: x.phone, relation: x.relation }).then(() => qc.invalidateQueries({ queryKey: qk.sosContacts })).catch((e) => { warn(); snack.show(apiError(e, `${x.name} is not on your list. Please add them again.`)); });
+    // One tap takes away somebody an alert would reach, so it can be taken back.
+    try { await sosApi.deleteContact(x.id); snack.show(`${x.name} removed.`, { label: 'Undo', onPress: () => void again() }); } catch (e) { warn(); snack.show(apiError(e, `${x.name} is still on your list. Please try again.`)); }
     await qc.invalidateQueries({ queryKey: qk.sosContacts });
   };
 

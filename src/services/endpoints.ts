@@ -221,6 +221,8 @@ export const communityApi = {
   vote: (id: number | string, optionIndex: number) => d<{ poll: Post['poll']; myVote: number | null }>(api.post(`/community/posts/${id}/vote`, { optionIndex })),
   report: (id: number | string, reason: string) => d<unknown>(api.post(`/community/posts/${id}/report`, { reason })),
   block: (id: number | string) => d<unknown>(api.post(`/community/posts/${id}/block-author`)),
+  /** Only the author can. The replies under a post go with it. */
+  remove: (id: number | string) => d<unknown>(api.delete(`/community/posts/${id}`)),
 };
 
 /* ───────────────────────── record, medicines, cover ───────────────────────── */
