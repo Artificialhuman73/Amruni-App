@@ -198,7 +198,7 @@ function DueSheet({ visible, onClose, mode, setMode, date, setDate, onSave }: {
         <Text variant="bodySm" color="inkMuted">{mode === 'lmp' ? 'The first day of your last period. We count 40 weeks from it.' : 'The due date your doctor gave you, if you have one. It wins over a calculated date.'}</Text>
         <DateFields value={date} onChange={setDate} maxToday={mode === 'lmp'} />
         {est ? <Text variant="body" weight="semi">Estimated due date: {fmt(est, { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
-        {wrong ? <Text variant="body" weight="semi" color="danger" accessibilityLiveRegion="polite">Please check that date. It does not fit a pregnancy now.</Text> : null}
+        {wrong ? <Text variant="body" weight="semi" color="alert" accessibilityLiveRegion="polite">Please check that date. It does not fit a pregnancy now.</Text> : null}
         <Button label="Save" onPress={onSave} disabled={!date || wrong} />
       </View>
     </Sheet>
