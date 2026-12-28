@@ -151,7 +151,7 @@ function HomeUsual() {
         </Section>
 
         <Section title="More from Amruni">
-          <View style={{ flexDirection: wide ? 'row' : 'column', gap: 12 }}>
+          <View key={wide ? 'row' : 'column'} style={{ flexDirection: wide ? 'row' : 'column', gap: 12 }}>
             <View style={{ flex: wide ? 1 : undefined }}><Group>
               <LinkRow icon={Sprout} tone="success" title="Programs" value="A few minutes a day" onPress={() => go('/programs')} />
               <LinkRow icon={MapPin} tone="warning" title="Health camps" value="Check-ups near you" onPress={() => go('/camps')} />

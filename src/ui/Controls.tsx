@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type ComponentType, type ReactNode, type Ref } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, useWindowDimensions, type KeyboardTypeOptions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius, spring } from '@/theme/tokens';
@@ -141,6 +141,9 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   // Room follows the length of the words, so "Homeopathy" is not squeezed into a "Yoga" sized slot.
   const weight = options.map((o) => 5 + o.label.length);
   const unit = w ? (w - 8 - 4 * (options.length - 1)) / weight.reduce((n, x) => n + x, 0) : 0;
+  // With large text a word would break in half, so the choices stack two by two instead.
+  const { fontScale } = useWindowDimensions();
+  const stacked = unit > 0 && options.some((o, i) => Math.max(...o.label.split(' ').map((x) => x.length)) * 7.6 * fontScale + 6 > weight[i] * unit);
   const index = options.findIndex((o) => o.id === value);
   const left = index < 0 ? 0 : weight.slice(0, index).reduce((n, x) => n + x * unit + 4, 0);
   const wide = index < 0 ? 0 : weight[index] * unit;
@@ -154,18 +157,19 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   const thumb = useAnimatedStyle(() => ({ width: thick.value, transform: [{ translateX: x.value }] }));
   return (
     <View accessibilityRole="tablist" accessibilityLabel={label} onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', gap: 4, padding: 4, backgroundColor: c.surface2, borderRadius: 22 }}>
-      {wide ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 18, backgroundColor: c.surface }, thumb]} /> : null}
+      style={{ flexDirection: 'row', flexWrap: stacked ? 'wrap' : 'nowrap', gap: 4, padding: 4, backgroundColor: c.surface2, borderRadius: 22 }}>
+      {wide && !stacked ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 18, backgroundColor: c.surface }, thumb]} /> : null}
       {options.map((o, i) => {
         const on = o.id === value;
         return (
           <Pressable
-            key={o.id}
+            // A new key, because a changed flex size is not laid out again on a view that is already there.
+            key={`${o.id}${stacked ? ' stacked' : ''}`}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             hitSlop={{ top: 6, bottom: 6 }}
             onPress={() => { if (!on) { tap(); onChange(o.id); } }}
-            style={{ flexGrow: weight[i], flexBasis: 0, minHeight: 40, paddingHorizontal: 2, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' }}
+            style={{ flexGrow: stacked ? 1 : weight[i], flexBasis: stacked ? '45%' : 0, minHeight: 40, paddingHorizontal: 2, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: stacked && on ? c.surface : undefined }}
           >
             <Text variant="label" weight={on ? 'bold' : 'semi'} align="center" color={on ? 'ink' : 'inkMuted'} style={{ fontSize: 13.5 }}>{o.label}</Text>
           </Pressable>

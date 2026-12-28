@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -14,6 +15,8 @@ import { IconButton } from '@/ui/IconButton';
 import { CircleCheck, Phone, Plus, X } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useSnackbar } from '@/ui/Snackbar';
+import { useLayout } from '@/ui/layout';
+import { apiError } from '@/services/http';
 import { useSosAlerts, useSosContacts , qk } from '@/features/queries';
 import { ContactSheet } from '@/features/sos/ContactSheet';
 import { useApp } from '@/store/app';
@@ -53,6 +56,11 @@ export default function Sos() {
   const [phase, setPhase] = useState<'idle' | 'sending' | 'done'>('idle');
   const [outcome, setOutcome] = useState<{ located: boolean; denied: boolean; opened: boolean; test: boolean } | null>(null);
   const [reader, setReader] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const [askFirst, setAskFirst] = useState(false);
+  const { short, height, insets } = useLayout();
+  // On its side, the button sits next to the words and always fits the height.
+  const k = short ? Math.min(1, (height - insets.top - insets.bottom - 76) / 292) : 1;
   const progress = useSharedValue(0);
   const halo = useSharedValue(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -60,6 +68,7 @@ export default function Sos() {
 
   useEffect(() => {
     AccessibilityInfo.isScreenReaderEnabled().then(setReader);
+    Location.getForegroundPermissionsAsync().then((p) => setAskFirst(!p.granted && p.canAskAgain)).catch(() => undefined);
     halo.value = withRepeat(withTiming(1, { duration: 2400, easing: Easing.out(Easing.quad) }), -1);
     return () => timers.current.forEach(clearTimeout);
   }, [halo]);
@@ -90,14 +99,20 @@ export default function Sos() {
 
   const fire = useCallback(() => { fired.current = true; void send(false); }, [send]);
 
+  const remove = async (x: (typeof list)[number]) => {
+    try { await sosApi.deleteContact(x.id); } catch (e) { warn(); snack.show(apiError(e, `${x.name} is still on your list. Please try again.`)); }
+    await qc.invalidateQueries({ queryKey: qk.sosContacts });
+  };
+
   const press = () => {
     if (!list.length) { setAdding(true); return; }
-    fired.current = false;
+    fired.current = false; setHolding(true);
     timers.current.forEach(clearTimeout);
     timers.current = [1000, 2000, 2900].map((ms) => setTimeout(strong, ms));
     progress.value = withTiming(1, { duration: HOLD_MS, easing: Easing.linear }, (done) => { if (done) scheduleOnRN(fire); });
   };
   const release = () => {
+    setHolding(false);
     if (fired.current) return;
     timers.current.forEach(clearTimeout);
     progress.value = withTiming(0, { duration: 220 });
@@ -132,17 +147,9 @@ export default function Sos() {
     );
   }
 
-  return (
-    <Screen>
-      <AppBar title="" right={<View />} />
-      <View style={{ alignItems: 'center', gap: 6, marginTop: -12 }}>
-        <Text variant="headline" align="center">Emergency alert</Text>
-        <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 300 }}>
-          {list.length ? `Hold the button. Your ${list.length} contact${list.length === 1 ? '' : 's'} will get an SMS with your location.` : 'Add someone first. They are who this alert reaches.'}
-        </Text>
-      </View>
-
-      <View style={{ alignItems: 'center', marginTop: 14, height: 292 }}>
+  const trigger = (
+    <View style={{ alignSelf: short ? 'flex-start' : 'center', marginTop: short ? -28 : 14, width: 280 * k, height: 292 * k }}>
+      <View style={{ width: 280, height: 292, alignItems: 'center', transform: [{ scale: k }], transformOrigin: 'top left' }}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 24, width: 232, height: 232, borderRadius: 116, backgroundColor: c.emergencySoft }, haloStyle]} />
         <Svg width={280} height={280} viewBox="0 0 280 280" style={{ position: 'absolute', top: 6 }} accessible={false}>
           <Circle cx={140} cy={140} r={R} fill="none" stroke={c.emergencySoft} strokeWidth={8} />
@@ -155,6 +162,7 @@ export default function Sos() {
             onPressIn={reader ? undefined : press}
             onPressOut={reader ? undefined : release}
             onPress={reader ? () => setConfirmSheet('real') : undefined}
+            pressRetentionOffset={120}
             disabled={phase === 'sending'}
             style={{ flex: 1, borderRadius: 96, backgroundColor: c.emergency, alignItems: 'center', justifyContent: 'center', elevation: 8, shadowColor: c.emergency, shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } }}
           >
@@ -167,6 +175,24 @@ export default function Sos() {
           </Pressable>
         </Animated.View>
       </View>
+    </View>
+  );
+
+  return (
+    // The page stays still under the finger: a scroll would take the touch away and cancel the alert.
+    <Screen wide={short} scrollProps={{ scrollEnabled: !holding }}>
+      <AppBar title="" right={<View />} />
+      {/* Keyed: a flex size that changes on rotation is not laid out again on a view that is already there. */}
+      <View key={short ? 'row' : 'column'} style={short ? { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 28 } : undefined}>
+      <View style={short ? { flex: 1 } : undefined}>
+      <View style={{ alignItems: 'center', gap: 6, marginTop: -12 }}>
+        <Text variant="headline" align="center">Emergency alert</Text>
+        <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 300 }}>
+          {list.length ? `Hold the button. Your ${list.length} contact${list.length === 1 ? '' : 's'} will get an SMS with your location.` : 'Add someone first. They are who this alert reaches.'}
+        </Text>
+      </View>
+
+      {short ? null : trigger}
 
       <View style={{ gap: 14, marginTop: 6 }}>
         <Card padded={16}>
@@ -182,7 +208,7 @@ export default function Sos() {
                 <Text variant="body" weight="bold">{x.name}{x.relation ? ` · ${x.relation.toLowerCase()}` : ''}</Text>
                 <Text variant="bodySm" color="inkSubtle">{maskPhone(x.phone)}{x.pending ? ' · saving when online' : ''}</Text>
               </View>
-              <IconButton icon={X} label={`Remove ${x.name}`} size={18} color={c.inkSubtle} onPress={async () => { await sosApi.deleteContact(x.id); await qc.invalidateQueries({ queryKey: qk.sosContacts }); }} />
+              <IconButton icon={X} label={`Remove ${x.name}`} size={18} color={c.inkSubtle} onPress={() => void remove(x)} />
             </View>
           )) : <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>No emergency contacts yet. Add a partner, parent or friend.</Text>}
         </Card>
@@ -191,6 +217,7 @@ export default function Sos() {
           <SectionLabel>What they will see</SectionLabel>
           <Text variant="bodySm" color="inkMuted" style={{ marginTop: 6 }}>Your location link{summary.length ? ' and:' : '. Add your blood group and conditions in your health record so responders know them.'}</Text>
           {summary.map((l) => <Text key={l} variant="bodySm" weight="semi" style={{ marginTop: 4 }}>{l}</Text>)}
+          {askFirst ? <View style={{ marginTop: 12 }}><Button label="Allow location now" variant="tonal" size="md" onPress={() => { Location.requestForegroundPermissionsAsync().then((p) => setAskFirst(!p.granted && p.canAskAgain)).catch(() => undefined); }} /><Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>So your phone does not stop to ask in an emergency. We read it only when you send an alert.</Text></View> : null}
         </Card>
 
         <Button label="Call 112 now" variant="dangerSoft" icon={Phone} onPress={() => Linking.openURL('tel:112')} />
@@ -209,6 +236,9 @@ export default function Sos() {
             ))}
           </View>
         ) : null}
+      </View>
+      </View>
+      {short ? trigger : null}
       </View>
 
       <ContactSheet visible={adding} onClose={() => setAdding(false)} />
