@@ -102,19 +102,9 @@ export const RED_FLAGS = [
   },
 ];
 
-const BY_ID = Object.fromEntries(RED_FLAGS.map((f) => [f.id, f]));
-
 /** Those that apply at this stage. Fetal movement has no meaning before ~24 weeks. */
 export function flagsFor(weeks) {
   return RED_FLAGS.filter((f) => f.from == null || (weeks != null && weeks >= f.from));
-}
-
-export function redFlag(id) {
-  return BY_ID[id] ?? null;
-}
-
-export function isRedFlag(label) {
-  return RED_FLAGS.some((f) => f.label === label);
 }
 
 /** What the sheet says at the top, per tier. */

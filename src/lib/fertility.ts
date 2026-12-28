@@ -67,12 +67,6 @@ const TIERS = {
   '0': { tier: 'ovulation', label: 'Ovulation' },
 };
 
-const TIER_WEIGHT = { rising: 0.45, high: 0.7, peak: 1, ovulation: 0.8 };
-
-export function tierWeight(tier) {
-  return TIER_WEIGHT[tier] ?? 0.3;
-}
-
 /**
  * The window for the cycle she is in now.
  *
@@ -189,33 +183,6 @@ export function windowHeadline(model) {
     title: `Your window opens in ${daysToWindow} days`,
     body: 'Six days, ending the day you ovulate. Nothing to do until then. That is the point of knowing.',
   };
-}
-
-/**
- * A notification, at most twice a cycle.
- *
- * Only two moments are worth interrupting her for: the window opening, and the
- * two best days starting. Anything more frequent is a daily reminder that she
- * is not pregnant yet, which is the last thing a woman trying to conceive
- * needs from her phone.
- */
-export function fertileAlert(model, today = todayIso()) {
-  if (!model.known) return null;
-  if (today === model.windowStart) {
-    return {
-      key: `fertile-open-${today}`,
-      title: 'Your window opens today',
-      body: 'Six days from here. Every day or two is plenty. Nobody needs to keep score.',
-    };
-  }
-  if (today === model.peakStart) {
-    return {
-      key: `fertile-peak-${today}`,
-      title: 'Today and tomorrow are the two',
-      body: 'The two days before ovulation carry the highest chance of the six.',
-    };
-  }
-  return null;
 }
 
 /**
