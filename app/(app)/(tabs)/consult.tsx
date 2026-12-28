@@ -39,7 +39,7 @@ function DoctorCard({ d, onPress }: { d: Doctor; onPress: () => void }) {
         <Avatar name={d.name} size={56} tone={systemOf(d.specialty) === 'allopathy' ? 'sky' : 'success'} />
         <View style={{ flex: 1 }}>
           <Text variant="titleSm">{d.name}</Text>
-          <Text variant="bodySm" color="inkMuted">{[specLabel(d.specialty), d.exp].filter(Boolean).join(' · ')}</Text>
+          <Text variant="bodySm" color="inkMuted">{[isCentre(d) ? 'Free counselling' : specLabel(d.specialty), d.exp].filter(Boolean).join(' · ')}</Text>
           <Text variant="bodySm" color="inkMuted">{d.lang.join(', ')}</Text>
           {checked ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}><Check size={14} color={c.success} strokeWidth={2.8} /><Text variant="labelSm" weight="bold" color="success">Registration checked</Text></View> : null}
         </View>
