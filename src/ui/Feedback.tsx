@@ -7,6 +7,7 @@ import { Text } from './Text';
 import { Button } from './Button';
 import { WifiOff } from './icons';
 import { useOnline } from '@/lib/network';
+import { useSpoken } from '@/lib/i18n';
 
 /** Shimmer placeholder in the real layout: skeletons, not spinners, on full screens. */
 export function Skeleton({ w = '100%', h = 14, r = 8, style }: { w?: DimensionValue; h?: number; r?: number; style?: StyleProp<ViewStyle> }) {
@@ -22,9 +23,10 @@ export function Skeleton({ w = '100%', h = 14, r = 8, style }: { w?: DimensionVa
 }
 
 export function Loading({ label = 'Loading' }: { label?: string }) {
+  const say = useSpoken();
   const { c } = useTheme();
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={label} style={{ paddingVertical: 48, alignItems: 'center' }}>
+    <View accessibilityRole="progressbar" accessibilityLabel={say(label)} style={{ paddingVertical: 48, alignItems: 'center' }}>
       <ActivityIndicator color={c.brand} />
     </View>
   );
