@@ -150,8 +150,6 @@ export function conditionLabel(id: string): string {
   return BY_ID.get(id)?.label ?? id;
 }
 
-export const CYCLE_AFFECTING = ALL_CONDITIONS.filter((c) => c.affectsCycle).map((c) => c.id);
-
 export function searchConditions(query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return null;                       // null = "show the browsable groups"

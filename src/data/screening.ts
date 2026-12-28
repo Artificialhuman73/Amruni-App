@@ -123,25 +123,6 @@ export const EPDS = {
 
 export const TOOLS = { phq9: PHQ9, gad7: GAD7, epds: EPDS };
 
-/** Options for a given question — shared scale, or the item's own. */
-export function optionsFor(tool, index) {
-  if (tool.sharedOptions) return tool.sharedOptions;
-  return tool.options[index].map(([label, value]) => ({ label, value }));
-}
-
 export function bandFor(tool, score) {
   return tool.bands.find((b) => score <= b.max) ?? tool.bands[tool.bands.length - 1];
-}
-
-/**
- * Whether she answered anything other than "never" to the self-harm item.
- *
- * Handled separately from the score on purpose. Both PHQ-9 and EPDS can total
- * into a "mild" band while that one item is non-zero, and a screen that
- * responds to such an answer with "mild symptoms — try a walk" is worse than
- * not asking. Any non-zero answer surfaces help immediately, whatever the sum.
- */
-export function hasRiskFlag(tool, answers) {
-  if (tool.riskItem == null) return false;
-  return (answers[tool.riskItem] ?? 0) > 0;
 }

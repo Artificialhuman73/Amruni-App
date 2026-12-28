@@ -698,8 +698,6 @@ export const AYURVEDA = {
 
 export const FORMS = { homeopathy: HOMEOPATHY, ayurveda: AYURVEDA, counselling: COUNSELLING };
 
-export const FORM_LIST = [HOMEOPATHY, AYURVEDA, COUNSELLING];
-
 /** Every field in a form, flattened — used for progress and validation. */
 export function allFields(form) {
   return form.sections.flatMap((s) => s.fields.map((f) => ({ ...f, sectionId: s.id })));
@@ -719,16 +717,6 @@ export function isAnswered(value) {
   if (Array.isArray(value)) return value.length > 0;
   if (typeof value === 'string') return value.trim().length > 0;
   return true;
-}
-
-/** Required fields still empty, by section — what blocks submission. */
-export function missingRequired(form, answers, skipped = []) {
-  return allFields(form).filter(
-    (f) =>
-      f.required &&
-      !skipped.includes(f.sectionId) &&
-      !isAnswered(answers[f.id]),
-  );
 }
 
 /** 0–1 completion across everything not marked optional and not skipped. */

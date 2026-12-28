@@ -5,7 +5,6 @@ import { GLASS_LEVEL, GlassTarget, NativeGlass } from '../../modules/liquid-glas
 import { useTheme } from '@/theme/ThemeProvider';
 
 const APPLE = Platform.OS === 'ios' && isLiquidGlassAvailable();
-export const hasGlass = APPLE || GLASS_LEVEL > 0;
 
 /** Wrap what the glass should look through to. Apple's glass sees the whole window by itself. */
 export function Behind({ name, children }: { name: string; children: ReactNode }) {

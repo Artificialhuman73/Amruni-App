@@ -90,16 +90,4 @@ function Fill({ value, color }: { value: number; color: string }) {
   const a = useAnimatedStyle(() => ({ transform: [{ scaleX: p.value }] }));
   return <Animated.View style={[{ width: '100%', height: '100%', borderRadius: 2, backgroundColor: color, transformOrigin: 'left' }, a]} />;
 }
-
-/** Shared heading row for list sections. */
-export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text variant="titleSm" accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
-      {action ? <Text variant="label" weight="bold" color="brand" onPress={onAction} accessibilityRole="button" style={{ paddingVertical: 8 }}>{action}</Text> : null}
-    </View>
-  );
-}
-
-export const Spacer = ({ h = 12 }: { h?: number }) => <View style={{ height: h }} />;
 export const Stack = ({ gap = 12, children, style }: { gap?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ gap }, style]}>{children}</View>;

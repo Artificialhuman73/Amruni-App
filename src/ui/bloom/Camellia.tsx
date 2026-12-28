@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Canvas, Circle, Group, LinearGradient, Path, RadialGradient, Shadow, Skia, vec } from '@shopify/react-native-skia';
-import { useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 
 /**
  * The Amruni camellia, from the "Camellia Bloom Login Animation" design:
@@ -119,10 +119,4 @@ export function Camellia({ t, size = 300 }: { t: SharedValue<number>; size?: num
       </Group>
     </Canvas>
   );
-}
-
-/** The settled flower, used as the logo wherever a screen needs the mark. */
-export function CamelliaMark({ size = 96 }: { size?: number }) {
-  const t = useSharedValue(CAMELLIA_SETTLED + 4);
-  return <Camellia t={t} size={size} />;
 }
