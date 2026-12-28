@@ -958,6 +958,8 @@ export const KN_SCREENS: Record<string, string> = {
   'We couldn\'t check your plan. If you have paid, it is safe.': 'ನಿಮ್ಮ ಯೋಜನೆ ನೋಡಲು ಆಗಲಿಲ್ಲ. ನೀವು ಹಣ ಪಾವತಿಸಿದ್ದರೆ ಅದು ಸುರಕ್ಷಿತವಾಗಿದೆ.',
   'Your changes to this page will be lost.': 'ಈ ಪುಟದಲ್ಲಿ ಮಾಡಿದ ಬದಲಾವಣೆಗಳು ಉಳಿಯುವುದಿಲ್ಲ.',
   'Keep editing': 'ತಿದ್ದುವುದನ್ನು ಮುಂದುವರಿಸಿ',
+  'Your doctor wrote: {words}': 'ನಿಮ್ಮ ವೈದ್ಯರು ಬರೆದಿದ್ದು: {words}',
+  'Amruni guesses the times from the prescription, and can get them wrong. Always follow what your doctor wrote. To change a time, open the medicine below.': 'Amruni ಚೀಟಿಯಿಂದ ಸಮಯವನ್ನು ಅಂದಾಜು ಮಾಡುತ್ತದೆ, ಅದು ತಪ್ಪಾಗಬಹುದು. ಯಾವಾಗಲೂ ನಿಮ್ಮ ವೈದ್ಯರು ಬರೆದಂತೆ ತೆಗೆದುಕೊಳ್ಳಿ. ಸಮಯ ಬದಲಾಯಿಸಲು ಕೆಳಗಿನ ಔಷಧಿಯನ್ನು ತೆರೆಯಿರಿ.',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */
