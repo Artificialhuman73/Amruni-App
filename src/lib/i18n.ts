@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useApp } from '@/store/app';
-import { KN } from '@/data/kn';
+import { KN, KN_PATTERNS } from '@/data/kn';
 
 export type Lang = 'en' | 'kn';
 export const hasKannada = (s: string) => /[\u0C80-\u0CFF]/.test(s);
@@ -11,8 +11,13 @@ export const hasKannada = (s: string) => /[\u0C80-\u0CFF]/.test(s);
  * Variables go in braces: tr('{n} doses left', { n: 2 }).
  */
 export function translate(lang: Lang, s: string, vars?: Record<string, string | number>): string {
-  const out = lang === 'kn' ? KN[s] ?? s : s;
+  const out = lang === 'kn' ? KN[s] ?? pattern(s) ?? s : s;
   return vars ? out.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? '')) : out;
+}
+
+function pattern(s: string): string | undefined {
+  for (const [re, out] of KN_PATTERNS) { const m = re.exec(s); if (m) return out.replace(/\{(\d)\}/g, (_, n: string) => KN[m[Number(n)]] ?? m[Number(n)] ?? ''); }
+  return undefined;
 }
 
 export function useTr() {

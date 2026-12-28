@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type ComponentType, type ReactNode, type Ref } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, useWindowDimensions, type KeyboardTypeOptions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius, spring } from '@/theme/tokens';
@@ -15,6 +15,7 @@ import { Check } from './icons';
 /** Material 3 switch, 52 × 32, brand-coloured. Used for every consent and setting. */
 export function Switch({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   const { c } = useTheme();
+  const tr = useTr();
   const p = useSharedValue(value ? 1 : 0);
   useEffect(() => { p.value = withTiming(value ? 1 : 0, { duration: motion.base, easing: motion.expo }); }, [value, p]);
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], [c.borderStrong, c.brand]) }));
@@ -22,7 +23,7 @@ export function Switch({ value, onChange, label, disabled }: { value: boolean; o
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityLabel={label}
+      accessibilityLabel={tr(label)}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       hitSlop={8}
@@ -50,10 +51,13 @@ type ChipProps = {
   fg?: string;
   selectedFg?: string;
   style?: StyleProp<ViewStyle>;
+  /** What it is to a screen reader: one of a set, one of many, or a plain button. */
+  role?: 'button' | 'radio' | 'checkbox';
 };
 
-export function Chip({ label, selected, onPress, kind = 'choice', icon: Icon, selectedBg, idleBg, fg, selectedFg, style }: ChipProps) {
+export function Chip({ label, selected, onPress, kind = 'choice', icon: Icon, selectedBg, idleBg, fg, selectedFg, style, role = 'button' }: ChipProps) {
   const { c } = useTheme();
+  const tr = useTr();
   const on = kind === 'filter' ? c.ink : kind === 'choice' ? c.brand : selectedBg ?? c.brand;
   const onText = kind === 'filter' ? c.bg : kind === 'choice' ? c.onBrand : selectedFg ?? '#FFFFFF';
   const idle = idleBg ?? c.surface;
@@ -61,9 +65,10 @@ export function Chip({ label, selected, onPress, kind = 'choice', icon: Icon, se
   const border = selected ? on : kind === 'mood' ? 'transparent' : c.borderStrong;
   return (
     <Press to={0.96}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: !!selected }}
+      hitSlop={{ top: 4, bottom: 4 }}
+      accessibilityRole={role}
+      accessibilityLabel={tr(label)}
+      accessibilityState={role === 'button' ? { selected: !!selected } : { checked: !!selected }}
       onPress={() => { tap(); onPress?.(); }}
       android_ripple={{ color: c.brandWash }}
       style={[styles.chip, { backgroundColor: selected ? on : idle, borderColor: border }, style]}
@@ -108,7 +113,6 @@ export function Field({ label, hint, error, prefix, suffix, multiline, height, s
             minHeight: h, backgroundColor: c.surface, borderColor: error ? c.emergency : focused ? c.brandMid : c.borderStrong,
             borderWidth: 1.5, alignItems: multiline ? 'flex-start' : 'center', paddingVertical: multiline ? 12 : 0,
           },
-          focused && { shadowColor: c.brandMid, shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 0 }, elevation: 0 },
         ]}
       >
         {prefix}
@@ -129,40 +133,48 @@ export function Field({ label, hint, error, prefix, suffix, multiline, height, s
         />
         {suffix}
       </View>
-      {error ? <Text variant="bodySm" color="emergency" accessibilityLiveRegion="polite">{error}</Text> : hint ? <Text variant="labelSm" color="inkSubtle" weight="regular">{hint}</Text> : null}
+      {error ? <Text variant="bodySm" color="alert" accessibilityLiveRegion="polite">{error}</Text> : hint ? <Text variant="labelSm" color="inkSubtle" weight="regular">{hint}</Text> : null}
     </View>
   );
 }
 
 /* ────────────────────────────────── Segmented ─────────────────────────────── */
 
-export function Segmented<T extends string>({ options, value, onChange, label }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label?: string }) {
+export function Segmented<T extends string>({ options, value, onChange, label }: { options: { id: T; label: string }[]; value: T | null; onChange: (v: T) => void; label?: string }) {
   const { c } = useTheme();
   const [w, setW] = useState(0);
-  const seg = w ? (w - 8 - 4 * (options.length - 1)) / options.length : 0;
-  const index = Math.max(0, options.findIndex((o) => o.id === value));
+  // Room follows the length of the words, so "Homeopathy" is not squeezed into a "Yoga" sized slot.
+  const weight = options.map((o) => 5 + o.label.length);
+  const unit = w ? (w - 8 - 4 * (options.length - 1)) / weight.reduce((n, x) => n + x, 0) : 0;
+  // With large text a word would break in half, so the choices stack two by two instead.
+  const { fontScale } = useWindowDimensions();
+  const stacked = unit > 0 && options.some((o, i) => Math.max(...o.label.split(' ').map((x) => x.length)) * 7.6 * fontScale + 6 > weight[i] * unit);
+  const index = options.findIndex((o) => o.id === value);
+  const left = index < 0 ? 0 : weight.slice(0, index).reduce((n, x) => n + x * unit + 4, 0);
+  const wide = index < 0 ? 0 : weight[index] * unit;
   const x = useSharedValue(0);
+  const thick = useSharedValue(0);
   const placed = useRef(false);
   useEffect(() => {
-    if (!seg) return;
-    const to = index * (seg + 4);
-    if (placed.current) x.value = withSpring(to, spring.settle); else { x.value = to; placed.current = true; }
-  }, [index, seg, x]);
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+    if (!wide) return;
+    if (placed.current) { x.value = withSpring(left, spring.settle); thick.value = withSpring(wide, spring.settle); } else { x.value = left; thick.value = wide; placed.current = true; }
+  }, [left, wide, x, thick]);
+  const thumb = useAnimatedStyle(() => ({ width: thick.value, transform: [{ translateX: x.value }] }));
   return (
     <View accessibilityRole="tablist" accessibilityLabel={label} onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', gap: 4, padding: 4, backgroundColor: c.surface2, borderRadius: 22 }}>
-      {seg ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, width: seg, borderRadius: 18, backgroundColor: c.surface }, thumb]} /> : null}
-      {options.map((o) => {
+      style={{ flexDirection: 'row', flexWrap: stacked ? 'wrap' : 'nowrap', gap: 4, padding: 4, backgroundColor: c.surface2, borderRadius: 22 }}>
+      {wide && !stacked ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 18, backgroundColor: c.surface }, thumb]} /> : null}
+      {options.map((o, i) => {
         const on = o.id === value;
         return (
           <Pressable
-            key={o.id}
+            // A new key, because a changed flex size is not laid out again on a view that is already there.
+            key={`${o.id}${stacked ? ' stacked' : ''}`}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             hitSlop={{ top: 6, bottom: 6 }}
             onPress={() => { if (!on) { tap(); onChange(o.id); } }}
-            style={{ flex: 1, minHeight: 40, paddingHorizontal: 4, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' }}
+            style={{ flexGrow: stacked ? 1 : weight[i], flexBasis: stacked ? '45%' : 0, minHeight: 40, paddingHorizontal: 2, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: stacked && on ? c.surface : undefined }}
           >
             <Text variant="label" weight={on ? 'bold' : 'semi'} align="center" color={on ? 'ink' : 'inkMuted'} style={{ fontSize: 13.5 }}>{o.label}</Text>
           </Pressable>
@@ -181,12 +193,17 @@ export function Radio({ selected }: { selected: boolean }) {
   );
 }
 
+/**
+ * The colour is painted by the box itself and the border keeps its width, so the
+ * fill always reaches the rounded corners. A separate layer that grows into place
+ * left a pale gap at the edge, and could stop part of the way.
+ */
 export function Checkbox({ checked, color }: { checked: boolean; color?: string }) {
   const { c } = useTheme();
   const on = color ?? c.brand;
   return (
-    <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: checked ? 0 : 2, borderColor: c.borderStrong, backgroundColor: checked ? on : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-      {checked ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+    <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: checked ? on : c.borderStrong, backgroundColor: checked ? on : c.surface, alignItems: 'center', justifyContent: 'center' }}>
+      {checked ? <Check size={16} color={color ? '#FFFFFF' : c.onBrand} strokeWidth={3} /> : null}
     </View>
   );
 }
@@ -200,7 +217,7 @@ export function ListRow({ title, value, trailing, onPress, last, destructive, le
     <View style={[styles.row, { minHeight, borderBottomColor: c.divider, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth * 2 }]}>
       {leading}
       <View style={{ flex: 1 }}>
-        <Text variant="body" weight="semi" color={destructive ? 'emergency' : 'ink'}>{title}</Text>
+        <Text variant="body" weight="semi" color={destructive ? 'alert' : 'ink'}>{title}</Text>
         {value ? <Text variant="bodySm" color="inkSubtle">{value}</Text> : null}
       </View>
       {trailing}

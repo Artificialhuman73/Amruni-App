@@ -5,12 +5,14 @@ import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { Card } from '@/ui/Surface';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
-import { EmptyState } from '@/ui/Feedback';
+import { EmptyState, Skeleton } from '@/ui/Feedback';
 import { ChevronDown, ChevronUp, Sprout } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useApp } from '@/store/app';
+import { usePredictions } from '@/features/queries';
+import { cycleView, learnedCycle } from '@/lib/cycle';
 import { CONCEIVE_EVIDENCE, SEEK_HELP_SOONER, fertilityModel, seekHelpAfter, todayIso, windowHeadline } from '@/lib/fertility';
-import { ageFromDob, fmt } from '@/lib/dates';
+import { ageFromDob, fmt, fmtRange } from '@/lib/dates';
 import { tap } from '@/lib/haptics';
 
 type Day = { date: string; offset: number; tier: 'rising' | 'high' | 'peak' | 'ovulation'; label: string; isToday: boolean };
@@ -24,16 +26,20 @@ type Headline = { title: string; body: string; urgent?: boolean };
  * fertility guidelines, and "when to ask for help" states thresholds rather
  * than raising an alarm.
  */
-export function ConceivePane({ onSetup }: { onSetup: () => void }) {
+export function ConceivePane({ onSetup, onStarted }: { onSetup: () => void; onStarted: () => void }) {
   const { c } = useTheme();
   const router = useRouter();
-  const cycle = useApp((s) => s.cycle);
+  const saved = useApp((s) => s.cycle);
+  const ml = usePredictions(!!saved.lastPeriodStart);
+  const cycle = useMemo(() => learnedCycle(saved, ml.data), [saved, ml.data]);
   const dob = useApp((s) => s.user.dob);
   const [open, setOpen] = useState<string | null>(null);
   const model = useMemo(() => fertilityModel({ lastPeriodStart: cycle.lastPeriodStart, cycleLength: cycle.cycleLength }, todayIso()) as FertModel, [cycle.lastPeriodStart, cycle.cycleLength]);
   const head = windowHeadline(model) as Headline;
+  const late = cycleView(cycle).late;
   const help = seekHelpAfter(ageFromDob(dob));
 
+  if (ml.isLoading) return <Skeleton h={190} r={18} />;
   if (!model.known) {
     return (
       <EmptyState icon={Sprout}
@@ -43,17 +49,25 @@ export function ConceivePane({ onSetup }: { onSetup: () => void }) {
     );
   }
 
-  const tone = (tier: Day['tier']) => tier === 'ovulation' ? { bg: c.fertile, fg: '#FFFFFF' } : tier === 'peak' ? { bg: c.fertile, fg: '#FFFFFF' } : tier === 'high' ? { bg: c.fertileSoft, fg: c.fertile } : { bg: c.surface2, fg: c.fertile };
+  const tone = (tier: Day['tier']) => tier === 'ovulation' ? { bg: c.fertile, fg: c.onTone } : tier === 'peak' ? { bg: c.fertile, fg: c.onTone } : tier === 'high' ? { bg: c.fertileSoft, fg: c.fertile } : { bg: c.surface2, fg: c.fertile };
 
   return (
     <View style={{ gap: 14 }}>
-      <Card padded={18} tint={head.urgent ? c.fertileSoft : c.surface} borderColor={head.urgent ? c.fertile : c.border}>
+      {/* A late period comes first: the window below would count from a period that has not come. */}
+      {late ? (
+        <Card padded={18}>
+          <Text variant="titleSm">{`Your period is ${late} day${late === 1 ? '' : 's'} late`}</Text>
+          <Text variant="body" color="inkMuted" style={{ marginTop: 4 }}>A home pregnancy test is reliable from about now. If it is negative and your period still does not come, test again in a week.</Text>
+          <View style={{ marginTop: 14 }}><Button label="My period started" variant="outlined" size="md" onPress={onStarted} /></View>
+        </Card>
+      ) : null}
+      {late ? null : <Card padded={18} tint={head.urgent ? c.fertileSoft : c.surface} borderColor={head.urgent ? c.fertile : c.border}>
         <Text variant="titleSm">{head.title}</Text>
         <Text variant="body" color="inkMuted" style={{ marginTop: 4 }}>{head.body}</Text>
-        <Text variant="labelSm" weight="semi" color="inkSubtle" style={{ marginTop: 8 }}>{fmt(model.windowStart)} – {fmt(model.windowEnd)} · day {model.cycleDay} of your cycle</Text>
-      </Card>
+        <Text variant="labelSm" weight="semi" color="inkSubtle" style={{ marginTop: 8 }}>{`${fmtRange(model.windowStart, model.windowEnd)}. Day ${model.cycleDay} of your cycle.`}</Text>
+      </Card>}
 
-      <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="list">
+      {late ? null : <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="list">
         {model.days.map((d) => {
           const t = tone(d.tier);
           return (
@@ -65,13 +79,13 @@ export function ConceivePane({ onSetup }: { onSetup: () => void }) {
             </View>
           );
         })}
-      </View>
+      </View>}
 
-      <Text variant="bodySm" color="inkMuted">These six days are arithmetic, not observation. Even among women with regular cycles, only about a third ovulate on the days a calendar expects. Start here, and let your own body have the last word.</Text>
+      {late ? null : <Text variant="bodySm" color="inkMuted">These days are an estimate. Many women with regular cycles ovulate earlier or later than a calendar expects.</Text>}
 
       <View style={{ gap: 8 }}>
         <Text variant="titleSm">What actually helps</Text>
-        <Text variant="bodySm" color="inkMuted">All of it from fertility guidelines rather than folklore, including two entries that give you permission to stop doing something.</Text>
+        <Text variant="bodySm" color="inkMuted">From fertility guidelines.</Text>
         {(CONCEIVE_EVIDENCE as { id: string; title: string; body: string; source: string }[]).map((it) => {
           const isOpen = open === it.id;
           return (
@@ -97,7 +111,7 @@ export function ConceivePane({ onSetup }: { onSetup: () => void }) {
       <Card padded={16}>
         <Text variant="titleSm">When to bring someone in</Text>
         <Text variant="body" color="inkMuted" style={{ marginTop: 6 }}>{help.line}</Text>
-        <Text variant="body" weight="semi" style={{ marginTop: 10 }}>Sooner, without waiting out the clock, if any of these apply:</Text>
+        <Text variant="body" weight="semi" style={{ marginTop: 10 }}>Go sooner if any of these apply:</Text>
         {(SEEK_HELP_SOONER as string[]).map((x) => (
           <View key={x} style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.fertile, marginTop: 8 }} />

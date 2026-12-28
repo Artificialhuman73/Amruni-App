@@ -27,6 +27,12 @@ export const STAGES: StageDef[] = [
 ];
 export const stageLabel = (s: Stage | null | undefined) => STAGES.find((x) => x.id === s)?.label ?? 'Everyday health';
 
+/** The saved stage, or the nearest one that can be true of this person. An account made on the web may hold one that cannot. */
+export function fittingStage(s: Stage | null | undefined, who: { gender?: Gender | null; age: number | null; cycles: boolean }): Stage {
+  const ok = stagesFor(who.gender, who.age, who.cycles);
+  return s && ok.some((x) => x.id === s) ? s : ok[0].id;
+}
+
 /** Only the stages that can apply to this person, so nobody reads past ones that cannot. */
 export function stagesFor(gender: Gender | null | undefined, age: number | null, cycles: boolean): StageDef[] {
   const a = age ?? 30;
@@ -91,11 +97,12 @@ export const GOALS: GoalDef[] = [
   { id: 'learn', label: 'Understand my body', desc: 'Short, plain reading' },
   { id: 'family', label: 'Care for family', desc: 'Help someone else stay well' },
 ];
-export const goalsFor = (cycles: boolean, age: number | null, stage: Stage) => GOALS.filter((g) =>
+export const goalsFor = (cycles: boolean, age: number | null, stage: Stage, student = false) => GOALS.filter((g) =>
   (!g.cycles || cycles) && (!g.adult || (age ?? 30) >= 18)
   && !(['menopause', 'ageing'].includes(stage) && ['cycle', 'conceive', 'pcos'].includes(g.id))
   && !(stage === 'pregnancy' && ['cycle', 'conceive'].includes(g.id))
-  && !(g.id === 'student' && (age ?? 20) > 35));
+  // Offered to anyone who said they study, and to everyone of school age.
+  && (g.id !== 'student' || (student && (age ?? 20) <= 35) || (age != null && age < 18)));
 
 /** What a set of goals switches on. Choosing a goal is the opt-in; each stays one switch to turn off. */
 export function settingsFromGoals(stage: Stage, goals: GoalId[]) {

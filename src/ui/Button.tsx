@@ -44,11 +44,13 @@ export function Button({ label, onPress, variant = 'filled', size = 'lg', icon: 
     outlined: { bg: c.surface, fg: c.ink, border: c.borderStrong, ripple: c.brandWash, fx: null },
     text: { bg: 'transparent', fg: c.brand, border: 'transparent', ripple: c.brandWash, fx: null },
     danger: { bg: c.emergency, fg: '#FFFFFF', border: 'transparent', ripple: 'rgba(255,255,255,0.2)', fx: null },
-    dangerSoft: { bg: c.emergencySoft, fg: c.emergency, border: c.emergency, ripple: c.emergencySoft, fx: null },
+    dangerSoft: { bg: c.emergencySoft, fg: c.alert, border: c.emergency, ripple: c.emergencySoft, fx: null },
   }[variant];
 
   const isOff = disabled || loading;
-  const fgColor = fg ?? v.fg;
+  // Off is a quiet grey with readable words, not a faded copy of the button. Words often say why it is off.
+  const quiet = !!disabled && !loading && !bg && variant !== 'text';
+  const fgColor = quiet ? c.inkMuted : fg ?? v.fg;
 
   return (
     <AnimatedPressable
@@ -62,8 +64,8 @@ export function Button({ label, onPress, variant = 'filled', size = 'lg', icon: 
       android_ripple={{ color: v.ripple, borderless: false }}
       style={[
         styles.base,
-        { minHeight: HEIGHT[size], paddingVertical: 8, backgroundColor: bg ?? v.bg, borderColor: v.border, borderWidth: variant === 'outlined' || variant === 'dangerSoft' ? 1.5 : 0, opacity: isOff ? 0.5 : 1 },
-        v.fx,
+        { minHeight: HEIGHT[size], paddingVertical: 8, backgroundColor: quiet ? c.surface2 : bg ?? v.bg, borderColor: quiet ? c.borderStrong : v.border, borderWidth: quiet || variant === 'outlined' || variant === 'dangerSoft' ? 1.5 : 0, opacity: isOff && !quiet ? 0.5 : 1 },
+        quiet ? null : v.fx,
         variant === 'text' && { minHeight: 48 },
         a,
         style,

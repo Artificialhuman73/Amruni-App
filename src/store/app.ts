@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { loadToken, readJSON, saveToken, writeJSON, removeKey } from '@/lib/storage';
 import { setAuthToken, setUnauthorizedHandler } from '@/services/http';
 import { authApi, meApi, profileApi, type MePayload, type Profile } from '@/services/endpoints';
-import { clearOutbox } from '@/services/outbox';
+import { waitingUnder, clearOutbox } from '@/services/outbox';
 import { clearReadCache } from '@/services/readCache';
 import { stageFromServer, toServerStage, type GoalId, type Stage } from '@/lib/lifeStage';
 import type { CycleState, PregnancyState } from '@/lib/cycle';
@@ -66,6 +66,7 @@ type State = Data & {
   /** Local edits not yet pushed. A refresh must not overwrite them. */
   dirty: boolean;
   profileDirty: boolean;
+  healthDirty: boolean;
   /** Where to go once Home first appears (the first action picked at the end of onboarding). */
   intent: 'mood' | null;
 
@@ -73,6 +74,8 @@ type State = Data & {
   signIn: (phone: string, payload: MePayload & { token: string }) => Promise<void>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Sends what could not be sent before. Called whenever the app or the signal comes back. */
+  catchUp: () => Promise<void>;
 
   patchUser: (p: Partial<UserSlice>) => void;
   patchSettings: (p: Partial<SettingsSlice>) => void;
@@ -87,8 +90,17 @@ type State = Data & {
 };
 
 const STORE_KEY = 'amruni_state_v2';
+/** Signed in and set up, read from the phone itself: a link can arrive before the store has loaded. */
+export async function readyOnDisk(): Promise<boolean> {
+  try {
+    const [saved, token] = await Promise.all([readJSON<Partial<Data> | null>(STORE_KEY, null), loadToken()]);
+    return Boolean(token && saved?.user?.isOnboarded);
+  } catch { return false; }
+}
 /** Unsent drafts and per-person device notes. They go when the person signs out. */
-export const DEVICE_KEYS = ['amruni_onboarding', 'amruni_form_drafts', 'amruni_program_days', 'amruni_reminders'];
+export const DEVICE_KEYS = ['amruni_onboarding', 'amruni_form_drafts', 'amruni_journal_draft', 'amruni_last_weather', 'amruni_program_days', 'amruni_cart', 'amruni_reminders', 'amruni_notes_read',
+  // Half-finished self-checks: answers about someone's mind must not outlive their sign-in.
+  ...['phq9', 'gad7', 'epds', 'dass21', 'pcl5', 'cssrs', 'asrm', 'olife', 'vanderbilt', 'hamd', 'srq20', 'menopause'].map((t) => `amruni_screening_${t}`)];
 
 function fromServer(p: MePayload, phone: string | null, prev: Data): Data {
   const stage = prev.prefs.stage ?? stageFromServer(p.user.lifeStage, p.user.dob);
@@ -114,6 +126,11 @@ const snapshotOf = (s: State) => ({
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let profileTimer: ReturnType<typeof setTimeout> | null = null;
+let healthTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Steps out of the signed-in screens before the account is cleared: taking them away while they are open sends the router round in circles. */
+let leave: () => Promise<void> = async () => undefined;
+export const setLeave = (fn: () => Promise<void>) => { leave = fn; };
 
 export const useApp = create<State>((set, get) => {
   const syncSoon = () => {
@@ -127,8 +144,10 @@ export const useApp = create<State>((set, get) => {
       if (!s.token || !s.serverSynced) return;
       try {
         await meApi.syncState(snapshotOf(s));
-        set({ dirty: false });
-      } catch { /* retried on the next change or the next foreground */ }
+        // Something changed while this was on its way: that part has not been sent yet.
+        const n = get();
+        if (n.cycle === s.cycle && n.pregnancy === s.pregnancy && n.settings === s.settings && n.user === s.user && n.prefs.stage === s.prefs.stage) set({ dirty: false });
+      } catch { /* tried again when the app or the signal comes back */ }
     }, 700);
   };
 
@@ -138,8 +157,18 @@ export const useApp = create<State>((set, get) => {
       const s = get();
       if (!s.token || !s.profileDirty) return;
       const sent = s.profile;
-      try { await profileApi.put(sent); if (get().profile === sent) set({ profileDirty: false }); } catch { /* tried again on the next refresh */ }
+      try { await profileApi.put(sent); if (get().profile === sent) set({ profileDirty: false }); } catch { /* tried again when the app or the signal comes back */ }
     }, 700);
+  };
+  /** An allergy that never reached the doctor is worse than a slow save, so it stays marked until the server has it. */
+  const syncHealthSoon = () => {
+    if (healthTimer) clearTimeout(healthTimer);
+    healthTimer = setTimeout(async () => {
+      const s = get();
+      if (!s.token || !s.healthDirty) return;
+      const sent = s.health;
+      try { await meApi.putHealth(sent); if (get().health === sent) set({ healthDirty: false }); } catch { /* tried again when the app or the signal comes back */ }
+    }, 300);
   };
   const pullProfile = async () => {
     if (get().profileDirty) { syncProfileSoon(); return; }
@@ -158,7 +187,7 @@ export const useApp = create<State>((set, get) => {
 
   return {
     phone: null, user: emptyUser, cycle: emptyCycle, pregnancy: emptyPreg, health: emptyHealth, settings: defaultSettings,
-    prefs: defaultPrefs, profile: {}, hydrated: false, token: null, serverSynced: false, dirty: false, profileDirty: false, intent: null,
+    prefs: defaultPrefs, profile: {}, hydrated: false, token: null, serverSynced: false, dirty: false, profileDirty: false, healthDirty: false, intent: null,
 
     hydrate: async () => {
       const [saved, token] = await Promise.all([readJSON<Partial<Data> | null>(STORE_KEY, null), loadToken()]);
@@ -169,23 +198,24 @@ export const useApp = create<State>((set, get) => {
         token, hydrated: true,
       });
       setUnauthorizedHandler(() => { void get().signOut(); });
-      if (token) void get().refresh();
     },
 
     signIn: async (phone, payload) => {
       setAuthToken(payload.token);
       await saveToken(payload.token);
       const prev = get();
-      set({ ...fromServer(payload, phone, { ...prev, prefs: { ...prev.prefs, stage: null } }), token: payload.token, serverSynced: true, dirty: false });
+      set({ ...fromServer(payload, phone, { ...prev, prefs: { ...prev.prefs, stage: null } }), token: payload.token, serverSynced: true, dirty: false, healthDirty: false });
       await pullProfile();
     },
 
     signOut: async () => {
+      if (!get().token) return;
+      await leave();
       setAuthToken(null);
       await Promise.all([saveToken(null), removeKey(STORE_KEY), clearOutbox(), clearReadCache(), ...DEVICE_KEYS.map(removeKey)]);
       set({
         phone: null, user: emptyUser, cycle: emptyCycle, pregnancy: emptyPreg, health: emptyHealth, settings: defaultSettings,
-        prefs: { ...defaultPrefs, theme: get().prefs.theme, language: get().prefs.language, bloomSeen: true }, profile: {}, token: null, serverSynced: false, dirty: false, profileDirty: false, intent: null,
+        prefs: { ...defaultPrefs, theme: get().prefs.theme, language: get().prefs.language, bloomSeen: true }, profile: {}, token: null, serverSynced: false, dirty: false, profileDirty: false, healthDirty: false, intent: null,
       });
     },
 
@@ -193,16 +223,34 @@ export const useApp = create<State>((set, get) => {
       try {
         const payload = await meApi.get();
         const s = get();
+        if (s.healthDirty) { payload.health = s.health; syncHealthSoon(); }
         if (s.dirty) {
           // Her local edits are newer than anything the server holds: keep
           // them, take only what she cannot have changed, and push.
           set({ serverSynced: true, health: payload.health ?? s.health });
           syncSoon();
         } else {
-          set({ ...fromServer(payload, s.phone, s), serverSynced: true });
+          const next = fromServer(payload, s.phone, s);
+          // Days logged without a signal and not sent yet are newer than the server's copy.
+          const days = waitingUnder('/me/cycle/logs/');
+          if (days.length && next.cycle) {
+            const logged = { ...next.cycle.loggedDays };
+            for (const d of days) { if (s.cycle.loggedDays[d]) logged[d] = s.cycle.loggedDays[d]; else delete logged[d]; }
+            next.cycle = { ...next.cycle, loggedDays: logged };
+          }
+          set({ ...next, serverSynced: true });
         }
         await pullProfile();
       } catch { /* offline or 401 (handled): keep what we have */ }
+    },
+
+    catchUp: async () => {
+      const s = get();
+      if (!s.token) return;
+      if (!s.serverSynced) { await s.refresh(); return; }
+      if (s.dirty) syncSoon();
+      if (s.healthDirty) syncHealthSoon();
+      if (s.profileDirty) syncProfileSoon();
     },
 
     patchUser: (p) => mutate('user', { ...get().user, ...p }),
@@ -215,14 +263,13 @@ export const useApp = create<State>((set, get) => {
     },
     patchPregnancy: (p) => mutate('pregnancy', { ...get().pregnancy, ...p }),
     patchHealth: (p) => {
-      const next = { ...get().health, ...p };
-      set({ health: next });
-      void meApi.putHealth(next).catch(() => undefined);
+      set({ health: { ...get().health, ...p }, healthDirty: true });
+      syncHealthSoon();
     },
     patchPrefs: (p) => set({ prefs: { ...get().prefs, ...p } }),
     patchProfile: (p) => { set({ profile: { ...get().profile, ...p }, profileDirty: true }); syncProfileSoon(); },
-    setIntent: (intent) => set({ intent }),
 
+    setIntent: (intent) => set({ intent }),
     completeOnboarding: ({ stage, goals, settings, profile }) => {
       const s = get();
       set({
@@ -242,8 +289,8 @@ useApp.subscribe((s) => {
   if (!s.hydrated) return;
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const { phone, user, cycle, pregnancy, health, settings, prefs, profile, profileDirty } = s;
-    void writeJSON(STORE_KEY, { phone, user, cycle, pregnancy, health, settings, prefs, profile, profileDirty });
+    const { phone, user, cycle, pregnancy, health, settings, prefs, profile, dirty, profileDirty, healthDirty } = s;
+    void writeJSON(STORE_KEY, { phone, user, cycle, pregnancy, health, settings, prefs, profile, dirty, profileDirty, healthDirty });
   }, 400);
 });
 

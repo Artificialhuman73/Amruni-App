@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { api } from './http';
 import { queueMutation } from './outbox';
 import type { History } from '@/data/history';
@@ -92,12 +93,15 @@ export type Profile = {
   heightCm?: number; weightKg?: number; maritalStatus?: string; familyHistory?: string; smoking?: string; alcohol?: string;
   activity?: string; diet?: string; sleepHours?: number; snoring?: string; stress?: number; muscleLoss?: string; surgeries?: string;
   stage?: string; goals?: string[];
+  /** Program id → the dates ticked off, so a program carries on after signing in on another phone. */
+  programDays?: Record<string, string[]>;
   hospitalisations?: string; addictions?: string; photo?: string; channels?: { sms: boolean; whatsapp: boolean; email: boolean };
 };
 export const profileApi = {
   /** null = this server has no profile route yet, so the phone's copy stands. */
   get: () => orElse<Profile | null>(d<{ profile: Profile }>(api.get('/me/profile')).then((x) => x.profile), null),
-  put: (profile: Profile) => queueMutation<{ profile: Profile }>({ method: 'put', url: '/me/profile', body: { profile }, retryNotFound: true, optimistic: { profile } }),
+  /** Not queued: the store keeps it marked as unsent until the server really has it. */
+  put: (profile: Profile) => d<{ profile: Profile }>(api.put('/me/profile', { profile })),
   exportData: () => d<Record<string, unknown>>(api.get('/me/export')),
   closure: () => orElse(d<{ requestedAt: string | null }>(api.get('/me/closure')), { requestedAt: null }),
   requestClosure: (reason?: string) => d<unknown>(api.post('/me/closure', { reason: reason ?? null })),
@@ -155,7 +159,7 @@ export type MoodLog = {
 
 export type MoodInsights = {
   ready: boolean; reason?: string; daysLogged?: number; totalLogs?: number; average?: number; lowStreak: number; needsSupport: boolean;
-  cycleCorrelation: { lowest: string; lowestLabel: string; highest: string; highestLabel: string; spread: number; phases: Record<string, { mean: number; days: number }>; preperiod?: unknown } | null;
+  cycleCorrelation: { lowest: string; lowestLabel: string; highest: string; highestLabel: string; spread: number; phases: Record<string, { mean: number; days: number }>; text?: string; prePeriod?: { text: string } | null } | null;
   factorImpact: { factor: string; mean: number; count: number; delta: number }[];
 };
 
@@ -174,17 +178,24 @@ export const moodApi = {
 
 /* ──────────────────────────────── journal ──────────────────────────────── */
 
-export type JournalContext = { weather?: { code?: number; id?: string; label?: string; mood?: string; isDay?: boolean; tempC?: number; place?: string }; cycleDay?: number | null; phase?: string | null };
+export type Weather = { code: number; id: string; label: string; mood: 'bright' | 'grey' | 'wet' | 'storm' | 'cold'; isDay: boolean; tempC: number | null; capturedAt?: string };
+/** Where she was when she wrote it. Stored with the entry and never worked out again. */
+export type JournalContext = {
+  capturedFor?: string; kind?: 'cycle' | 'pregnancy'; prompt?: string; weather?: Weather;
+  cycleDay?: number | null; phase?: string | null; flow?: string | null; symptoms?: string[];
+  weeks?: number; trimester?: 1 | 2 | 3; daysToGo?: number; kicks?: number;
+};
 export type JournalEntry = {
   id: string; date: string; text: string; tags: string[]; moodLogId?: string | null; context?: JournalContext;
   bringToAppointment?: boolean; sharedAsPostId?: string | null; createdAt?: string; updatedAt?: string; mood?: MoodLog | null;
 };
-type JournalBody = Pick<JournalEntry, 'date' | 'text' | 'tags'> & Partial<Pick<JournalEntry, 'moodLogId' | 'context' | 'bringToAppointment'>>;
+export type JournalBody = Pick<JournalEntry, 'date' | 'text' | 'tags'> & Partial<Pick<JournalEntry, 'moodLogId' | 'context' | 'bringToAppointment'>>;
 
 export const journalApi = {
   list: () => d<JournalEntry[]>(api.get('/journal')),
   create: (e: JournalBody) => d<JournalEntry>(api.post('/journal', { context: {}, moodLogId: null, bringToAppointment: false, ...e })),
-  update: (id: number | string, e: Partial<JournalBody>) => d<JournalEntry>(api.patch(`/journal/${id}`, e)),
+  /** The server replaces the whole entry, so the whole entry is sent. */
+  update: (id: number | string, e: Required<JournalBody>) => d<JournalEntry>(api.patch(`/journal/${id}`, e)),
   remove: (id: number | string) => d<unknown>(api.delete(`/journal/${id}`)),
   share: (id: number | string, isAnonymous: boolean) => d<Post>(api.post(`/journal/${id}/share`, { isAnonymous })),
 };
@@ -195,6 +206,8 @@ export type Post = {
   id: string; displayName: string; isAnonymous: boolean; isMine: boolean; tags: string[]; type: 'text' | 'poll'; text: string;
   poll: { label: string; votes: number }[] | null; myVote: number | null; replyToId: string | null;
   likeCount: number; likedByMe: boolean; replyCount: number; createdAt: string;
+  /** False when the safety check held the post back. Older servers do not say. */
+  published?: boolean;
 };
 export type CommunityTag = { id: string; label: string; restricted?: boolean };
 
@@ -224,7 +237,8 @@ export const historyApi = {
   addItem: (category: string, data: Record<string, unknown>) => d<unknown>(api.post('/me/history/items', { category, data })),
   updateItem: (id: number | string, category: string, data: Record<string, unknown>) => d<unknown>(api.put(`/me/history/items/${id}`, { category, data })),
   removeItem: (id: number | string) => d<unknown>(api.delete(`/me/history/items/${id}`)),
-  uploadDocument: (doc: { title: string; kind: string; data: string }) => d<unknown>(api.post('/me/documents', doc)),
+  /** A 3 MB file on a weak signal needs minutes, not the usual 15 seconds. */
+  uploadDocument: (doc: { title: string; kind: string; data: string }, onProgress?: (part: number) => void) => d<unknown>(api.post('/me/documents', doc, { timeout: 5 * 60_000, onUploadProgress: (e) => { if (e.total) onProgress?.(e.loaded / e.total); } })),
   getDocument: (id: number | string) => d<{ id: number | string; title: string; kind: string; data: string }>(api.get(`/me/documents/${id}`)),
   removeDocument: (id: number | string) => d<unknown>(api.delete(`/me/documents/${id}`)),
   requests: () => d<HistoryRequest[]>(api.get('/me/history-requests')),
@@ -237,6 +251,7 @@ export type Medication = {
   id: string; name: string; dose?: string | null; frequency?: string | null; times?: string[]; startedOn?: string | null; endsOn?: string | null;
   source?: string; doctorName?: string | null; active?: boolean; todayTaken?: string[];
 };
+export type MedBody = { name?: string; dose?: string | null; frequency?: string | null; times?: string[]; startedOn?: string; endsOn?: string | null };
 /** One dose due today: a medicine and the time it is due. */
 export type MedsToday = { id: string; name: string; dose?: string | null; slot: string; taken: boolean };
 export type MedsPayload = { medications: Medication[]; past: Medication[]; today: MedsToday[]; dueCount: number };
@@ -257,8 +272,8 @@ const toMeds = (r: RawMeds): MedsPayload => {
 export const medsApi = {
   list: () => d<RawMeds>(api.get('/me/medications')).then(toMeds),
   adherence: (days = 14) => d<Adherence>(api.get('/me/medications/adherence', { params: { days } })),
-  add: (m: { name: string; dose?: string; frequency?: string; times?: string[] }) => d<Medication>(api.post('/me/medications', m)),
-  edit: (id: string, m: { name?: string; dose?: string; frequency?: string; times?: string[] }) => d<Medication>(api.patch(`/me/medications/${id}`, m)),
+  add: (m: MedBody & { name: string }) => d<Medication>(api.post('/me/medications', m)),
+  edit: (id: string, m: MedBody) => d<Medication>(api.patch(`/me/medications/${id}`, m)),
   stop: (id: number | string) => queueMutation({ method: 'post', url: `/me/medications/${id}/stop`, optimistic: { success: true } }),
   take: (id: number | string, date: string, slot: string) =>
     queueMutation({ method: 'post', url: `/me/medications/${id}/doses`, body: { date, slot }, optimistic: { success: true } }),
@@ -344,11 +359,13 @@ export const sosApi = {
 export type ConsentPurpose = 'account' | 'health_data' | 'teleconsultation' | 'assessment' | 'research' | 'analytics' | 'sharing';
 export type ConsentRecord = { purpose: ConsentPurpose; granted: boolean; textVersion: string; channel: string; at: string };
 
+/** Kept with each consent: where it was given. */
+const CHANNEL = `${Platform.OS}-app`;
 export const consentApi = {
   list: () => d<{ current: Record<string, ConsentRecord>; history: ConsentRecord[] }>(api.get('/me/consents')),
   record: (c: { purpose: ConsentPurpose; granted: boolean; textVersion: string }) =>
-    queueMutation<ConsentRecord>({ method: 'post', url: '/me/consents', body: { ...c, channel: 'android-app' }, retryNotFound: true,
-      optimistic: { ...c, channel: 'android-app', at: new Date().toISOString() } }),
+    queueMutation<ConsentRecord>({ method: 'post', url: '/me/consents', body: { ...c, channel: CHANNEL }, retryNotFound: true,
+      optimistic: { ...c, channel: CHANNEL, at: new Date().toISOString() } }),
 };
 
 /* ───────────────────────────── learn (content) ───────────────────────────── */

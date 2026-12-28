@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Card } from '@/ui/Surface';
@@ -6,9 +6,9 @@ import { Text } from '@/ui/Text';
 import { Bloom } from '@/ui/bloom/Bloom';
 import { labelOf } from '@/ui/bloom/bloomMath';
 import { ChevronRight } from '@/ui/icons';
-import { Pressable } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useMoods } from '@/features/queries';
+import { newestFirst } from './handoff';
 import { timeLabel, today } from '@/lib/dates';
 import { useApp } from '@/store/app';
 
@@ -21,10 +21,12 @@ import { useApp } from '@/store/app';
 export function MoodCard() {
   const router = useRouter();
   const { c } = useTheme();
+  // Side by side, the two actions run into the edges once the text is large.
+  const stacked = useWindowDimensions().fontScale > 1.3;
   const { data } = useMoods(2);
   const pregnancy = useApp((s) => s.settings.pregnancyMode);
   const date = today();
-  const todays = (data ?? []).filter((m) => m.date === date).sort((a, b) => (a.loggedAt < b.loggedAt ? 1 : -1));
+  const todays = (data ?? []).filter((m) => m.date === date).sort(newestFirst);
   const day = todays.find((m) => m.scope === 'day');
   const moments = todays.filter((m) => m.scope === 'moment');
   const latest = day ?? moments[0];
@@ -35,10 +37,9 @@ export function MoodCard() {
       <Animated.View entering={FadeInDown.duration(380)}>
         <Card onPress={() => open('moment')} label="Start today's check-in" padded={false} style={{ borderRadius: 24 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, paddingHorizontal: 18 }}>
-            <View style={{ marginVertical: -8 }}><Bloom value={2} size={60} /></View>
+            <View style={{ marginVertical: -8 }}><Bloom value={2} size={64} live quiet /></View>
             <View style={{ flex: 1 }}>
-              <Text variant="labelSm" weight="semi" color="brand" style={{ letterSpacing: 0.4 }}>Check in</Text>
-              <Text variant="titleSm" style={{ fontFamily: 'PlayfairDisplay_600SemiBold', fontSize: 18 }}>{pregnancy ? 'How is today feeling?' : 'How are you feeling?'}</Text>
+              <Text variant="titleSm" style={{ fontFamily: 'PlayfairDisplay_600SemiBold', fontSize: 18 }}>{pregnancy ? 'How is today feeling?' : new Date().getHours() >= 17 ? 'How has today felt?' : 'How are you feeling?'}</Text>
               <Text variant="labelSm" weight="regular" color="inkSubtle">Takes about a minute</Text>
             </View>
             <ChevronRight size={18} color={c.inkSubtle} />
@@ -53,12 +54,12 @@ export function MoodCard() {
       <Card padded={false} style={{ borderRadius: 24 }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="See your mood log in Track"
-          onPress={() => router.push('/(app)/(tabs)/track')}
+          accessibilityLabel="See your week and month"
+          onPress={() => router.push('/moods')}
           android_ripple={{ color: c.brandWash }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, paddingHorizontal: 18 }}
         >
-          <View style={{ marginVertical: -6 }}><Bloom value={latest.valence} size={56} breathe={false} /></View>
+          <View style={{ marginVertical: -6 }}><Bloom value={latest.intensity ?? latest.valence} size={56} /></View>
           <View style={{ flex: 1 }}>
             <Text variant="labelSm" weight="semi" color="brand">{day ? 'Today, overall' : `Today · ${timeLabel(latest.loggedAt)}`}</Text>
             <Text variant="titleSm" style={{ fontFamily: 'PlayfairDisplay_600SemiBold', fontSize: 18 }} numberOfLines={1}>{latest.word || labelOf(latest.valence)}</Text>
@@ -68,13 +69,13 @@ export function MoodCard() {
           </View>
           <ChevronRight size={18} color={c.inkSubtle} />
         </Pressable>
-        <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.border }}>
-          <Pressable accessibilityRole="button" onPress={() => open('moment')} android_ripple={{ color: c.brandWash }} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ flexDirection: stacked ? 'column' : 'row', borderTopWidth: 1, borderTopColor: c.border }}>
+          <Pressable accessibilityRole="button" onPress={() => open('moment')} android_ripple={{ color: c.brandWash }} style={{ flex: stacked ? undefined : 1, minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}>
             <Text variant="label" weight="bold" color="brand">Log this moment</Text>
           </Pressable>
-          {!day ? (
-            <Pressable accessibilityRole="button" onPress={() => open('day')} android_ripple={{ color: c.brandWash }} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: c.border }}>
-              <Text variant="label" weight="bold" color="brand">Sum up today</Text>
+          {day || moments.length ? (
+            <Pressable accessibilityRole="button" onPress={() => open('day')} android_ripple={{ color: c.brandWash }} style={{ flex: stacked ? undefined : 1, minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderLeftWidth: stacked ? 0 : 1, borderTopWidth: stacked ? 1 : 0, borderColor: c.border }}>
+              <Text variant="label" weight="bold" color="brand">{day ? 'Change today' : 'Sum up today'}</Text>
             </Pressable>
           ) : null}
         </View>

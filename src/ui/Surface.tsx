@@ -5,6 +5,8 @@ import { radius } from '@/theme/tokens';
 import { light } from '@/lib/haptics';
 import { Press } from './Press';
 
+import { Text } from './Text';
+
 type CardProps = ViewProps & { padded?: boolean | number; tint?: string; borderColor?: string; onPress?: () => void; label?: string; style?: StyleProp<ViewStyle>; children?: ReactNode };
 
 /** The one container. Hairline border, no heavy shadow: tonal, not floaty. */
@@ -42,8 +44,6 @@ export function Tag({ label, bg, fg, style }: { label: string; bg: string; fg: s
     </View>
   );
 }
-
-import { Text } from './Text';
 function TagText({ color, children }: { color: string; children: string }) {
   return <Text variant="labelSm" weight="bold" color={color} style={{ fontSize: 11.5 }}>{children}</Text>;
 }

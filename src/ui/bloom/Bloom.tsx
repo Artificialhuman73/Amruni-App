@@ -1,172 +1,170 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { BlurMask, Canvas, Circle, Group, LinearGradient, Path, RadialGradient, Shadow, vec } from '@shopify/react-native-skia';
-import { Easing, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
-import {
-  SHEET_FILL, SHEET_LINE, SHEET_RIM, SHEET_RIM_W, SHEET_SCALE, clampV, labelOf, paramsOf, pathOf, radiiOf, sheetColors, withAlpha, type Params,
-} from './bloomMath';
+import { useIsFocused } from 'expo-router';
+import { BlendColor, Canvas, Group, LinearGradient, Path, RadialGradient, Shadow, SweepGradient, vec } from '@shopify/react-native-skia';
+import { Easing, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { play } from '@/lib/haptics';
+import { MOOD_PULSES } from '@/lib/pulses';
+import { clampV, labelOf, lookOf, rotOf, tonesOf, warmLook, withAlpha, type Tones } from './bloomMath';
 
 /**
- * The mood bloom: four stacked glass sheets that hold their shape, like a pond.
+ * The mood bloom, after Apple's State of Mind.
  *
- * Every so often a ripple, in the shape of the mood she has chosen, spreads from
- * the heart. It is visible through the inner sheets, and as it reaches the edge
- * only the OUTER sheet melts into it. So choosing a new mood changes the inner
- * sheets at once (they follow her thumb with a short glide) and the edge a
- * moment later, when the first ripple arrives. Nothing jumps.
+ * A heart of fixed size sits over sheets of glass. Rings are born at the bud,
+ * slip out from under the heart, slow as they spread and dissolve at the rim.
+ * Colour changes everywhere at once. Shape does not: the heart follows the
+ * thumb, and each ring follows later the further out it already is, so the old
+ * feeling is carried outward and away while the new one opens from the middle.
  *
- *   live=false  a still bloom: the check-in card, the crowns on later steps
- *   live=true   the picker: ripples, edge replacement, gentle sway
+ * Timing was read off the recording frame by frame: a ring every 2.3 s, 3.7 s to
+ * reach the heart's edge, about 5.5 s more to the rim.
  *
- * The whole simulation runs on the UI thread in one frame callback; React only
- * renders once.
+ *   live   the rings move (the picker, and the invitation on Home)
+ *   quiet  opens without being felt (Home, which is opened many times a day)
+ *   source a shared value driven by the slider, so dragging never re-renders React
  */
-const EMIT = 2.0;     // a ripple every 2 s, even at rest
-const TRAVEL = 1.6;   // heart to edge
-const MERGE = 0.55;   // how long the outer sheet takes to become the ripple
-const GLIDE = 0.45;   // inner sheets follow the thumb this smoothly
-const SLOTS = 3;
+const HEART = 0.44;
+const EVERY = 2.3;
+const LIFE = EVERY * 4;
+const STILL = [1, 0.8, 0.6];
 
-type Ripple = { born: number; v: number; merging: boolean; from: number; mergeAt: number };
+type Ring = { s: number; v: number; o: number };
 
-const SCALE0 = [1, 0.84, 0.66, 0.4];
+const spread = (age: number) => { 'worklet'; return 0.05 + 0.95 * (1 - Math.exp(-Math.pow(age / 4.92, 2.233))); };
+const ramp = (x: number, a: number, b: number) => { 'worklet'; const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-function Sheet({ i, radii, params, k }: { i: number; radii: SharedValue<number[]>; params: SharedValue<Params>; k: number }) {
-  const path = useDerivedValue(() => pathOf(radii.value, SHEET_SCALE(i, params.value.point)));
-  const colors = useDerivedValue(() => sheetColors(params.value, i));
-  const colorsRadial = useDerivedValue(() => { const c = sheetColors(params.value, i); return [c[1], c[0]]; });
-  const rot = useDerivedValue(() => [{ rotate: (i * params.value.rot * params.value.step * Math.PI) / 180 }]);
-  const shadow = useDerivedValue(() => withAlpha(params.value.shadow, 0.26));
-  const line = useDerivedValue(() => withAlpha(params.value.line, SHEET_LINE[i]));
-  const s = SCALE0[i];
-  return (
-    <Group transform={rot}>
-      <Group opacity={SHEET_FILL[i]}>
-        <Path path={path} style="fill">
-          {i < 3 ? <LinearGradient start={vec(-70 * s, -100 * s)} end={vec(70 * s, 100 * s)} colors={colors} /> : <RadialGradient c={vec(0, 0)} r={55} colors={colorsRadial} />}
-          {i < 3 ? <Shadow dx={0} dy={3 / k} blur={4 / k} color={shadow} /> : null}
-        </Path>
-      </Group>
-      <Path path={path} style="stroke" strokeWidth={SHEET_RIM_W[i] / k} color={`rgba(255,255,255,${SHEET_RIM[i]})`} />
-      {SHEET_LINE[i] > 0 ? (
-        <Group transform={[{ scale: 0.965 }]}>
-          <Path path={path} style="stroke" strokeWidth={1 / k} color={line} />
-        </Group>
-      ) : null}
-    </Group>
-  );
-}
-
-function RippleRing({ slot, ripples, now, k }: { slot: number; ripples: SharedValue<Ripple[]>; now: SharedValue<number>; k: number }) {
-  const path = useDerivedValue(() => { const r = ripples.value[slot]; return pathOf(radiiOf(r ? r.v : 0), 1); });
+function Sheet({ i, rings, tones, k, fine }: { i: number; rings: SharedValue<Ring[]>; tones: SharedValue<Tones>; k: number; fine: boolean }) {
+  const look = useDerivedValue(() => lookOf(rings.value[i].v));
+  const path = useDerivedValue(() => look.value.path);
+  const folds = useDerivedValue(() => look.value.folds);
+  const shade = useDerivedValue(() => look.value.shade);
+  const rim = useDerivedValue(() => look.value.rim);
   const tf = useDerivedValue(() => {
-    const r = ripples.value[slot];
-    const s = r ? Math.max(0.001, Math.min((now.value - r.born) / TRAVEL, 1.02)) : 0.001;
-    return [{ scale: s }];
+    const { s, v } = rings.value[i];
+    const out = Math.max(0, (s - HEART) / (1 - HEART));
+    return [{ rotate: (-rotOf(v) * Math.pow(out, 2.2) * Math.PI) / 180 }, { scale: Math.max(0.01, s) }];
   });
-  const opacity = useDerivedValue(() => {
-    const r = ripples.value[slot];
-    if (!r) return 0;
-    const s = (now.value - r.born) / TRAVEL;
-    const appear = Math.min(1, s / 0.12);
-    const merge = s <= 0.86 ? 1 : Math.max(0, 1 - (s - 0.86) / 0.3);
-    return appear * merge;
-  });
-  const glow = useDerivedValue(() => { const r = ripples.value[slot]; return withAlpha(paramsOf(r ? r.v : 0).line, 0.45); });
+  const o = useDerivedValue(() => { const r = rings.value[i]; return r.s < HEART * 0.9 ? 0 : r.o; });
+  // The coloured light belongs to the heart, not to the ring, so it stays put while the ring moves through it.
+  const c = useDerivedValue(() => vec(5 / rings.value[i].s, 9 / rings.value[i].s));
+  const r = useDerivedValue(() => 104 / rings.value[i].s);
+  const light = useDerivedValue(() => { const g = tones.value.glass; return [withAlpha(g, 0.7), withAlpha(g, 0.62), withAlpha(g, 0.27), withAlpha(g, 0.09), withAlpha(g, 0.03)]; });
+  const dark = useDerivedValue(() => withAlpha(tones.value.line, 0.85));
+  const ink = useDerivedValue(() => tones.value.line);
+  const w = useDerivedValue(() => Math.min(1.5, 0.35 + k * 0.95) / (k * rings.value[i].s));
   return (
-    <Group transform={tf} opacity={opacity}>
-      <Path path={path} color="rgba(255,255,255,0.07)" style="fill" />
-      <Path path={path} style="stroke" strokeWidth={5 / k} color={glow}><BlurMask blur={2.4 / k} style="normal" /></Path>
-      <Path path={path} style="stroke" strokeWidth={1.8 / k} color="rgba(255,255,255,0.95)" />
+    <Group transform={tf} opacity={o}>
+      <Path path={path}><RadialGradient c={c} r={r} colors={light} positions={[0, 0.4, 0.64, 0.86, 1]} /></Path>
+      <Group opacity={0.4}><Path path={path}><SweepGradient c={vec(0, 0)} colors={shade} /><BlendColor color={ink} mode="srcIn" /></Path></Group>
+      <Group opacity={0.8}><Path path={path}><SweepGradient c={vec(0, 0)} colors={folds} /></Path></Group>
+      {fine ? <Path path={path} style="stroke" strokeWidth={w} strokeJoin="round" color={dark} /> : null}
+      <Path path={path} style="stroke" strokeWidth={w} strokeJoin="round"><SweepGradient c={vec(0, 0)} colors={rim} /></Path>
     </Group>
   );
 }
 
-/** `value` is a plain number for still blooms; the picker passes `source`, a shared value driven by the slider, so dragging never re-renders React. */
-type Props = { value: number; source?: SharedValue<number>; size?: number; live?: boolean; breathe?: boolean };
+/** A ring on its way up through the heart: only a faint line until it slips out. */
+function Rising({ i, rings, k }: { i: number; rings: SharedValue<Ring[]>; k: number }) {
+  const path = useDerivedValue(() => lookOf(rings.value[i].v).path);
+  const tf = useDerivedValue(() => [{ scale: Math.max(0.01, rings.value[i].s) }]);
+  const o = useDerivedValue(() => { const { s } = rings.value[i]; return s >= HEART ? 0 : 0.2 * ramp(s, 0.07, 0.16); });
+  const w = useDerivedValue(() => 0.9 / (k * Math.max(0.05, rings.value[i].s)));
+  return <Group transform={tf} opacity={o}><Path path={path} style="stroke" strokeWidth={w} color="#FFFFFF" /></Group>;
+}
 
-export function Bloom({ value, source, size = 240, live = false, breathe = true }: Props) {
+function Heart({ v, tones, k, size }: { v: SharedValue<number>; tones: SharedValue<Tones>; k: number; size: SharedValue<number> }) {
+  const look = useDerivedValue(() => lookOf(v.value));
+  const path = useDerivedValue(() => look.value.path);
+  const folds = useDerivedValue(() => look.value.folds);
+  const dark = useDerivedValue(() => look.value.shade);
+  const ink = useDerivedValue(() => tones.value.deep);
+  const roof = useDerivedValue(() => [withAlpha(tones.value.deep, 0.42), withAlpha(tones.value.deep, 0), 'rgba(255,255,255,0.12)']);
+  const tf = useDerivedValue(() => [{ scale: HEART * size.value }]);
+  const fill = useDerivedValue(() => { const t = tones.value; return [t.deep, t.core, t.tip]; });
+  const well = useDerivedValue(() => { const d = tones.value.deep; return [withAlpha(d, 0.95), withAlpha(d, 0.62), withAlpha(d, 0)]; });
+  const shade = useDerivedValue(() => withAlpha(tones.value.line, 0.4));
+  const edge = useDerivedValue(() => withAlpha(tones.value.tip, 0.9));
+  const bud = useDerivedValue(() => tones.value.bud);
+  return (
+    <Group transform={tf}>
+      <Path path={path}>
+        <RadialGradient c={vec(0, 0)} r={100} colors={fill} positions={[0.08, 0.56, 1]} />
+        <Shadow dx={2.5 / HEART} dy={5 / HEART} blur={6 / HEART} color={shade} />
+      </Path>
+      <Path path={path}><SweepGradient c={vec(0, 0)} colors={dark} /><BlendColor color={ink} mode="srcIn" /></Path>
+      <Path path={path}><SweepGradient c={vec(0, 0)} colors={folds} /></Path>
+      <Path path={path}><RadialGradient c={vec(0, 0)} r={62} colors={well} positions={[0, 0.3, 1]} /></Path>
+      <Path path={path}><LinearGradient start={vec(0, -100)} end={vec(0, 90)} colors={roof} /></Path>
+      <Path path={path} style="stroke" strokeWidth={1 / (k * HEART)} color={edge} />
+      <Group transform={[{ scale: 0.1 }]}><Path path={path} color={bud} /></Group>
+    </Group>
+  );
+}
+
+type Props = { value: number; source?: SharedValue<number>; size?: number; live?: boolean; quiet?: boolean };
+
+export function Bloom({ value, source, size = 240, live = false, quiet = false }: Props) {
   const reduce = useReducedMotion();
-  const animate = live && !reduce;
-  const k = size / 240;
+  const focused = useIsFocused();
+  const moving = live && !reduce;
+  // Room around the rim for its line, inside the canvas.
+  const k = (size / 2 - 1.5) / 100;
   const v0 = clampV(value);
+  const fine = size >= 40;
 
   const target = useSharedValue(v0);
-  const shown = useSharedValue(v0);   // what the inner sheets show
-  const outer = useSharedValue(v0);   // what the outer sheet shows
-  const ripples = useSharedValue<Ripple[]>([]);
-  const now = useSharedValue(0);
-  const lastEmit = useSharedValue(-1.2);
-  const lastEmitV = useSharedValue(v0);
-  const sway = useSharedValue(0);
+  const heart = useSharedValue(v0);
+  const clock = useSharedValue(0);
+  const open = useSharedValue(moving ? 0 : 1);
+  const rings = useSharedValue<Ring[]>(STILL.concat(moving ? [0.05] : []).map((s) => ({ s, v: v0, o: 1 })));
 
+  useEffect(() => { if (!source) target.value = clampV(value); }, [value, source, target]);
   useEffect(() => {
-    if (source) return;
-    const v = clampV(value);
-    target.value = v;
-    if (!animate) {
-      const to = (x: number) => (reduce ? x : withTiming(x, { duration: 350, easing: Easing.bezier(0.16, 1, 0.3, 1) }));
-      shown.value = to(v);
-      outer.value = to(v);
-    }
-  }, [value, source, animate, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (breathe && !reduce) sway.value = withRepeat(withTiming(1, { duration: 4000, easing: Easing.inOut(Easing.quad) }), -1, true);
-    else sway.value = 0.5;
-  }, [breathe, reduce, sway]);
+    if (!moving) return undefined;
+    open.value = withTiming(1, { duration: 1100, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+    return quiet ? undefined : play(MOOD_PULSES);
+  }, [moving, open, quiet]);
 
   useFrameCallback((f) => {
     'worklet';
-    const t = (f.timeSinceFirstFrame ?? 0) / 1000;
     const dt = Math.min(0.05, (f.timeSincePreviousFrame ?? 16) / 1000);
     const goal = source ? clampV(source.value) : target.value;
-    shown.value += (goal - shown.value) * (1 - Math.exp(-dt / GLIDE));
-
-    let list = ripples.value;
-    // On the beat, or sooner when she has moved to a different mood, so the edge never waits long.
-    const moved = Math.abs(shown.value - lastEmitV.value) > 0.4 && t - lastEmit.value > 0.5;
-    if (t - lastEmit.value >= EMIT || moved) {
-      list = [...list, { born: t, v: shown.value, merging: false, from: 0, mergeAt: 0 }];
-      lastEmit.value = t;
-      lastEmitV.value = shown.value;
+    const near = (from: number, tau: number) => { const n = from + (goal - from) * (1 - Math.exp(-dt / tau)); return Math.abs(goal - n) < 0.004 ? goal : n; };
+    heart.value = near(heart.value, 0.09);
+    const before = clock.value;
+    clock.value = before + dt;
+    const next: Ring[] = [];
+    for (let i = 0; i < 4; i++) {
+      const age = (clock.value + i * EVERY) % LIFE;
+      const born = age < (before + i * EVERY) % LIFE;
+      const s = spread(age);
+      const lag = 0.14 + 0.4 * Math.pow(s, 5) + 4.5 * ramp(s, 0.9, 1);
+      next.push({
+        s: s <= HEART ? s : HEART + (s - HEART) * open.value,
+        v: born ? heart.value : near(rings.value[i].v, lag),
+        o: 1 - ramp(age, 7.5, LIFE - 0.05),
+      });
     }
-    let o = outer.value;
-    const next: Ripple[] = [];
-    for (let i = 0; i < list.length; i++) {
-      const r = { ...list[i] };
-      const s = (t - r.born) / TRAVEL;
-      if (!r.merging && s >= 0.86) { r.merging = true; r.from = o; r.mergeAt = t; }
-      if (r.merging) {
-        const p = Math.min(1, (t - r.mergeAt) / MERGE);
-        o = r.from + (r.v - r.from) * (p * p * (3 - 2 * p));
-      }
-      if (s < 1.2) next.push(r);
-    }
-    outer.value = o;
-    ripples.value = next.slice(-SLOTS);
-    now.value = t;
-  }, animate);
+    rings.value = next;
+    // Only while the thumb rests and the phone is keeping up.
+    if (source && heart.value === goal && dt < 0.02) warmLook(goal);
+  }, moving && focused);
 
-  const rInner = useDerivedValue(() => radiiOf(shown.value));
-  const rOuter = useDerivedValue(() => radiiOf(outer.value));
-  const pInner = useDerivedValue(() => paramsOf(shown.value));
-  const pOuter = useDerivedValue(() => paramsOf(outer.value));
-  const root = useDerivedValue(() => [
-    { translateX: size / 2 }, { translateY: size / 2 }, { scale: k },
-    { rotate: ((sway.value * 2 - 1) * 4 * Math.PI) / 180 }, { scale: 1 + sway.value * 0.03 },
-  ]);
+  // A still bloom, or one with reduced motion, crosses to its new state in place.
+  const still = useDerivedValue(() => (moving ? 0 : withTiming(source ? clampV(source.value) : target.value, { duration: reduce ? 0 : 320 })));
+  const shown = useDerivedValue(() => (moving ? heart.value : still.value));
+  const sheets = useDerivedValue<Ring[]>(() => (moving ? rings.value : STILL.map((s) => ({ s, v: still.value, o: 1 }))));
+  const tones = useDerivedValue(() => tonesOf(shown.value));
+  const pop = useDerivedValue(() => 0.72 + 0.28 * open.value);
+  const slots = moving ? [0, 1, 2, 3] : [0, 1, 2];
 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={labelOf(v0)} style={{ width: size, height: size }}>
       <Canvas style={{ width: size, height: size }}>
-        <Group transform={root}>
-          <Sheet i={0} radii={rOuter} params={pOuter} k={k} />
-          <Sheet i={1} radii={rInner} params={pInner} k={k} />
-          <Sheet i={2} radii={rInner} params={pInner} k={k} />
-          <Sheet i={3} radii={rInner} params={pInner} k={k} />
-          {animate ? Array.from({ length: SLOTS }, (_, s) => <RippleRing key={s} slot={s} ripples={ripples} now={now} k={k} />) : null}
-          <Circle r={4.2} color="rgba(255,255,255,0.92)" />
+        <Group transform={[{ translateX: size / 2 }, { translateY: size / 2 }, { scale: k }]}>
+          {slots.map((i) => <Sheet key={i} i={i} rings={sheets} tones={tones} k={k} fine={fine} />)}
+          <Heart v={shown} tones={tones} k={k} size={pop} />
+          {moving ? slots.map((i) => <Rising key={i} i={i} rings={sheets} k={k} />) : null}
         </Group>
       </Canvas>
     </View>

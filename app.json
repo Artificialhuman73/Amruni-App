@@ -1,6 +1,0 @@
-{
-  "plugins": [
-    "expo-build-properties",
-    "expo-quick-actions"
-  ]
-}

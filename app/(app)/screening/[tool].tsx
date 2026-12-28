@@ -1,181 +1,194 @@
-import { useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { BackHandler, Linking, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import Animated, { Easing, FadeIn, FadeInRight, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, FadeInLeft, FadeInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
 import { Screen, AppBar } from '@/ui/Screen';
+import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Surface';
-import { Heart, Phone, ShieldCheck, X } from '@/ui/icons';
+import { EmptyState, ProgressBar } from '@/ui/Feedback';
+import { Note } from '@/ui/Rows';
+import { FileText, Heart, Lock, Phone, X } from '@/ui/icons';
 import { IconButton } from '@/ui/IconButton';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useSnackbar } from '@/ui/Snackbar';
 import { useConsentGate } from '@/features/consent/ConsentGate';
 import { useSosContacts } from '@/features/queries';
-import { TOOLS, bandFor, hasRiskFlag, optionsFor } from '@/data/screening';
+import { SKIPPED, itemText, nextOf, optionsOf, specOf, toolById, toolFits, type Care, type Tool } from '@/data/tools';
 import { meApi } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { readJSON, removeKey, writeJSON } from '@/lib/storage';
 import { openComposer } from '@/lib/sos';
 import { usePrivateScreen } from '@/lib/privacy';
+import { useApp } from '@/store/app';
+import { useWho } from '@/lib/who';
 import { confirm, tap } from '@/lib/haptics';
+import { useTr } from '@/lib/i18n';
 
 /**
- * Mental-wellness screening (PHQ-9, GAD-7, EPDS), done the way the SRS asks:
+ * Runs any self-check in src/data/tools.ts.
  *   FR-051  says first that this is not a diagnosis
- *   FR-042  saves as she answers; she can leave and resume
- *   FR-052  a risk answer shows a calm safety pathway BEFORE any score,
- *           with a human one tap away (Tele-MANAS, a counsellor, her person)
- *   FR-055  the result is a score range and what it suggests, never a label
- * The screen is private: no screenshots, blank in recents.
+ *   FR-042  saves as you go; leave and resume
+ *   FR-052  a risk answer opens help at once, before any score
+ *   FR-055  the result is a range and a next step, never a label
  */
 type Phase = 'intro' | 'quiz' | 'safety' | 'result';
-type Tool = { id: 'phq9' | 'gad7' | 'epds'; label: string; short: string; intro: string; riskItem: number | null; questions: string[]; bands: { max: number; level: string; msg: string }[] };
 
 export default function Screening() {
+  const { tool: id } = useLocalSearchParams<{ tool: string }>();
+  const router = useRouter();
+  const tool = toolById(id);
+  const who = useWho();
+  if (!tool || !toolFits(tool, who)) return <Page title="Self-check"><EmptyState icon={FileText} title="This check is not here" action="See all checks" onAction={() => router.replace('/checks')} /></Page>;
+  return <Runner key={tool.id} tool={tool} />;
+}
+
+function Runner({ tool }: { tool: Tool }) {
   usePrivateScreen();
-  const { tool: id = 'phq9' } = useLocalSearchParams<{ tool: string }>();
-  const tool = (TOOLS as Record<string, Tool>)[id] ?? TOOLS.phq9 as Tool;
   const router = useRouter();
   const { c, dark } = useTheme();
   const qc = useQueryClient();
   const snack = useSnackbar();
   const gate = useConsentGate('assessment');
   const contacts = useSosContacts();
+  const kn = useApp((s) => s.prefs.language) === 'kn';
+  const who = useWho();
   const draftKey = `amruni_screening_${tool.id}`;
 
   const [phase, setPhase] = useState<Phase>('intro');
   const [answers, setAnswers] = useState<number[]>([]);
   const [i, setI] = useState(0);
+  const [back, setBack] = useState(false);
   const [resume, setResume] = useState<number[] | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<'no' | 'saving' | 'yes'>('no');
+  const lock = useRef(false);
 
-  const total = tool.questions.length;
+  const total = tool.items.length;
   const ground = dark ? c.bg : '#F8F3F8';
-
   useEffect(() => { void readJSON<number[] | null>(draftKey, null).then((d) => { if (d?.length && d.length < total) setResume(d); }); }, [draftKey, total]);
 
   const begin = async (from?: number[]) => {
     if (!(await gate.ensure())) return;
-    if (from) { setAnswers(from); setI(from.length); } else { setAnswers([]); setI(0); }
-    setPhase('quiz');
+    setAnswers(from ?? []); setI(from?.length ?? 0); setBack(false); lock.current = false; setPhase('quiz');
   };
-
-  const answer = async (value: number) => {
-    tap();
-    const next = [...answers.slice(0, i), value];
-    setAnswers(next);
-    if (i + 1 < total) { void writeJSON(draftKey, next); setTimeout(() => setI(i + 1), 200); return; }
-    await removeKey(draftKey);
-    setSaving(true);
-    try { await meApi.saveScreening({ tool: tool.id, score: next.reduce((a, b) => a + b, 0), answers: next }); await qc.invalidateQueries({ queryKey: ['screenings'] }); }
-    catch (e) { snack.show(apiError(e, 'We could not save this result, but you can still read it.')); }
-    setSaving(false);
-    setPhase(hasRiskFlag(tool, next) ? 'safety' : 'result');
+  const save = async (a: number[]) => {
+    setSaved('saving');
+    const r = tool.result(a);
+    try { await meApi.saveScreening({ tool: tool.id, score: r.score, answers: a, summary: r.summary }); await removeKey(draftKey); await qc.invalidateQueries({ queryKey: ['screenings'] }); setSaved('yes'); }
+    catch (e) { setSaved('no'); snack.show(apiError(e, 'We could not save this result, but you can still read it.')); }
   };
+  const go = (n: number) => { lock.current = false; setBack(false); setI(n); setPhase('quiz'); };
+  const answer = (value: number) => {
+    if (lock.current) return;
+    lock.current = true; tap();
+    const a = [...answers.slice(0, i), value];
+    const n = nextOf(tool, i, a);
+    while (a.length < Math.min(n, total)) a.push(SKIPPED);
+    setAnswers(a);
+    const done = n >= total;
+    if (done) void save(a); else void writeJSON(draftKey, a);
+    // A risk answer goes straight to help, even mid-way. C-SSRS runs its few questions first unless there is intent.
+    const danger = tool.risk?.(i, value) && (tool.id !== 'cssrs' || i >= 3);
+    const late = done && a.some((v, k) => v !== SKIPPED && tool.risk?.(k, v));
+    setTimeout(() => { if (danger || late) setPhase('safety'); else if (done) setPhase('result'); else go(n); }, 180);
+  };
+  const stepBack = () => { let p = i - 1; while (p > 0 && answers[p] === SKIPPED) p -= 1; if (p < 0) return false; lock.current = false; setBack(true); setI(p); return true; };
 
-  const score = answers.reduce((a, b) => a + b, 0);
-  const band = bandFor(tool, score) as { level: string; msg: string; cls: string };
-  const opts = optionsFor(tool, Math.min(i, total - 1)) as { label: string; value: number }[];
+  const backRef = useRef<() => boolean>(() => false);
+  useEffect(() => { backRef.current = () => phase === 'quiz' && stepBack(); });
+  useEffect(() => { const h = BackHandler.addEventListener('hardwareBackPress', () => backRef.current()); return () => h.remove(); }, []);
 
-  /* ───────────── safety ───────────── */
-  if (phase === 'safety') return <Safety ground={ground} onContinue={() => setPhase('result')} contacts={contacts.data ?? []} onCounsellor={() => router.replace('/samadhana')} />;
+  if (phase === 'safety') {
+    const n = answers.length;
+    return <Safety ground={ground} more={n < total} onContinue={() => (n < total ? go(n) : setPhase('result'))} contacts={contacts.data ?? []} onCounsellor={() => router.replace('/samadhana')} />;
+  }
 
-  /* ───────────── result ───────────── */
   if (phase === 'result') {
-    const elevated = band.cls !== 'minimal';
+    const r = tool.result(answers);
     return (
-      <Screen bg={ground} footer={(
-        <View style={{ gap: 10 }}>
-          <Button label="Talk to a counsellor" onPress={() => router.replace('/samadhana')} />
-          <Button label="Back to Help" variant="outlined" size="md" onPress={() => router.replace('/(app)/(tabs)/help')} />
-        </View>
-      )}>
-        <AppBar title="" />
-        <Animated.View entering={FadeIn.duration(400)} style={{ gap: 14, paddingTop: 4 }}>
-          <Text variant="headline">Your result</Text>
-          <Card padded={20} tint={c.surface}>
-            <Text variant="overline" color="inkSubtle">{tool.short} score</Text>
-            <Text variant="displayLg" style={{ fontSize: 52, lineHeight: 58, marginTop: 4 }}>{score}</Text>
-            <Text variant="titleSm" style={{ marginTop: 6 }}>Range: {band.level}</Text>
-            <Text variant="body" color="inkMuted" style={{ marginTop: 8 }}>{band.msg}</Text>
-          </Card>
-          <Card padded={14} tint={c.warningBg} borderColor={c.warningBorder}>
-            <Text variant="bodySm" style={{ color: c.warningInk }}>This is a screening tool, not a diagnosis, and it is not a substitute for a mental health professional. Only a qualified person can tell you what is going on.</Text>
-          </Card>
-          {elevated ? <Button label="Call Tele-MANAS · 14416" icon={Phone} variant="outlined" onPress={() => Linking.openURL('tel:14416')} /> : null}
-          <Text variant="bodySm" color="inkSubtle">Saved privately to your record. It never appears on Home or in notifications.</Text>
+      <Screen bg={ground} footer={<NextStep care={r.care} tool={tool} />}>
+        <AppBar onBack={() => router.back()} />
+        <Animated.View entering={FadeInDown.duration(420)} style={{ gap: 16, paddingTop: 8 }}>
+          <Text variant="headline" accessibilityRole="header">{r.headline}</Text>
+          <Text variant="bodyLg" color="inkMuted">{r.body}</Text>
+          {r.lines ? (
+            <Card padded={16}><View style={{ gap: 14 }}>{r.lines.map((l) => (
+              <View key={l.label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }}><Text variant="body" weight="semi" style={{ flexGrow: 1 }}>{l.label}</Text><Text variant="body">{l.value}</Text>{l.note ? <Text variant="bodySm" color="inkMuted">{l.note}</Text> : null}</View>
+            ))}</View></Card>
+          ) : r.hideScore ? null : <Text variant="body">{`${tool.short} score: ${r.score}`}</Text>}
+          <Note tone="warning">{tool.id === 'menopause' ? 'This is a list to take to a doctor, not a test.' : 'This is a screening, not a diagnosis. Only a qualified person can tell you what is going on.'}</Note>
+          {r.care !== 'self' ? <Button label="Call Tele-MANAS 14416" icon={Phone} variant="outlined" size="md" onPress={() => void Linking.openURL('tel:14416')} /> : null}
+          <Text variant="bodySm" color="inkMuted">{saved === 'yes' ? 'Saved to your record. It never appears on Home or in notifications.' : saved === 'saving' ? 'Saving…' : 'Not saved yet.'}</Text>
+          {saved === 'no' ? <Button label="Try saving again" variant="tonal" size="sm" onPress={() => void save(answers)} /> : null}
         </Animated.View>
       </Screen>
     );
   }
 
-  /* ───────────── intro ───────────── */
-  if (phase === 'intro') {
-    return (
-      <Screen bg={ground} footer={(
-        <View style={{ gap: 8 }}>
-          {resume ? <Button label={`Pick up where you left off (${resume.length} of ${total})`} onPress={() => begin(resume)} /> : null}
-          <Button label={resume ? 'Start again' : 'Begin'} variant={resume ? 'outlined' : 'filled'} size={resume ? 'md' : 'lg'} onPress={() => begin()} />
-        </View>
-      )}>
-        <AppBar title="" />
-        <View style={{ gap: 14, paddingTop: 8 }}>
-          <Text variant="headline">{tool.label}</Text>
-          <Text variant="body" color="inkMuted">{total} questions · about {total > 8 ? 3 : 2} minutes</Text>
-          <Card padded={16}>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <ShieldCheck size={22} color={c.mauve} />
-              <View style={{ flex: 1, gap: 6 }}>
-                <Text variant="body" weight="bold">This is a screening, not a diagnosis</Text>
-                <Text variant="bodySm" color="inkMuted">It cannot tell you what is wrong, and it is not a substitute for a mental health professional. It helps you see whether talking to someone might be worth it.</Text>
-              </View>
-            </View>
-          </Card>
-          <Text variant="bodySm" color="inkSubtle">Your answers are private. They are saved to your record as you go, and only you (and a counsellor you choose) can see them. You can stop any time and pick up later.</Text>
-          <Text variant="bodySm" color="inkSubtle">If you are in distress right now, you can call Tele-MANAS on 14416, any hour, free.</Text>
-        </View>
-        {gate.sheet}
-      </Screen>
-    );
-  }
-
-  /* ───────────── quiz ───────────── */
-  return (
-    <Screen bg={ground} scroll={false} padded={false}>
-      <View style={{ paddingHorizontal: 8 }}>
-        <AppBar title="" onBack={() => (i > 0 ? setI(i - 1) : router.back())} right={<IconButton icon={X} label="Pause and leave" onPress={() => router.back()} />} />
-        <View accessibilityRole="progressbar" accessibilityLabel={`Question ${i + 1} of ${total}`} style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 12, marginTop: 4 }}>
-          {Array.from({ length: total }, (_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.mauve : c.border }} />)}
-        </View>
+  if (phase === 'intro') return (
+    <Page title={tool.label} bg={ground} intro={tool.intro} footer={(
+      <View style={{ gap: 8 }}>
+        <Button label={resume ? `Carry on from question ${resume.length + 1}` : 'Begin'} onPress={() => void begin(resume ?? undefined)} />
+        {resume ? <Button label="Start again" variant="outlined" size="md" onPress={() => void begin()} /> : null}
       </View>
-      <Animated.View key={i} entering={FadeInRight.duration(340).easing(Easing.bezier(0.16, 1, 0.3, 1))} style={{ flex: 1, paddingHorizontal: 22, paddingTop: 28 }}>
-        <Text variant="bodySm" color="inkMuted">{i === 0 ? tool.intro : tool.id === 'epds' ? 'In the past 7 days' : 'Over the last 2 weeks, how often have you been bothered by'}</Text>
-        <Text variant="headline" style={{ marginTop: 8, fontSize: 25, lineHeight: 31 }}>{tool.questions[i]}</Text>
+    )}>
+      <Text variant="body" color="inkMuted">{`${total} questions, about ${tool.minutes} ${tool.minutes === 1 ? 'minute' : 'minutes'}. Stop any time and pick up later.`}</Text>
+      <Note icon={Lock}>{tool.group === 'doctor' ? 'This helps your doctor. It does not give you a result by itself. Only you, and a clinician you choose, can see your answers.' : 'This is a screening, not a diagnosis. It helps you see whether talking to someone might be worth it. Only you, and a clinician you choose, can see your answers.'}</Note>
+      <Button label="Need help now? Call 14416, free" icon={Phone} variant="text" onPress={() => void Linking.openURL('tel:14416')} />
+      {tool.rights ? <Text variant="bodySm" color="inkMuted">{tool.rights}</Text> : null}
+      {gate.sheet}
+    </Page>
+  );
+
+  const item = tool.items[i];
+  const move = (back ? FadeInLeft : FadeInRight).duration(260).easing(Easing.bezier(0.16, 1, 0.3, 1));
+  return (
+    <Screen bg={ground}>
+      <AppBar onBack={() => { if (!stepBack()) setPhase('intro'); }} right={<IconButton icon={X} label="Pause and leave" onPress={() => router.back()} />} />
+      <View accessibilityRole="progressbar" accessibilityLabel={`Question ${i + 1} of ${total}`} style={{ flexDirection: 'row', marginTop: 4 }}><ProgressBar value={(i + 1) / total} /></View>
+      <Animated.View key={i} entering={move} style={{ paddingTop: 28, paddingBottom: 24 }}>
+        <Text variant="body" color="inkMuted">{item.lead ?? tool.recall}</Text>
+        <Text variant="headline" accessibilityRole="header" style={{ marginTop: 8 }}>{kn && item.kn ? item.kn : itemText(item, who.cycles)}</Text>
+        {item.kn ? <Text variant="bodyLg" color="inkMuted" style={{ marginTop: 8 }}>{kn ? item.text : item.kn}</Text> : null}
         <View accessibilityRole="radiogroup" style={{ gap: 10, marginTop: 24 }}>
-          {opts.map((o) => {
+          {optionsOf(tool, i).map((o) => {
             const on = answers[i] === o.value;
             return (
-              <Pressable key={o.label} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => answer(o.value)} disabled={saving}
-                style={{ minHeight: 58, borderRadius: 16, borderWidth: 1.5, borderColor: on ? c.mauve : c.borderStrong, backgroundColor: on ? c.mauveSoft : c.surface, paddingHorizontal: 18, justifyContent: 'center' }}>
+              <Pressable key={o.label} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => answer(o.value)}
+                style={({ pressed }) => ({ minHeight: 56, borderRadius: 16, borderWidth: 1.5, borderColor: on ? c.mauve : c.borderStrong, backgroundColor: on || pressed ? c.mauveSoft : c.surface, paddingHorizontal: 18, paddingVertical: 12, justifyContent: 'center' })}>
                 <Text variant="bodyLg" weight="semi">{o.label}</Text>
               </Pressable>
             );
           })}
         </View>
-        <View style={{ flex: 1 }} />
-        <Text variant="bodySm" color="inkSubtle" align="center" style={{ marginBottom: 24 }}>This is a screening questionnaire, not a diagnosis. Your answers are visible only to you and a counsellor you choose.</Text>
       </Animated.View>
     </Screen>
   );
 }
 
+/** The three levels: look after yourself, talk to a counsellor, see a doctor. */
+function NextStep({ care, tool }: { care: Care; tool: Tool }) {
+  const router = useRouter();
+  const doctor = () => router.replace({ pathname: '/(app)/(tabs)/consult', params: { spec: specOf(tool) } });
+  const counsellor = () => router.replace('/samadhana');
+  if (care === 'self') return <Button label="Done" onPress={() => router.back()} />;
+  return (
+    <View style={{ gap: 8 }}>
+      <Button label={care === 'doctor' ? 'Find a doctor' : 'Talk to a counsellor, free'} onPress={care === 'doctor' ? doctor : counsellor} />
+      <Button label={care === 'doctor' ? 'Talk to a counsellor first' : 'Not now'} variant="outlined" size="md" onPress={care === 'doctor' ? counsellor : () => router.back()} />
+    </View>
+  );
+}
+
 /** FR-052: a calm, unhurried safety pathway, with a human one tap away. */
-function Safety({ ground, onContinue, contacts, onCounsellor }: { ground: string; onContinue: () => void; contacts: { name: string; phone: string }[]; onCounsellor: () => void }) {
+function Safety({ ground, onContinue, more, contacts, onCounsellor }: { ground: string; onContinue: () => void; more: boolean; contacts: { name: string; phone: string }[]; onCounsellor: () => void }) {
+  const tr = useTr();
   const { c } = useTheme();
   const breathe = useSharedValue(0);
-  useEffect(() => { breathe.value = withRepeat(withTiming(1, { duration: 3000, easing: Easing.inOut(Easing.quad) }), -1, true); confirm(); }, [breathe]);
+  const still = useReducedMotion();
+  useEffect(() => { if (!still) breathe.value = withRepeat(withTiming(1, { duration: 3000, easing: Easing.inOut(Easing.quad) }), -1, true); confirm(); }, [breathe, still]);
   const ring = useAnimatedStyle(() => ({ transform: [{ scale: 0.86 + breathe.value * 0.14 }], opacity: 0.55 + breathe.value * 0.45 }));
   const first = contacts[0];
   const messagePerson = async () => {
@@ -192,14 +205,15 @@ function Safety({ ground, onContinue, contacts, onCounsellor }: { ground: string
         <Text variant="headline" align="center">Thank you for telling us.</Text>
         <Text variant="bodyLg" color="inkMuted" align="center" style={{ maxWidth: 300 }}>What you're feeling matters, and you don't have to carry it alone. Talking to someone today can help.</Text>
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 14 }}>
-          <Button label="Call Tele-MANAS · 14416" icon={Phone} bg={c.mauve} fg="#FFFFFF" onPress={() => Linking.openURL('tel:14416')} />
+          <Button label="Call Tele-MANAS 14416" icon={Phone} bg={c.mauve} fg={c.onTone} onPress={() => Linking.openURL('tel:14416')} />
           <Button label="Talk to an Amruni counsellor" variant="outlined" onPress={onCounsellor} />
-          {first ? <Button label={`Message ${first.name.split(' ')[0]}`} variant="outlined" onPress={messagePerson} /> : null}
+          {first ? <Button label={tr('Message {who}', { who: first.name.split(' ')[0] })} variant="outlined" onPress={messagePerson} /> : null}
         </View>
         <Card padded={14} style={{ alignSelf: 'stretch' }}>
-          <Text variant="bodySm">If you might act on these thoughts right now, call <Text variant="bodySm" weight="bold" onPress={() => Linking.openURL('tel:112')} accessibilityRole="link">112</Text> or go to the nearest hospital emergency.</Text>
+          <Text variant="body">If you might act on these thoughts right now, call 112 or go to the nearest hospital emergency.</Text>
+          <View style={{ marginTop: 10 }}><Button label="Call 112" icon={Phone} variant="dangerSoft" size="md" onPress={() => void Linking.openURL('tel:112')} /></View>
         </Card>
-        <Button label="See my result" variant="text" onPress={onContinue} />
+        <Button label={more ? 'Carry on with the questions' : 'See my result'} variant="text" onPress={onContinue} />
       </Animated.View>
     </Screen>
   );

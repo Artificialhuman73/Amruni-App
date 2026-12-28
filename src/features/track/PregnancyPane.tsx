@@ -1,5 +1,6 @@
+import { Press } from '@/ui/Press';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -20,6 +21,7 @@ import { MILESTONES, babySize } from '@/data/pregnancyWeeks';
 import { URGENCY_COPY, flagsFor } from '@/data/pregnancyRedFlags';
 import { confirm, tap, warn } from '@/lib/haptics';
 import { useSnackbar } from '@/ui/Snackbar';
+import { useTr } from '@/lib/i18n';
 
 const R = 92, CIRC = 2 * Math.PI * R;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -50,6 +52,7 @@ function Ring({ progress, weeks, trimester }: { progress: number; weeks: number;
  * been seen" is logged either way, so it never feels like nagging.
  */
 export function PregnancyPane() {
+  const tr = useTr();
   const { c } = useTheme();
   const router = useRouter();
   const snack = useSnackbar();
@@ -61,10 +64,12 @@ export function PregnancyPane() {
   const [dueMode, setDueMode] = useState<'lmp' | 'due'>('lmp');
   const [dueDate, setDueDate] = useState('');
   const [view, setView] = useState<'journey' | 'weight'>('journey');
-  const [checked, setChecked] = useState<string[]>([]);
   const [seen, setSeen] = useState(false);
 
   const t = today();
+  // Kept with the day, so it is still here after closing the app and a doctor can be shown it.
+  const checked = preg.loggedDays[t]?.symptoms ?? [];
+  const setChecked = (symptoms: string[]) => patchPregnancy({ loggedDays: { ...preg.loggedDays, [t]: { ...preg.loggedDays[t], symptoms } } });
   const kicks = preg.kickCounts[t] ?? 0;
   const weeks = pv.known ? pv.weeks : 0;
   const flags = flagsFor(weeks) as { id: string; label: string; urgency: 'now' | 'today'; meaning: string }[];
@@ -75,7 +80,6 @@ export function PregnancyPane() {
   const kick = () => {
     tap();
     patchPregnancy({ kickCounts: { ...preg.kickCounts, [t]: kicks + 1 } });
-    if (kicks + 1 === 10) confirm();
   };
   const saveDue = () => {
     if (!dueDate) return;
@@ -103,28 +107,30 @@ export function PregnancyPane() {
         <>
           <Card padded={20} style={{ alignItems: 'center' }}>
             <Ring progress={pv.progress} weeks={pv.weeks} trimester={pv.trimester} />
-            <Text variant="titleSm" style={{ marginTop: 10 }}>{pv.daysToGo} days to go · due {fmt(pv.dueDate, { day: 'numeric', month: 'short' })}</Text>
+            <Text variant="titleSm" style={{ marginTop: 10 }}>{pv.dueDate < t ? `Your due date was ${fmt(pv.dueDate)}` : pv.dueDate === t ? 'Due today' : `${pv.daysToGo} day${pv.daysToGo === 1 ? '' : 's'} to go, due ${fmt(pv.dueDate)}`}</Text>
+            {pv.dueDate < t ? <Text variant="bodySm" color="inkMuted" align="center" style={{ marginTop: 4 }}>Many babies come after it. Stay in touch with your doctor about the next steps.</Text> : null}
             <Button label="Edit your dates" variant="text" size="sm" onPress={() => setDueSheet(true)} />
           </Card>
 
           <Card padded={16}>
             <SectionLabel>This week</SectionLabel>
-            <Text variant="body" style={{ marginTop: 6 }}>Baby is about the size of a <Text variant="body" weight="bold">{babySize(pv.weeks).toLowerCase()}</Text>.</Text>
+            <Text variant="body" style={{ marginTop: 6 }}>{tr('Baby is about the size of a {size}.', { size: tr(babySize(pv.weeks)).toLowerCase() })}</Text>
             {next ? <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>Week {next.week}: {next.text}</Text> : null}
-            {next?.scanName ? <View style={{ marginTop: 12 }}><Button label={`Book your ${next.scanName}`} variant="tonal" size="sm" onPress={() => router.navigate('/(app)/(tabs)/consult')} /></View> : null}
+            {next?.scanName ? <View style={{ marginTop: 12 }}><Button label={tr('Book your {scan}', { scan: tr(next.scanName) })} variant="tonal" size="sm" onPress={() => router.navigate('/(app)/(tabs)/consult')} /></View> : null}
           </Card>
 
-          <Card padded={16}>
+          {pv.weeks >= 24 ? <Card padded={16}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Log a kick" onPress={kick} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center', elevation: 3 }}>
+              <Press accessibilityRole="button" accessibilityLabel={`Log a kick. ${kicks} today`} onPress={kick} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center', elevation: 3 }}>
                 <Text variant="label" weight="bold" style={{ color: c.onBrand }}>Kick</Text>
-              </Pressable>
+              </Press>
               <View style={{ flex: 1 }}>
                 <Text variant="headline">{kicks} <Text variant="body" color="inkSubtle">today</Text></Text>
-                <Text variant="bodySm" color="inkMuted">{kicks >= 10 ? 'Ten kicks logged today, a reassuring pattern of movement.' : 'Tap each time you feel the baby move. Ten in a couple of hours is the usual reassuring pattern.'}</Text>
+                <Text variant="bodySm" color="inkMuted">Tap when you feel the baby move. There is no normal number: what matters is what is usual for your baby.</Text>
               </View>
             </View>
-          </Card>
+            <Text variant="bodySm" weight="semi" style={{ marginTop: 12 }}>Moving less, or differently? Call your hospital now. Do not wait until tomorrow.</Text>
+          </Card> : null}
 
           <Card padded={16}>
             <Text variant="titleSm">Anything like this today?</Text>
@@ -132,11 +138,11 @@ export function PregnancyPane() {
             {flags.map((f) => {
               const on = checked.includes(f.id);
               return (
-                <Pressable key={f.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); setSeen(false); setChecked(on ? checked.filter((x) => x !== f.id) : [...checked, f.id]); if (!on && f.urgency === 'now') warn(); }}
+                <Press key={f.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); setSeen(false); setChecked(on ? checked.filter((x) => x !== f.id) : [...checked, f.id]); if (!on && f.urgency === 'now') warn(); }}
                   style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Checkbox checked={on} color={c.emergency} />
                   <Text variant="body" style={{ flex: 1 }}>{f.label}</Text>
-                </Pressable>
+                </Press>
               );
             })}
           </Card>
@@ -158,7 +164,7 @@ export function PregnancyPane() {
             <SectionLabel>Your people</SectionLabel>
             <Text variant="bodySm" color="inkMuted" style={{ marginTop: 6 }}>{contacts.data?.length ? `${contacts.data.length} emergency contact${contacts.data.length === 1 ? '' : 's'} get your SOS alert and can see what you share.` : 'Add a partner or family member to keep them in the loop. They are also who your SOS button reaches.'}</Text>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-              <View style={{ flex: 1 }}><Button label="Share updates" variant="outlined" size="sm" onPress={() => router.push('/care/share')} /></View>
+              <View style={{ flex: 1 }}><Button label="Share updates" variant="outlined" size="sm" onPress={() => router.push('/care')} /></View>
               <View style={{ flex: 1 }}><Button label="Emergency alert" variant="dangerSoft" size="sm" icon={Siren} onPress={() => router.push('/sos')} /></View>
             </View>
           </Card>

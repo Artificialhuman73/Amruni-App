@@ -15,6 +15,16 @@ export function ymd(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 export const today = () => ymd();
+/**
+ * The day a moment fell on, for the person looking. The server keeps moments in UTC, so cutting off the
+ * first ten letters gives yesterday for anything between midnight and 5:30 in the morning in India.
+ */
+export function dayFrom(iso: string): string {
+  if (iso.length <= 10) return iso;
+  const s = iso.replace(' ', 'T');
+  const d = new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s}Z`);
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : ymd(d);
+}
 
 export function dayNum(s: string): number {
   const [y, m, d] = s.split('-').map(Number);
@@ -35,6 +45,8 @@ export function fmt(s: string, opts: Intl.DateTimeFormatOptions = { day: 'numeri
   return new Date(y, m - 1, d).toLocaleDateString(locale, opts);
 }
 
+/** "30 Dec to 1 Jan", or "3 to 5 Jan" inside one month: a bare "30–1 Jan" reads backwards. */
+export const fmtRange = (a: string, b: string) => (a === b ? fmt(a) : `${a.slice(0, 7) === b.slice(0, 7) ? fmt(a, { day: 'numeric' }) : fmt(a)} to ${fmt(b)}`);
 export const weekdayShort = (s: string) => fmt(s, { weekday: 'short' });
 export const monthYear = (s: string) => fmt(s, { month: 'long', year: 'numeric' });
 
@@ -58,3 +70,6 @@ export function greeting(h = new Date().getHours()) {
 export function daysInMonth(year: number, month0: number) {
   return new Date(year, month0 + 1, 0).getDate();
 }
+
+/** "21:00" → "9:00 pm" */
+export const clock = (t: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t); if (!m) return t; const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'am' : 'pm'}`; };

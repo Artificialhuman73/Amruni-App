@@ -9,6 +9,7 @@ export const fam = {
   display: 'PlayfairDisplay_600SemiBold',
   displayItalic: 'PlayfairDisplay_500Medium_Italic',
   kannada: 'NotoSansKannada_500Medium',
+  kannadaBold: 'NotoSansKannada_700Bold',
 } as const;
 
 /**
@@ -22,9 +23,9 @@ export type Role =
   | 'button' | 'serifBody';
 
 export const roles: Record<Role, TextStyle> = {
-  displayLg: { fontFamily: fam.display, fontSize: 34, lineHeight: 39, letterSpacing: -0.34 },
-  display:   { fontFamily: fam.display, fontSize: 30, lineHeight: 35, letterSpacing: -0.3 },
-  headline:  { fontFamily: fam.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.2 },
+  displayLg: { fontFamily: fam.display, fontSize: 34, lineHeight: 44, letterSpacing: -0.34 },
+  display:   { fontFamily: fam.display, fontSize: 30, lineHeight: 39, letterSpacing: -0.3 },
+  headline:  { fontFamily: fam.display, fontSize: 28, lineHeight: 36, letterSpacing: -0.2 },
   title:     { fontFamily: fam.sansBold, fontSize: 20, lineHeight: 26 },
   titleSm:   { fontFamily: fam.sansBold, fontSize: 16, lineHeight: 22 },
   bodyLg:    { fontFamily: fam.sans, fontSize: 16, lineHeight: 24 },

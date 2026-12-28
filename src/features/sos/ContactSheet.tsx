@@ -7,6 +7,7 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useSnackbar } from '@/ui/Snackbar';
 import { sosApi } from '@/services/endpoints';
+import { e164, isDialable } from '@/lib/phone';
 import { apiError } from '@/services/http';
 import { qk } from '@/features/queries';
 import { confirm } from '@/lib/haptics';
@@ -21,8 +22,9 @@ export function ContactSheet({ visible, onClose }: { visible: boolean; onClose: 
   const [phone, setPhone] = useState('');
   const [relation, setRelation] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
-  const valid = name.trim().length >= 2 && /^[6-9]\d{9}$/.test(digits);
+  const full = e164(phone);
+  const digits = full.startsWith('+91') ? full.slice(3) : full;
+  const valid = name.trim().length >= 2 && isDialable(full.startsWith('+91') ? digits : phone);
 
   const save = async () => {
     setBusy(true);
@@ -41,7 +43,7 @@ export function ContactSheet({ visible, onClose }: { visible: boolean; onClose: 
       <View style={{ gap: 14, marginTop: 8 }}>
         <Text variant="bodySm" color="inkMuted">They get an SMS with your location and medical details when you send an alert.</Text>
         <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" placeholder="e.g. Rahul" />
-        <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="98765 43210" prefix={<Text variant="bodyLg" weight="bold">+91</Text>} maxLength={12} />
+        <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="98765 43210" hint="Outside India? Start with + and the country code." maxLength={18} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {RELATIONS.map((r) => <Chip key={r} label={r} selected={relation === r} onPress={() => setRelation(relation === r ? null : r)} />)}
         </View>

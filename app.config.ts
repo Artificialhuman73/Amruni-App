@@ -7,7 +7,9 @@ const devCleartext = process.env.AMRUNI_DEV_CLEARTEXT === '1';
 const config: ExpoConfig = {
   name: 'Amruni',
   slug: 'amruni',
+  owner: 'chiranthr_73',
   version: '1.0.0',
+  platforms: ['ios', 'android'],
   // Free to rotate: layouts adapt to phones, foldables, tablets and landscape.
   orientation: 'default',
   scheme: 'amruni',
@@ -24,10 +26,11 @@ const config: ExpoConfig = {
     // Camera and microphone are not requested: a consultation opens in the
     // meeting app, which asks for them itself. Location is requested only after
     // she opts in to the journal weather or sends an SOS.
-    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'VIBRATE'],
+    // Exact alarms: without them Android may bring a medicine or visit reminder up to an hour late.
+    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM', 'USE_BIOMETRIC', 'VIBRATE'],
   },
   plugins: [
-    'expo-router',
+    ['expo-router', { sitemap: false }],
     'expo-secure-store',
     'expo-font',
     ['expo-splash-screen', {
@@ -40,15 +43,18 @@ const config: ExpoConfig = {
     ['expo-location', {
       locationWhenInUsePermission: 'Amruni uses your approximate location once, to add the weather to a journal entry or to include it in an SOS alert you send.',
     }],
-    ['expo-notifications', { color: '#A42A5E' }],
+    ['expo-notifications', { icon: './assets/notification.png', color: '#A42A5E' }],
     ['expo-local-authentication', { faceIDPermission: 'Unlock Amruni with your face.' }],
     ['expo-image-picker', { photosPermission: false, cameraPermission: 'Take a photo of a report or prescription to add to your health record.' }],
     'expo-localization',
-    'expo-quick-actions',
     'expo-web-browser',
   ],
   experiments: { typedRoutes: true },
+  // Published updates open in Expo Go, which serves them by SDK version.
+  runtimeVersion: { policy: 'sdkVersion' },
+  updates: { url: 'https://u.expo.dev/e8f2d1e2-ea13-49ed-9d6c-8694c30b3845' },
   extra: {
+    eas: { projectId: 'e8f2d1e2-ea13-49ed-9d6c-8694c30b3845' },
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://amruni-api-production.up.railway.app/api',
   },
 };

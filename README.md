@@ -14,7 +14,7 @@ npx expo run:android     # first run builds the native app; it takes a while
 npx expo start           # after that, just start the dev server
 ```
 
-Expo Go will not work: the app uses native modules, so it needs this dev build. `android/` is generated from `app.config.ts`. Do not edit or commit it.
+The app also opens in Expo Go for SDK 58, which is handy for a quick look. There the Android dock is a plain surface, because the liquid glass is our own native module. Use the dev build for real work. `android/` is generated from `app.config.ts`. Do not edit or commit it.
 
 ### Point it at your own backend
 
@@ -40,7 +40,19 @@ Please test with a local server and made-up data, not real people's details.
 
 ## What is not built yet
 
-Some buttons lead to screens that do not exist yet: settings, health record, medicines, PCOS check, journal, community, camps, therapies, learn, insurance, care sharing and Samadhana. The store, plans, programs, extra screening tools, case-history forms, reminders and Kannada text are also still to come. A few features need server routes that are not deployed yet.
+- **Kannada:** every line on every screen is translated, in `src/data/kn.ts` and `src/data/knScreens.ts`, and `npm test` fails when one is missing. Articles, the daily program steps, the standard questionnaires, the health form questions and About are still English. A native speaker has not checked any of it.
+- **Server routes that are not deployed:** plans, programs, the store, camp sign-up, new articles, profile details, consents, data export and closing an account. Against the hosted API the app says these are not live yet.
+- **Waiting on outside accounts:** real payments (Razorpay), SMS codes, WhatsApp Business.
+- **Not tested:** iPhone flows, TalkBack and VoiceOver, app lock.
+- **Later:** AI receptionist, wearables, camera-based mood.
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+```
 
 ## Working together
 

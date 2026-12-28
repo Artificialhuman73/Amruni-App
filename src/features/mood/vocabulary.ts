@@ -9,16 +9,16 @@ export const WORDS: Record<string, string[]> = {
   '-2': ['Drained', 'Irritable', 'Anxious', 'Achy', 'Worried', 'Restless', 'Angry', 'Lonely', 'Discouraged', 'Guilty', 'Resentful', 'Stretched thin'],
   '-1': ['Tired', 'Uneasy', 'Sensitive', 'Low', 'Distracted', 'Impatient', 'Flat', 'Unsettled', 'Self-conscious', 'Homesick', 'Bored', 'Wistful'],
   '0': ['Calm', 'Steady', 'Quiet', 'Reflective', 'Unsure', 'Waiting', 'Even', 'Patient', 'Detached', 'Ordinary', 'Watchful', 'In between'],
-  '1': ['Content', 'Hopeful', 'Relieved', 'Comfortable', 'Grateful', 'Rested', 'Settled', 'Encouraged', 'Curious', 'Light', 'Cared for', 'Capable'],
+  '1': ['Content', 'Hopeful', 'Relieved', 'Comfortable', 'Grateful', 'Rested', 'Settled', 'Encouraged', 'Curious', 'Lighthearted', 'Cared for', 'Capable'],
   '2': ['Peaceful', 'Joyful', 'Connected', 'Energised', 'Warm', 'Confident', 'Proud', 'Affectionate', 'Playful', 'Focused', 'Generous', 'Safe'],
-  '3': ['Radiant', 'Elated', 'Amazed', 'Overjoyed', 'Powerful', 'Free', 'Alive', 'Blessed', 'Fearless', 'In love', 'Unstoppable', 'Complete'],
+  '3': ['Radiant', 'Elated', 'Amazed', 'Overjoyed', 'Powerful', 'Carefree', 'Alive', 'Blessed', 'Fearless', 'In love', 'Unstoppable', 'Complete'],
 };
 
 export const PREGNANCY_WORDS: Record<string, string[]> = {
   '-3': ['Frightened for the baby', 'Overwhelmed', 'Exhausted', 'Nauseous', 'Alone', 'Panicked', 'Numb', 'Desperate', 'Ashamed', 'Trapped', 'Grieving', 'Furious'],
   '-2': ['Uncomfortable', 'Drained', 'Anxious', 'Achy', 'Worried', 'Restless', 'Angry', 'Lonely', 'Discouraged', 'Guilty', 'Resentful', 'Stretched thin'],
   '2': ['Peaceful', 'Joyful', 'Connected', 'Energised', 'Glowing', 'Confident', 'Proud', 'Affectionate', 'Playful', 'Focused', 'Generous', 'Safe'],
-  '3': ['Radiant', 'Elated', 'Blessed', 'Amazed', 'Overjoyed', 'Powerful', 'Alive', 'Free', 'Fearless', 'In love', 'Unstoppable', 'Complete'],
+  '3': ['Radiant', 'Elated', 'Blessed', 'Amazed', 'Overjoyed', 'Powerful', 'Alive', 'Carefree', 'Fearless', 'In love', 'Unstoppable', 'Complete'],
 };
 
 export type FactorGroup = { label: string; items: string[] };
@@ -51,9 +51,9 @@ export function orderedWords(band: number, opts: { pregnancy?: boolean; usage?: 
   return [...used, ...canonical.filter((w) => !seen.has(w))];
 }
 
-export function orderedFactorGroups(opts: { pregnancy?: boolean; usage?: Usage['factors']; extra?: string[] } = {}): FactorGroup[] {
+export function orderedFactorGroups(opts: { pregnancy?: boolean; cycles?: boolean; usage?: Usage['factors']; extra?: string[] } = {}): FactorGroup[] {
   const usage = opts.usage ?? {};
-  const groups = opts.pregnancy ? PREGNANCY_FACTOR_GROUPS : FACTOR_GROUPS;
+  const groups = opts.pregnancy ? PREGNANCY_FACTOR_GROUPS : opts.cycles === false ? FACTOR_GROUPS.map((g) => ({ ...g, items: g.items.filter((x) => x !== 'Cycle') })) : FACTOR_GROUPS;
   const known = new Set(groups.flatMap((g) => g.items));
   const ordered = groups.map((g) => {
     const used = g.items.filter((f) => usage[f] > 0).sort(byCount(usage));

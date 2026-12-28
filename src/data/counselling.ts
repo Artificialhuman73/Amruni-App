@@ -140,7 +140,7 @@ export function srqResult(answers = {}) {
 export const SRQ_BANDS = {
   low: {
     title: 'Fewer of these are troubling you right now',
-    body: 'That is worth knowing, and it does not make what brought you here any less real. Bring this to your counsellor — the conversation is the part that helps.',
+    body: 'That is worth knowing, and it does not make what brought you here any less real. Bring this to your counsellor: the conversation is the part that helps.',
   },
   moderate: {
     title: 'Several of these are troubling you',
@@ -148,7 +148,7 @@ export const SRQ_BANDS = {
   },
   high: {
     title: 'A good many of these are troubling you',
-    body: 'This is the point at which counsellors want to hear from you rather than wait. It is not a diagnosis and it does not tell you what is wrong — it says the load you are carrying is heavy enough to be worth proper attention, soon.',
+    body: 'This is the point at which counsellors want to hear from you rather than wait. It is not a diagnosis and it does not tell you what is wrong. It says the load you are carrying is heavy enough to be worth proper attention, soon.',
   },
 };
 
@@ -171,7 +171,7 @@ export const COUNSELLING = {
     {
       id: 'background',
       title: 'A little about your days',
-      note: 'Your name, age and phone are already on your record — no need to write them again.',
+      note: 'Your name, age and phone are already on your record, so there is no need to write them again.',
       fields: [
         {
           id: 'education',
@@ -224,7 +224,7 @@ export const COUNSELLING = {
           kind: 'long',
           label: 'How did it start? Was there an event, or a strain?',
           sub: 'ಹೇಗೆ ಶುರುವಾಯಿತು? ಏನಾದರೂ ಘಟನೆ?',
-          placeholder: 'Something that happened, something that changed, or nothing you can point to — all of those are real answers.',
+          placeholder: 'Something that happened, something that changed, or nothing you can point to: all of those are real answers.',
           optional: true,
         },
       ],
@@ -311,9 +311,9 @@ export const COUNSELLING = {
         {
           id: 'earlierWhere',
           kind: 'text',
-          label: 'If yes — where, and roughly when?',
+          label: 'If yes, where, and roughly when?',
           sub: 'ಯಾವಾಗ, ಎಲ್ಲಿ?',
-          placeholder: 'A hospital, a counsellor, a temple or a healer — all of it counts.',
+          placeholder: 'A hospital, a counsellor, a temple or a healer: all of it counts.',
           optional: true,
         },
         {

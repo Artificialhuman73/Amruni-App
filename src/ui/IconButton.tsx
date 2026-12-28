@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import type { ComponentType } from 'react';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useTr } from '@/lib/i18n';
 import { light } from '@/lib/haptics';
 
 type Props = {
@@ -17,10 +18,11 @@ type Props = {
 /** 48 dp target around a 22 dp glyph. */
 export function IconButton({ icon: Icon, label, onPress, color, size = 22, bg, disabled }: Props) {
   const { c } = useTheme();
+  const tr = useTr();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={tr(label)}
       disabled={disabled}
       onPress={() => { light(); onPress?.(); }}
       android_ripple={{ color: c.brandWash, borderless: true, radius: 24 }}

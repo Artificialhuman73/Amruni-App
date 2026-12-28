@@ -12,13 +12,12 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { COLLECTED, CONSENTS, NOTICE_VERSION } from '@/lib/consent';
 import { consentApi } from '@/services/endpoints';
 import { useDraft } from '@/store/onboarding';
-import { tap } from '@/lib/haptics';
 
 export default function Privacy() {
   const router = useRouter();
   const { c } = useTheme();
   const draft = useDraft();
-  const [agreed, setAgreed] = useState({ account: false, health_data: false });
+  const agreed = draft.agreed;
   const [notice, setNotice] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -40,7 +39,7 @@ export default function Privacy() {
   };
 
   return (
-    <Frame step={1} title="Privacy, first." sub="Your health is yours. Each switch below covers one purpose, and you can change any of them later in Settings." onNext={next} next="Agree and continue" nextDisabled={!ready} loading={busy} hideBack>
+    <Frame step={1} title="Privacy, first." sub="Please be rest assured that your personal information is safeguarded by us and will not be misused for any other purpose." onNext={next} next="Agree and continue" nextDisabled={!ready} loading={busy} hideBack>
       <SectionLabel>Needed to use Amruni</SectionLabel>
       <View style={{ marginTop: 8, gap: 8 }}>
         {required.map((r) => {
@@ -48,7 +47,7 @@ export default function Privacy() {
           return (
             <Card
               key={r.purpose}
-              onPress={() => { tap(); setAgreed((a) => ({ ...a, [r.purpose]: !on })); }}
+              onPress={() => { draft.set({ agreed: { ...agreed, [r.purpose]: !on } }); }}
               label={`${r.title}. ${r.body}`}
               borderColor={on ? c.brand : c.border}
               padded={14}
@@ -89,7 +88,7 @@ export default function Privacy() {
         We ask again, on its own screen, before your first consultation, before any screening, and before anything is shared with a doctor or clinic.
       </Text>
       <Pressable accessibilityRole="link" onPress={() => setNotice(true)} style={{ minHeight: 48, justifyContent: 'center', marginTop: 4 }}>
-        <Text variant="label" weight="bold" color="brand">Privacy notice {NOTICE_VERSION} · Read what we keep</Text>
+        <Text variant="label" weight="bold" color="brand">Read what we keep, and why</Text>
       </Pressable>
 
       <Sheet visible={notice} onClose={() => setNotice(false)} title="What we keep">
@@ -105,7 +104,7 @@ export default function Privacy() {
             <View style={{ flex: 1 }}>
               <Text variant="label" weight="bold" color="onBrandSoft">Locked before it is saved</Text>
               <Text variant="bodySm" color="onBrandSoft" style={{ marginTop: 3 }}>
-                Your details are encrypted before they reach our database. Anyone who opens that database sees scrambled text, not you. The people who read your health record are the doctors you choose to consult.
+                Your details are encrypted before they reach our database. Anyone who opens that database sees scrambled text, not you. Only the doctors you choose to consult read your health record.
               </Text>
             </View>
           </View>
