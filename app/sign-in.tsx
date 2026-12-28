@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { Camellia } from '@/ui/bloom/Camellia';
+import { useCamelliaFeel } from '@/ui/bloom/useCamelliaFeel';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { Field, type InputRef } from '@/ui/Controls';
@@ -67,6 +68,7 @@ export default function SignIn() {
   const skipIntro = seen || reduce;
   const [settled, setSettled] = useState(skipIntro);
   const t = useSharedValue(skipIntro ? END : 0);
+  useCamelliaFeel(t);
 
   useEffect(() => {
     if (skipIntro) return;

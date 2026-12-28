@@ -3,7 +3,9 @@ import { View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { BlendColor, Canvas, Group, LinearGradient, Path, RadialGradient, Shadow, SweepGradient, vec } from '@shopify/react-native-skia';
 import { Easing, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { clampV, labelOf, lookOf, rotOf, tonesOf, withAlpha, type Tones } from './bloomMath';
+import { play } from '@/lib/haptics';
+import { MOOD_PULSES } from '@/lib/pulses';
+import { clampV, labelOf, lookOf, rotOf, tonesOf, warmLook, withAlpha, type Tones } from './bloomMath';
 
 /**
  * The mood bloom, after Apple's State of Mind.
@@ -18,6 +20,7 @@ import { clampV, labelOf, lookOf, rotOf, tonesOf, withAlpha, type Tones } from '
  * reach the heart's edge, about 5.5 s more to the rim.
  *
  *   live   the rings move (the picker, and the invitation on Home)
+ *   quiet  opens without being felt (Home, which is opened many times a day)
  *   source a shared value driven by the slider, so dragging never re-renders React
  */
 const HEART = 0.44;
@@ -98,9 +101,9 @@ function Heart({ v, tones, k, size }: { v: SharedValue<number>; tones: SharedVal
   );
 }
 
-type Props = { value: number; source?: SharedValue<number>; size?: number; live?: boolean };
+type Props = { value: number; source?: SharedValue<number>; size?: number; live?: boolean; quiet?: boolean };
 
-export function Bloom({ value, source, size = 240, live = false }: Props) {
+export function Bloom({ value, source, size = 240, live = false, quiet = false }: Props) {
   const reduce = useReducedMotion();
   const focused = useIsFocused();
   const moving = live && !reduce;
@@ -116,7 +119,11 @@ export function Bloom({ value, source, size = 240, live = false }: Props) {
   const rings = useSharedValue<Ring[]>(STILL.concat(moving ? [0.05] : []).map((s) => ({ s, v: v0, o: 1 })));
 
   useEffect(() => { if (!source) target.value = clampV(value); }, [value, source, target]);
-  useEffect(() => { if (moving) open.value = withTiming(1, { duration: 1100, easing: Easing.bezier(0.16, 1, 0.3, 1) }); }, [moving, open]);
+  useEffect(() => {
+    if (!moving) return undefined;
+    open.value = withTiming(1, { duration: 1100, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+    return quiet ? undefined : play(MOOD_PULSES);
+  }, [moving, open, quiet]);
 
   useFrameCallback((f) => {
     'worklet';
@@ -139,6 +146,8 @@ export function Bloom({ value, source, size = 240, live = false }: Props) {
       });
     }
     rings.value = next;
+    // Only while the thumb rests and the phone is keeping up.
+    if (source && heart.value === goal && dt < 0.02) warmLook(goal);
   }, moving && focused);
 
   // A still bloom, or one with reduced motion, crosses to its new state in place.

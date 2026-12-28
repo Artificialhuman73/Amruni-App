@@ -37,7 +37,7 @@ export function MoodCard() {
       <Animated.View entering={FadeInDown.duration(380)}>
         <Card onPress={() => open('moment')} label="Start today's check-in" padded={false} style={{ borderRadius: 24 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, paddingHorizontal: 18 }}>
-            <View style={{ marginVertical: -8 }}><Bloom value={2} size={64} live /></View>
+            <View style={{ marginVertical: -8 }}><Bloom value={2} size={64} live quiet /></View>
             <View style={{ flex: 1 }}>
               <Text variant="titleSm" style={{ fontFamily: 'PlayfairDisplay_600SemiBold', fontSize: 18 }}>{pregnancy ? 'How is today feeling?' : new Date().getHours() >= 17 ? 'How has today felt?' : 'How are you feeling?'}</Text>
               <Text variant="labelSm" weight="regular" color="inkSubtle">Takes about a minute</Text>
@@ -59,7 +59,7 @@ export function MoodCard() {
           android_ripple={{ color: c.brandWash }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, paddingHorizontal: 18 }}
         >
-          <View style={{ marginVertical: -6 }}><Bloom value={latest.valence} size={56} /></View>
+          <View style={{ marginVertical: -6 }}><Bloom value={latest.intensity ?? latest.valence} size={56} /></View>
           <View style={{ flex: 1 }}>
             <Text variant="labelSm" weight="semi" color="brand">{day ? 'Today, overall' : `Today · ${timeLabel(latest.loggedAt)}`}</Text>
             <Text variant="titleSm" style={{ fontFamily: 'PlayfairDisplay_600SemiBold', fontSize: 18 }} numberOfLines={1}>{latest.word || labelOf(latest.valence)}</Text>

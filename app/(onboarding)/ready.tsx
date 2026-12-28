@@ -6,6 +6,7 @@ import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { useLayout } from '@/ui/layout';
 import { Camellia } from '@/ui/bloom/Camellia';
+import { useCamelliaFeel } from '@/ui/bloom/useCamelliaFeel';
 import { draftCycles, draftDob, useDraft } from '@/store/onboarding';
 import { useApp } from '@/store/app';
 import { settingsFromGoals, suggestStage } from '@/lib/lifeStage';
@@ -25,11 +26,18 @@ export default function Ready() {
   const reduce = useReducedMotion();
   const [busy, setBusy] = useState(false);
   const t = useSharedValue(reduce ? 3.4 : 0);
+  useCamelliaFeel(t);
   const dob = draftDob(d);
   const stage = d.stage ?? suggestStage(dob, draftCycles(d));
   const first = d.name.trim().split(' ')[0];
 
-  useEffect(() => { if (!reduce) t.value = withTiming(3.4, { duration: 1700, easing: Easing.linear }); confirm(); }, [t, reduce]);
+  useEffect(() => {
+    if (reduce) { confirm(); return undefined; }
+    t.value = withTiming(3.4, { duration: 1700, easing: Easing.linear });
+    // "Done" is felt once the flower is open, not on top of its petals.
+    const id = setTimeout(confirm, 1700);
+    return () => clearTimeout(id);
+  }, [t, reduce]);
 
   const open = (first_: 'mood' | null) => {
     if (busy) return;

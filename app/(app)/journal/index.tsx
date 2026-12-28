@@ -28,7 +28,7 @@ function Row({ entry, labels, onPress }: { entry: JournalEntry; labels: Record<s
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={`${fmt(entry.date, { weekday: 'long', day: 'numeric', month: 'long' })}. ${lead ? `${lead}. ` : ''}${entry.text.slice(0, 120)}`}
       android_ripple={{ color: c.brandWash }} style={{ flexDirection: 'row', gap: 14, paddingVertical: 16, paddingRight: 6, borderBottomWidth: 1, borderBottomColor: c.divider }}>
-      <View style={{ paddingTop: 1 }}><MoodMark value={entry.mood?.valence ?? null} size={26} /></View>
+      <View style={{ paddingTop: 1 }}><MoodMark value={entry.mood?.intensity ?? entry.mood?.valence ?? null} size={26} /></View>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <Text variant="label" weight="bold">{date}</Text>

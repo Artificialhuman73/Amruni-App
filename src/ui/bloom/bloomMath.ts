@@ -1,4 +1,5 @@
 import { Skia, type SkPath } from '@shopify/react-native-skia';
+import { glide } from './glide';
 
 /**
  * The mood bloom's geometry, colour and light, measured from the reference
@@ -53,6 +54,22 @@ export function labelOf(v: number): string {
   return BANDS[String(Math.round(clampV(v)))].label;
 }
 
+/** The four named moods around a value, as keys, and how far it is from the second to the third. */
+function near4(value: number): { k: string[]; t: number } {
+  'worklet';
+  const v = clampV(value); const lo = Math.min(2, Math.floor(v));
+  return { k: [lo - 1, lo, lo + 1, lo + 2].map((x) => String(Math.min(3, Math.max(-3, x)))), t: v - lo };
+}
+function glideHex(a: string, b: string, c: string, d: string, t: number): string {
+  'worklet';
+  const [p, q, r, s] = [a, b, c, d].map((x) => parseInt(x.slice(1), 16));
+  let out = 1 << 24;
+  for (let shift = 16; shift >= 0; shift -= 8) {
+    out |= Math.round(glide((p >> shift) & 255, (q >> shift) & 255, (r >> shift) & 255, (s >> shift) & 255, t)) << shift;
+  }
+  return '#' + out.toString(16).slice(1);
+}
+
 export function mixHex(a: string, b: string, t: number): string {
   'worklet';
   if (t <= 0) return a;
@@ -76,14 +93,15 @@ export type Tones = { deep: string; core: string; tip: string; glass: string; li
 /** The colours of a (possibly fractional) mood value. */
 export function tonesOf(value: number): Tones {
   'worklet';
-  const v = clampV(value); const lo = Math.floor(v); const t = v - lo;
-  const a = BANDS[String(lo)]; const b = BANDS[String(Math.min(3, lo + 1))];
-  return { deep: mixHex(a.deep, b.deep, t), core: mixHex(a.core, b.core, t), tip: mixHex(a.tip, b.tip, t), glass: mixHex(a.glass, b.glass, t), line: mixHex(a.line, b.line, t), bud: mixHex(a.bud, b.bud, t) };
+  const { k, t } = near4(value);
+  const [a, b, c, d] = k.map((x) => BANDS[x]);
+  const mix = (part: keyof Tones) => glideHex(a[part], b[part], c[part], d[part], t);
+  return { deep: mix('deep'), core: mix('core'), tip: mix('tip'), glass: mix('glass'), line: mix('line'), bud: mix('bud') };
 }
 export function rotOf(value: number): number {
   'worklet';
-  const v = clampV(value); const lo = Math.floor(v);
-  return BANDS[String(lo)].rot + (BANDS[String(Math.min(3, lo + 1))].rot - BANDS[String(lo)].rot) * (v - lo);
+  const { k, t } = near4(value);
+  return glide(BANDS[k[0]].rot, BANDS[k[1]].rot, BANDS[k[2]].rot, BANDS[k[3]].rot, t);
 }
 
 function reach(m: number): number {
@@ -102,6 +120,17 @@ function slotsFor(m: number, J: number, angles: number[], weights: number[]) {
   }
 }
 
+/** The petals' depth, fullness, tip and fold for a mood value. */
+function formOf(value: number): { amp: number; k: number; point: number; pleat: number } {
+  'worklet';
+  const { k, t } = near4(value);
+  const [a, b, c, d] = k.map((x) => BANDS[x]);
+  return {
+    amp: glide(a.amp, b.amp, c.amp, d.amp, t), k: glide(a.k, b.k, c.k, d.k, t),
+    point: glide(a.point, b.point, c.point, d.point, t), pleat: glide(a.pleat, b.pleat, c.pleat, d.pleat, t),
+  };
+}
+
 /** Radius (0..1) at each of STEPS+1 angles for a mood value. */
 export function radiiOf(value: number): number[] {
   'worklet';
@@ -112,9 +141,7 @@ export function radiiOf(value: number): number[] {
   const a = BANDS[String(lo)];
   const b = BANDS[String(hi)];
   const L = (x: number, y: number) => x + (y - x) * t;
-  const amp = L(a.amp, b.amp);
-  const k = L(a.k, b.k);
-  const point = L(a.point, b.point);
+  const { amp, k, point } = formOf(v);
   const J = Math.max(reach(a.n), reach(b.n));
   const count = 2 * J + 1;
   const angA: number[] = []; const wA: number[] = []; const angB: number[] = []; const wB: number[] = [];
@@ -173,8 +200,7 @@ export function lookOf(value: number): Look {
   if (hit) return hit;
   const v = key / 64;
   const radii = radiiOf(v);
-  const lo = Math.floor(v); const a = BANDS[String(lo)]; const b = BANDS[String(Math.min(3, lo + 1))]; const t = v - lo;
-  const amp = a.amp + (b.amp - a.amp) * t; const pleat = a.pleat + (b.pleat - a.pleat) * t; const point = a.point + (b.point - a.point) * t;
+  const { amp, point, pleat } = formOf(v);
   const folds: string[] = []; const shade: string[] = []; const rim: string[] = [];
   for (let i = 0; i <= STOPS; i++) {
     // Sweep gradients start at three o'clock; the outline starts at twelve.
@@ -200,16 +226,29 @@ export function lookOf(value: number): Look {
   return look;
 }
 
+/**
+ * Draws one shape that has not been needed yet, nearest first. Called while the thumb rests, so a
+ * drag finds its shapes ready instead of working them out in the middle of the movement.
+ */
+export function warmLook(value: number) {
+  'worklet';
+  const g = globalThis as unknown as { __amruniLooks?: Record<string, Look>; __amruniWarm?: boolean };
+  if (g.__amruniWarm) return;
+  const at = Math.round(clampV(value) * 64);
+  for (let d = 0; d <= 384; d++) {
+    for (const key of [at + d, at - d]) {
+      if (key >= -192 && key <= 192 && !g.__amruniLooks?.[key]) { lookOf(key / 64); return; }
+    }
+  }
+  g.__amruniWarm = true;
+}
+
 /** Field colours for a mood value, blended between named states so the screen glides. */
 export function fieldOf(value: number): { base: string; ink: string; btn: string } {
   'worklet';
-  const v = clampV(value);
-  const lo = Math.floor(v);
-  const hi = Math.min(3, lo + 1);
-  const t = v - lo;
-  const a = FIELDS[String(lo)];
-  const b = FIELDS[String(hi)];
-  return { base: mixHex(a.base, b.base, t), ink: mixHex(a.ink, b.ink, t), btn: mixHex(a.btn, b.btn, t) };
+  const { k, t } = near4(value);
+  const [a, b, c, d] = k.map((x) => FIELDS[x]);
+  return { base: glideHex(a.base, b.base, c.base, d.base, t), ink: glideHex(a.ink, b.ink, c.ink, d.ink, t), btn: glideHex(a.btn, b.btn, c.btn, d.btn, t) };
 }
 
 /** The page an entry is read on: the mood's field, let down with white until dark ink sits on it easily. */
@@ -221,7 +260,7 @@ export function washOf(value: number): { top: string; body: string; ink: string 
 const shapes: Record<string, string> = {};
 /** The bloom's outline as an SVG path in a 100-unit box, for the small marks in lists. */
 export function shapeOf(value: number): string {
-  const v = Math.round(clampV(value));
+  const v = Math.round(clampV(value) * 8) / 8;
   return (shapes[v] ??= `${radiiOf(v).map((r, i) => {
     const a = (i / STEPS) * TWO_PI;
     return `${i ? 'L' : 'M'}${(50 + Math.sin(a) * r * 48).toFixed(1)} ${(50 - Math.cos(a) * r * 48).toFixed(1)}`;
