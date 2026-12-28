@@ -30,7 +30,7 @@ const within = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<n
 
 async function read(): Promise<Weather | null> {
   try {
-    const pos = (await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 })) ?? (await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }), 8000));
+    const pos = (await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 })) ?? (await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low, mayShowUserSettingsDialog: false }), 8000));
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude.toFixed(2)}&longitude=${pos.coords.longitude.toFixed(2)}&current=temperature_2m,weather_code,is_day&timezone=auto`;
     const res = await within(fetch(url), 8000);
     if (!res.ok) return last();
