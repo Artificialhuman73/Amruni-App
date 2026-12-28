@@ -2,7 +2,7 @@ import { Press } from '@/ui/Press';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Animated, { LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Card, Group } from '@/ui/Surface';
@@ -24,17 +24,18 @@ import { askForOnTime, askForReminders, remindersOnTime } from '@/lib/reminders'
 import { confirm, tap } from '@/lib/haptics';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Bloom } from '@/ui/bloom/Bloom';
 
 const TIMES = ['07:00', '09:00', '13:00', '18:00', '21:00'];
 
-function MedSheet({ med, open, onClose }: { med: Medication | null; open: boolean; onClose: () => void }) {
+function MedSheet({ med, again, open, onClose }: { med: Medication | null; again?: Medication; open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const snack = useSnackbar();
   const notify = useApp((s) => s.prefs.notify.medicines);
-  const [name, setName] = useState(med?.name ?? '');
-  const [dose, setDose] = useState(med?.dose ?? '');
-  const [note, setNote] = useState(med?.frequency ?? '');
-  const [times, setTimes] = useState<string[]>(med?.times ?? []);
+  const [name, setName] = useState((med ?? again)?.name ?? '');
+  const [dose, setDose] = useState((med ?? again)?.dose ?? '');
+  const [note, setNote] = useState((med ?? again)?.frequency ?? '');
+  const [times, setTimes] = useState<string[]>((med ?? again)?.times ?? []);
   const [own, setOwn] = useState('');
   const [busy, setBusy] = useState(false);
   const toggle = (t: string) => setTimes((v) => (v.includes(t) ? v.filter((x) => x !== t) : [...v, t].sort()));
@@ -59,7 +60,7 @@ function MedSheet({ med, open, onClose }: { med: Medication | null; open: boolea
   };
   const stop = async () => { setBusy(true); try { await medsApi.stop(med!.id); await qc.invalidateQueries({ queryKey: qk.meds }); snack.show(`${med!.name} moved to past medicines.`); onClose(); } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); } };
   return (
-    <Sheet visible={open} onClose={onClose} title={med ? med.name : 'Add a medicine'} footer={<View style={{ gap: 6 }}><Button label="Save" onPress={save} loading={busy} disabled={name.trim().length < 2} />{med ? <Button label="I no longer take this" variant="text" size="sm" onPress={stop} /> : null}</View>}>
+    <Sheet visible={open} onClose={onClose} title={med ? med.name : again ? 'Take this again' : 'Add a medicine'} footer={<View style={{ gap: 6 }}><Button label="Save" onPress={save} loading={busy} disabled={name.trim().length < 2} />{med ? <Button label="I no longer take this" variant="text" size="sm" onPress={stop} /> : null}</View>}>
       <View style={{ gap: 16 }}>
         {fromDoctor ? <Note>{`${med?.doctorName ?? 'Your doctor'} prescribed this. Speak to them before you change or stop it.`}</Note> : null}
         <Field label="Medicine" value={name} onChangeText={setName} placeholder="Iron tablet" maxLength={80} />
@@ -85,7 +86,7 @@ export default function Medicines() {
   const snack = useSnackbar();
   const { medications, past, today: due, isLoading, isError, data: known, refetch } = useMeds();
   const adherence = useQuery({ queryKey: ['adherence'], queryFn: () => medsApi.adherence(14), enabled: medications.some((m) => m.times?.length) });
-  const [sheet, setSheet] = useState<{ med: Medication | null } | null>(null);
+  const [sheet, setSheet] = useState<{ med: Medication | null; again?: Medication } | null>(null);
   const taken = due.filter((d) => d.taken).length;
 
   const mark = async (d: MedsToday) => {
@@ -94,7 +95,7 @@ export default function Medicines() {
     flip(!d.taken);
     try {
       if (d.taken) await medsApi.undo(d.id, today(), d.slot); else await medsApi.take(d.id, today(), d.slot);
-      if (!d.taken && taken + 1 === due.length) { confirm(); snack.show('That is everything for today. Well done.'); }
+      if (!d.taken && taken + 1 === due.length) confirm();
       void qc.invalidateQueries({ queryKey: ['adherence'] });
     } catch (e) { flip(d.taken); snack.show(apiError(e)); }
   };
@@ -110,6 +111,7 @@ export default function Medicines() {
 
       {due.length ? (
         <Section title={taken === due.length ? 'All taken today' : 'Today'}>
+          {taken === due.length ? <Animated.View entering={FadeIn.duration(400)} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Bloom value={3} size={64} live /><Text variant="body" color="inkMuted" style={{ flex: 1 }}>That is everything for today.</Text></Animated.View> : null}
           <View style={{ flexDirection: 'row' }}><ProgressBar value={taken / due.length} color={c.success} /></View>
           <Group>
             {[...due].sort((a, b) => (a.slot < b.slot ? -1 : 1)).map((d, i) => (
@@ -136,9 +138,9 @@ export default function Medicines() {
       ) : null}
 
       {medications.length ? <Section title="What you take"><Group>{medications.map((m, i) => <LinkRow key={m.id} icon={Pill} tone="mauve" title={m.name} value={[m.dose, m.times?.map(clock).join(', '), m.doctorName].filter(Boolean).join(' · ') || m.frequency} onPress={() => setSheet({ med: m })} last={i === medications.length - 1} />)}</Group></Section> : null}
-      {past.length ? <Section title="Past medicines"><Group>{past.map((m, i) => <LinkRow key={m.id} title={m.name} value={m.dose} onPress={() => setSheet({ med: null })} end={<Text variant="bodySm" color="inkSubtle">Stopped</Text>} last={i === past.length - 1} />)}</Group></Section> : null}
+      {past.length ? <Section title="Past medicines"><Group>{past.map((m, i) => <LinkRow key={m.id} title={m.name} value={m.dose} onPress={() => setSheet({ med: null, again: m })} end={<Text variant="bodySm" color="inkSubtle">Stopped</Text>} last={i === past.length - 1} />)}</Group></Section> : null}
       {medications.length ? <Text variant="bodySm" color="inkMuted">Never change a prescribed dose without asking your doctor.</Text> : null}
-      {sheet ? <MedSheet key={sheet.med?.id ?? 'new'} med={sheet.med} open onClose={() => setSheet(null)} /> : null}
+      {sheet ? <MedSheet key={sheet.med?.id ?? sheet.again?.id ?? 'new'} med={sheet.med} again={sheet.again} open onClose={() => setSheet(null)} /> : null}
     </Page>
   );
 }

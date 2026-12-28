@@ -19,6 +19,7 @@ import { useCheckout } from '@/features/shop/useCheckout';
 import { shopApi } from '@/services/endpoints';
 import { rupees } from '@/lib/specialty';
 import { askForReminders } from '@/lib/reminders';
+import { useSnackbar } from '@/ui/Snackbar';
 import { confirm } from '@/lib/haptics';
 
 const ICON: Record<Task['kind'], typeof Wind> = { move: Dumbbell, breathe: Wind, read: BookOpen, food: Utensils, sleep: Bed, write: NotebookPen };
@@ -28,6 +29,7 @@ export default function ProgramPage() {
   const p = programById(id);
   const mine = useMyPrograms(); const plan = useSubscription();
   const d = useProgramDays(id);
+  const snack = useSnackbar();
   const [ok, setOk] = useState(false);
   const [ahead, setAhead] = useState(false);
   const { pay, busy, sheet } = useCheckout(p?.name ?? 'Program', () => { void askForReminders(); });
@@ -56,7 +58,7 @@ export default function ProgramPage() {
     <Page title="You finished it" intro={`${p.days} days of ${p.name}.`} footer={<Button label="Talk to someone about what is next" onPress={() => router.navigate({ pathname: '/(app)/(tabs)/consult', params: { spec: p.spec } })} />}>
       <View style={{ alignItems: 'center', paddingVertical: 12 }}><Bloom value={3} size={220} live /></View>
       <Text variant="bodyLg" align="center" color="inkMuted">Keep the two or three that helped. Let the rest go.</Text>
-      <Button label="Start again from day one" variant="text" onPress={d.restart} />
+      <Button label="Start again from day one" variant="text" onPress={() => { const was = d.done; d.restart(); snack.show('Back to day one.', { label: 'Undo', onPress: () => d.restore(was) }); }} />
     </Page>
   );
   const rest = d.doneToday && !ahead;
@@ -75,6 +77,7 @@ export default function ProgramPage() {
             <IconTile icon={rest ? CircleCheck : ICON[task.kind]} tone={rest ? 'success' : 'brand'} size={48} />
             <Text variant="body" color="inkMuted" style={{ flex: 1 }}>{rest ? 'Done for today' : `Day ${show}${task.minutes ? `, about ${task.minutes} min` : ''}`}</Text>
           </View>
+          {rest ? <View style={{ alignItems: 'center', gap: 4, marginTop: 12 }}><Bloom value={-1 + (4 * n) / p.days} size={132} live /><Text variant="bodySm" color="inkMuted" align="center">It opens a little more with every day you do.</Text></View> : null}
           <Text variant="headline" style={{ marginTop: 16 }}>{task.title}</Text>
           <Text variant="bodyLg" color="inkMuted" style={{ marginTop: 8 }}>{task.body}</Text>
           {!rest && task.kind === 'write' ? <View style={{ marginTop: 16 }}><Button label="Open my journal" variant="tonal" size="md" onPress={() => router.push('/journal/write')} /></View> : null}

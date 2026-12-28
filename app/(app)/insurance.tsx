@@ -41,7 +41,8 @@ function Saved({ policy: p, onEdit }: { policy: Policy; onEdit: () => void }) {
   const qc = useQueryClient();
   const snack = useSnackbar();
   const lapsed = !!p.validTill && p.validTill < today();
-  const remove = async () => { try { await insuranceApi.remove(); await qc.invalidateQueries({ queryKey: qk.insurance }); snack.show('Insurance removed.'); } catch (e) { snack.show(apiError(e)); } };
+  const back = async () => { try { await insuranceApi.save(p); await qc.invalidateQueries({ queryKey: qk.insurance }); } catch (e) { snack.show(apiError(e)); } };
+  const remove = async () => { try { await insuranceApi.remove(); await qc.invalidateQueries({ queryKey: qk.insurance }); snack.show('Insurance removed.', { label: 'Undo', onPress: () => void back() }); } catch (e) { snack.show(apiError(e)); } };
   return (
     <Page title="Insurance">
       {lapsed ? <Note tone="warning">{`This policy ended on ${fmt(p.validTill!, { day: 'numeric', month: 'long', year: 'numeric' })}. Add the new one so your receipts stay right.`}</Note> : null}

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import Animated, { Easing, FadeInDown, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Screen } from '@/ui/Screen';
@@ -30,6 +30,10 @@ export default function Booked() {
   const router = useRouter();
   const { c } = useTheme();
   const { data: a, isError } = useQuery({ queryKey: ['appointment', id], queryFn: () => bookingApi.get(id) });
+
+  const qc = useQueryClient();
+  // The doctor's page is still open underneath, and must not offer this time again.
+  useEffect(() => { void qc.invalidateQueries({ queryKey: ['slots'] }); }, [qc]);
 
   const ring = useSharedValue(0);
   const tick = useSharedValue(0);

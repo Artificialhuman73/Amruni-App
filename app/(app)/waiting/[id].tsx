@@ -91,7 +91,7 @@ export default function Waiting() {
       else snack.show('Your video link is still being made. Try again in a moment.');
     } catch { snack.show(chat ? 'WhatsApp could not be opened on this phone.' : 'No app on this phone could open the video link.'); }
   };
-  const settle = async () => { await Promise.all([qc.invalidateQueries({ queryKey: qk.appointments }), qc.invalidateQueries({ queryKey: ['appointment', id] })]); };
+  const settle = async () => { await Promise.all([qc.invalidateQueries({ queryKey: qk.appointments }), qc.invalidateQueries({ queryKey: ['appointment', id] }), qc.invalidateQueries({ queryKey: ['slots'] })]); };
   const cancel = async () => {
     setBusy(true);
     try { await bookingApi.cancel(a.appointmentId); await settle(); setSheet(null); confirm(); }

@@ -14,7 +14,7 @@ import { IconButton } from '@/ui/IconButton';
 import { Sheet } from '@/ui/Sheet';
 import { SwitchRow } from '@/ui/Rows';
 import { EmptyState, Loading } from '@/ui/Feedback';
-import { ChevronLeft, NotebookPen, Pencil } from '@/ui/icons';
+import { ChevronLeft, NotebookPen, Pencil, WifiOff } from '@/ui/icons';
 import { useLayout, COLUMN } from '@/ui/layout';
 import { useSnackbar } from '@/ui/Snackbar';
 import { Bloom } from '@/ui/bloom/Bloom';
@@ -53,7 +53,7 @@ export default function Entry() {
   return (
     <Screen scroll={false}>
       <AppBar />
-      {q.isLoading || q.isFetching ? <Loading /> : <EmptyState icon={NotebookPen} title="This entry isn't here any more" body="It may have been deleted on another phone." action="Back to my journal" onAction={() => router.replace('/journal')} />}
+      {q.isLoading || q.isFetching ? <Loading /> : q.isError && !q.data ? <EmptyState icon={WifiOff} tone="error" title="This entry couldn't load" body="Your entries are safe. Check your connection and try again." action="Try again" onAction={() => void q.refetch()} /> : <EmptyState icon={NotebookPen} title="This entry isn't here any more" body="It may have been deleted on another phone." action="Back to my journal" onAction={() => router.replace('/journal')} />}
     </Screen>
   );
 }

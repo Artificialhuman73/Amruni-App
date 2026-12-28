@@ -11,6 +11,8 @@ import { EmptyState, Loading } from '@/ui/Feedback';
 import { Note, Pair } from '@/ui/Rows';
 import { CircleAlert, FileText, WifiOff } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { motion } from '@/theme/tokens';
 import { insuranceApi } from '@/services/endpoints';
 import { para, sharePdf, table } from '@/lib/pdf';
 import { fmt, dayFrom } from '@/lib/dates';
@@ -43,7 +45,7 @@ export default function ReceiptScreen() {
   };
   return (
     <Page title="Receipt" footer={<Button label="Share as PDF" icon={FileText} loading={busy} onPress={share} />}>
-      <Card padded={18}><Text variant="display">{rupees(p.amount)}</Text><View style={{ marginTop: 8 }}>{pay.slice(1).map(([l, x]) => <Pair key={l} label={l} value={x} />)}</View></Card>
+      <Animated.View entering={FadeInDown.duration(motion.slow)}><Card padded={18}><Text variant="display">{rupees(p.amount)}</Text><View style={{ marginTop: 8 }}>{pay.slice(1).map(([l, x]) => <Pair key={l} label={l} value={x} />)}</View></Card></Animated.View>
       <Section title="Consultation"><Card padded={16}>{visit.map(([l, x]) => <Pair key={l} label={l} value={x} />)}</Card></Section>
       {policy.length ? <Section title="Insurance"><Card padded={16}>{policy.map(([l, x]) => <Pair key={l} label={l} value={x} />)}</Card><Note tone="warning">Your full policy number is here because a claim needs it. Take care where you share it.</Note></Section>
         : <Section title="Claiming on insurance?"><Text variant="body" color="inkMuted">Add your policy and it will be printed on this receipt.</Text><Button label="Add insurance" variant="tonal" size="md" onPress={() => router.push('/insurance')} /></Section>}

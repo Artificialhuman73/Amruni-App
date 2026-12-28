@@ -1,7 +1,8 @@
+import { Sheet } from '@/ui/Sheet';
 import { Press } from '@/ui/Press';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { usePreventRemove, useNavigation, useRouter } from 'expo-router';
 import { Fold, Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Card } from '@/ui/Surface';
@@ -40,6 +41,7 @@ function Pick({ label, options, value, onChange }: { label: string; options: rea
 /** FR-PAT-002. One page, saved together: a half-typed height never reaches the record. */
 export default function ProfileScreen() {
   const router = useRouter();
+  const nav = useNavigation();
   const snack = useSnackbar();
   const app = useApp();
   const [p, setP] = useState<Profile>(app.profile);
@@ -79,6 +81,13 @@ export default function ProfileScreen() {
     catch (e) { snack.show(e instanceof PickError ? e.message : 'That photo could not be opened.'); }
   };
 
+  // A long page: going back by mistake must not throw away what was typed.
+  const typed = JSON.stringify([p, name, raw, blood ?? null, height, weight, sleep, picked]);
+  const [first] = useState(typed);
+  const [guard, setGuard] = useState(true);
+  const [leave, setLeave] = useState<(() => void) | null>(null);
+  usePreventRemove(guard && typed !== first, ({ data }) => setLeave(() => () => { setGuard(false); requestAnimationFrame(() => nav.dispatch(data.action)); }));
+
   const save = () => {
     setTried(true);
     if (bad) {
@@ -96,7 +105,8 @@ export default function ProfileScreen() {
     else if (stage !== app.prefs.stage) app.patchSettings({ pregnancyMode: stage === 'pregnancy' });
     confirm();
     snack.show('Profile saved.');
-    router.back();
+    setGuard(false);
+    requestAnimationFrame(() => router.back());
   };
 
   const stages = stagesFor(p.gender, now.age, now.cycles);
@@ -191,6 +201,13 @@ export default function ProfileScreen() {
         <Field label="Anything you depend on or want to cut down" value={p.addictions ?? ''} onChangeText={(addictions) => set({ addictions })} multiline hint="Tobacco, alcohol, tablets, screens. Only your doctor reads this." />
       </Fold>
       </View>
+      <Sheet visible={!!leave} onClose={() => setLeave(null)} title="Leave without saving?">
+        <View style={{ gap: 10 }}>
+          <Text variant="body" color="inkMuted">Your changes to this page will be lost.</Text>
+          <Button label="Keep editing" onPress={() => setLeave(null)} />
+          <Button label="Leave" variant="outlined" size="md" onPress={() => leave?.()} />
+        </View>
+      </Sheet>
     </Page>
   );
 }
