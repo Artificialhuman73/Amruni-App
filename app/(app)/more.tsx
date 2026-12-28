@@ -2,13 +2,21 @@ import { useRouter } from 'expo-router';
 import { Page, Section } from '@/ui/Page';
 import { Group } from '@/ui/Surface';
 import { LinkRow } from '@/ui/Rows';
-import { BookOpen, HandHeart, Leaf, MapPin, Package, Pill, Sprout, Star } from '@/ui/icons';
+import { FOCUS } from '@/data/focus';
+import { useWho } from '@/lib/who';
+import { Baby, BookOpen, Flower2, HandHeart, Leaf, MapPin, Package, Pill, Sprout, Star } from '@/ui/icons';
 
 /** Everything that is good to have but not needed every day, so Home can stay short. */
 export default function More() {
   const router = useRouter();
+  const { cycles } = useWho();
   return (
     <Page title="More from Amruni" gap={26}>
+      {cycles ? (
+        <Section title="Two times in life that need more care">
+          <Group>{FOCUS.map((f, i) => <LinkRow key={f.id} icon={f.id === 'postnatal' ? Baby : Flower2} tone={f.id === 'postnatal' ? 'brand' : 'mauve'} title={f.title} value={f.card} onPress={() => router.push({ pathname: '/focus/[id]', params: { id: f.id } })} last={i === FOCUS.length - 1} />)}</Group>
+        </Section>
+      ) : null}
       <Section title="Feel better">
         <Group>
           <LinkRow icon={Sprout} tone="success" title="Programs" value="A few minutes a day" onPress={() => router.push('/programs')} />
