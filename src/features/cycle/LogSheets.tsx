@@ -17,7 +17,7 @@ import { qk } from '@/features/queries';
 import { meApi } from '@/services/endpoints';
 
 /** Flow and symptoms for one day. A first day of bleeding after a gap also starts a new cycle. */
-export function LogDaySheet({ date, onClose }: { date: string | null; onClose: () => void }) {
+export function LogDaySheet({ date, started, onClose }: { date: string | null; started?: boolean; onClose: () => void }) {
   const { cycle, logCycleDay, patchCycle } = useApp();
   const qc = useQueryClient();
   const snack = useSnackbar();
@@ -28,7 +28,7 @@ export function LogDaySheet({ date, onClose }: { date: string | null; onClose: (
   const [seen, setSeen] = useState<string | null>(null);
   if (date !== seen) {
     setSeen(date);
-    if (date) { const cur = cycle.loggedDays[date]; setFlow(cur?.flow ?? 'none'); setSyms(cur?.symptoms ?? []); }
+    if (date) { const cur = cycle.loggedDays[date]; setFlow(started ? (cur?.flow && cur.flow !== 'none' ? cur.flow : '') : cur?.flow ?? 'none'); setSyms(cur?.symptoms ?? []); }
   }
 
   const save = async () => {
@@ -62,7 +62,8 @@ export function LogDaySheet({ date, onClose }: { date: string | null; onClose: (
           </View>
         </View>
         <Text variant="bodySm" color="inkSubtle">Only you can see this unless you share it with a doctor.</Text>
-        <Button label="Save" onPress={save} />
+        {/* After "It started", a Save with no flow would say saved and record no period. */}
+        <Button label={flow ? 'Save' : 'Choose your flow'} onPress={save} disabled={!flow} />
       </View>
     </Sheet>
   );
