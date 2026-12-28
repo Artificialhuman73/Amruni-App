@@ -19,6 +19,7 @@ import { useApp } from '@/store/app';
 import { useWho } from '@/lib/who';
 import { cycleView, learnedCycle, PHASES, withoutGuesses } from '@/lib/cycle';
 import { fmtRange, today } from '@/lib/dates';
+import { useDay } from '@/lib/useDay';
 
 type Pane = 'cycle' | 'conceive' | 'weight';
 
@@ -32,6 +33,7 @@ export default function Track() {
   const itStarted = () => { setStarted(true); setDay(today()); };
   const [setup, setSetup] = useState(false);
   const who = useWho();
+  const date = useDay();
 
   const ml = usePredictions(!settings.pregnancyMode && who.predictions && !!cycle.lastPeriodStart);
   const all = cycleView(learnedCycle(cycle, ml.data));
@@ -75,7 +77,7 @@ export default function Track() {
   ];
   const active = panes.some((p) => p.id === pane) ? pane : 'cycle';
   const tips = who.predictions ? (ml.data?.insights ?? []).filter((x) => x.action !== 'pcos-check').slice(0, 2) : [];
-  const todayLog = cycle.loggedDays[today()];
+  const todayLog = cycle.loggedDays[date];
 
   return (
     <Screen tabbed>

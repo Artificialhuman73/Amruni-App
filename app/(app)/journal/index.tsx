@@ -14,7 +14,8 @@ import { useCommunityTags, useJournal } from '@/features/queries';
 import { tagLabel } from '@/features/community/tags';
 import { PROSE } from '@/features/journal/type';
 import type { JournalEntry } from '@/services/endpoints';
-import { fmt, monthYear, today } from '@/lib/dates';
+import { fmt, monthYear } from '@/lib/dates';
+import { useDay } from '@/lib/useDay';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -48,6 +49,7 @@ export default function Journal() {
   const router = useRouter();
   const { c } = useTheme();
   const q = useJournal();
+  const day = useDay();
   const tags = useCommunityTags();
   const [find, setFind] = useState('');
   const [pulling, setPulling] = useState(false);
@@ -66,7 +68,7 @@ export default function Journal() {
 
   const write = () => router.push('/journal/write');
   const any = !!q.data?.length;
-  const wroteToday = q.data?.some((e) => e.date === today());
+  const wroteToday = q.data?.some((e) => e.date === day);
 
   return (
     <Screen scroll={false} footer={any ? <Button label={wroteToday ? 'Write again' : 'Write today'} icon={NotebookPen} onPress={write} /> : undefined}>

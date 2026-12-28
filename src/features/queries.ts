@@ -3,7 +3,8 @@ import {
   bookingApi, campApi, careApi, contentApi, doctorApi, historyApi, journalApi, medsApi, moodApi, sosApi, insuranceApi, consentApi, communityApi,
   meApi, profileApi, shopApi,
 } from '@/services/endpoints';
-import { addDays, today } from '@/lib/dates';
+import { addDays } from '@/lib/dates';
+import { useDay } from '@/lib/useDay';
 import { isUpcoming, startOf } from '@/lib/appointments';
 
 /**
@@ -45,7 +46,7 @@ export const useJournal = () => useQuery({ queryKey: qk.journal, queryFn: journa
 export const useCommunityTags = () => useQuery({ queryKey: ['community-tags'], queryFn: communityApi.tags, staleTime: 10 * 60_000 });
 
 export function useMoods(days = 30) {
-  const since = addDays(today(), -days);
+  const since = addDays(useDay(), -days);
   return useQuery({ queryKey: qk.moods(since), queryFn: () => moodApi.list({ since }) });
 }
 
