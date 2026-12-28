@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { KN } from '../src/data/kn.ts';
 import { orderedFactorGroups, orderedWords } from '../src/features/mood/vocabulary.ts';
 import { missingIn, screens } from './english.mjs';
+import { FLOWS, SYMPTOMS } from '../src/features/cycle/data.ts';
+import { greeting } from '../src/lib/dates.ts';
 
 /** Names, codes, and lines made of parts that are each translated on their own. */
 const FINE = new Set(['(tabs)', '(onboarding)', '(app)', 'SOS', 'SMS', 'WhatsApp', 'English', 'English · ಕನ್ನಡ', 'DD', 'MM', 'YYYY', 'Am', 'NIMHANS', 'Vandrevala Foundation', 'VioletHarbor192',
@@ -30,4 +32,21 @@ test('Kannada: mood names, words and reasons', () => {
   }
   assert.ok(all.size > 60);
   assert.deepEqual([...all].filter((w) => !KN[w]), []);
+});
+
+test('Kannada: the period log, the greeting and what the calendar says aloud', () => {
+  const all = [...FLOWS, ...SYMPTOMS].map((x) => x.label as string).concat([1, 9, 14, 20].map(greeting), ['period', 'ovulation', 'fertile window', 'predicted period', 'symptoms logged', 'today']);
+  assert.deepEqual(all.filter((w) => !KN[w]), []);
+  assert.notEqual(KN.Light, '\u0CAC\u0CC6\u0CB3\u0C95\u0CC1', 'a light flow, not light from the sun');
+});
+
+test('Kannada: SOS says what to do in Kannada', () => {
+  for (const s of ['Send SOS alert', 'Hold for three seconds to send an emergency alert']) assert.ok(KN[s], s);
+});
+
+test('Kannada: the questions a blank journal page offers', () => {
+  const file = readFileSync(new URL('../src/features/journal/prompts.ts', import.meta.url), 'utf8');
+  const all = [...file.matchAll(/'([^'\n]*[a-z]\?)'/g)].map((m) => m[1]);
+  assert.ok(all.length > 25, String(all.length));
+  assert.deepEqual(all.filter((w) => !KN[w]), []);
 });

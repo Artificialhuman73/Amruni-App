@@ -5,7 +5,7 @@ import Animated, { FadeInLeft, FadeInRight, useAnimatedStyle, useReducedMotion, 
 import { scheduleOnRN } from 'react-native-worklets';
 import { Card } from '@/ui/Surface';
 import { Text } from '@/ui/Text';
-import { useTr } from '@/lib/i18n';
+import { useSpoken, useTr } from '@/lib/i18n';
 import { IconButton } from '@/ui/IconButton';
 import { ChevronLeft, ChevronRight } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -42,6 +42,7 @@ function Swell({ on, children }: { on: string; children: ReactNode }) {
  */
 export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycle: CycleState; view: CycleView; ml?: CyclePredictions; onDay: (date: string) => void; guesses?: boolean }) {
   const tr = useTr();
+  const say = useSpoken();
   const { c } = useTheme();
   const t = today();
   const [ty, tm] = t.split('-').map(Number);
@@ -97,7 +98,7 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
             <Pressable
               key={date}
               accessibilityRole="button"
-              accessibilityLabel={`${d} ${MONTHS[ym.m]}${status ? `, ${status}` : ''}${symptoms ? ', symptoms logged' : ''}${isToday ? ', today' : ''}`}
+              accessibilityLabel={say(`${d} ${MONTHS[ym.m]}${status ? `, ${status}` : ''}${symptoms ? ', symptoms logged' : ''}${isToday ? ', today' : ''}`)}
               onPress={() => { if (!future) { tap(); onDay(date); } }}
               disabled={future}
               style={{ width: '14.2857%', height: 46, alignItems: 'center', justifyContent: 'center' }}

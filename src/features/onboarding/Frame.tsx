@@ -9,6 +9,7 @@ import { IconButton } from '@/ui/IconButton';
 import { ProgressBar } from '@/ui/Feedback';
 import { ChevronLeft } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useSpoken } from '@/lib/i18n';
 
 export const STEPS = 6;
 
@@ -22,6 +23,7 @@ export function Frame({ step, title, sub, children, onNext, next = 'Continue', n
   secondary?: { label: string; onPress: () => void }; hideBack?: boolean;
 }) {
   const router = useRouter();
+  const say = useSpoken();
   const { c } = useTheme();
   return (
     <Screen
@@ -35,7 +37,7 @@ export function Frame({ step, title, sub, children, onNext, next = 'Continue', n
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, marginLeft: -12 }}>
         {hideBack ? <View style={{ width: 12 }} /> : <IconButton icon={ChevronLeft} label="Back" onPress={() => router.back()} />}
-        <View accessibilityRole="progressbar" accessibilityLabel={`Step ${step} of ${STEPS}`} accessibilityValue={{ min: 0, max: STEPS, now: step }} style={{ flex: 1, flexDirection: 'row' }}>
+        <View accessibilityRole="progressbar" accessibilityLabel={say(`Step ${step} of ${STEPS}`)} accessibilityValue={{ min: 0, max: STEPS, now: step }} style={{ flex: 1, flexDirection: 'row' }}>
           <ProgressBar value={step / STEPS} />
         </View>
         <Text variant="labelSm" color="inkSubtle" style={{ marginLeft: 12, marginRight: 4, color: c.inkSubtle }}>{step} of {STEPS}</Text>

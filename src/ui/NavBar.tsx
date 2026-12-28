@@ -13,6 +13,7 @@ import { Home, Video, Calendar, HeartPulse } from './icons';
 import { tap, strong } from '@/lib/haptics';
 import { useSnackbar } from './Snackbar';
 import { useLayout } from './layout';
+import { useSpoken } from '@/lib/i18n';
 
 /**
  * The dock: one capsule of liquid glass, floating over the page, with SOS set
@@ -48,6 +49,7 @@ const nearest = (at: number, step: number) => {
 function Tab({ item, on, step, cross, rail, start, end, lift, onPress }: {
   item: (typeof ITEMS)[number]; on: boolean; step: number; cross: number; rail: boolean; start: SharedValue<number>; end: SharedValue<number>; lift: SharedValue<number>; onPress: () => void;
 }) {
+  const say = useSpoken();
   const { c } = useTheme();
   const mid = (item.col + 0.5) * step;
   // Colour and size follow the drop itself, not the route, so they change as it passes over.
@@ -62,7 +64,7 @@ function Tab({ item, on, step, cross, rail, start, end, lift, onPress }: {
     </View>
   );
   return (
-    <Pressable accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: on }} onPress={onPress}
+    <Pressable accessibilityRole="tab" accessibilityLabel={say(item.label)} accessibilityState={{ selected: on }} onPress={onPress}
       style={{ width: rail ? cross : step, height: rail ? step : cross, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={grow} importantForAccessibility="no-hide-descendants">
         <Animated.View style={dim}>{face(c.inkMuted, false)}</Animated.View>
