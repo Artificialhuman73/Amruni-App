@@ -17,7 +17,7 @@ import { apiError } from '@/services/http';
 import { careUrl } from '@/lib/config';
 import { qk, useCareEvents, useCareShares } from '@/features/queries';
 import { useConsentGate } from '@/features/consent/ConsentGate';
-import { fmt, timeLabel } from '@/lib/dates';
+import { fmt, timeLabel, dayFrom } from '@/lib/dates';
 import { confirm } from '@/lib/haptics';
 
 const SCOPES = [
@@ -75,7 +75,7 @@ export default function Care() {
       {care.events.length ? (
         <Section title="What has happened">
           <Card padded={16}><View style={{ gap: 16 }}>{care.events.slice(0, 20).map((e) => (
-            <View key={e.id}><Text variant="body" weight={e.readAt ? 'regular' : 'semi'}>{e.summary ?? ''}</Text>{e.createdAt ? <Text variant="bodySm" color="inkSubtle">{`${e.actorLabel ?? (e.actor === 'patient' ? 'You' : 'Your helper')} · ${fmt(e.createdAt.slice(0, 10))}, ${timeLabel(e.createdAt)}`}</Text> : null}</View>
+            <View key={e.id}><Text variant="body" weight={e.readAt ? 'regular' : 'semi'}>{e.summary ?? ''}</Text>{e.createdAt ? <Text variant="bodySm" color="inkSubtle">{`${e.actorLabel ?? (e.actor === 'patient' ? 'You' : 'Your helper')} · ${fmt(dayFrom(e.createdAt))}, ${timeLabel(e.createdAt)}`}</Text> : null}</View>
           ))}</View></Card>
         </Section>
       ) : null}
@@ -91,7 +91,7 @@ export default function Care() {
       <Sheet visible={!!open} onClose={() => setOpen(null)} title={open?.label || 'Private link'}>
         {open ? (
           <View style={{ gap: 12 }}>
-            <Text variant="body" color="inkMuted">{`Shows ${scopeText(open.scopes)}${open.expiresAt ? `, until ${fmt(open.expiresAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.`}</Text>
+            <Text variant="body" color="inkMuted">{`Shows ${scopeText(open.scopes)}${open.expiresAt ? `, until ${fmt(dayFrom(open.expiresAt), { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.`}</Text>
             <Note tone="warning">Anyone who has this link can open it. Send it only to the person it is for.</Note>
             <Button label="Send the link" icon={Share2} onPress={() => void send(open)} />
             <Button label="Switch this link off" variant="dangerSoft" size="md" onPress={revoke} loading={busy} />

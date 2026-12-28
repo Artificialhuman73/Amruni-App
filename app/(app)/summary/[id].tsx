@@ -10,7 +10,7 @@ import { EmptyState, Loading } from '@/ui/Feedback';
 import { CircleAlert } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { bookingApi } from '@/services/endpoints';
-import { doctorName, whenLabel } from '@/lib/appointments';
+import { doctorName } from '@/lib/appointments';
 import { fmt } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
 import { markNotesRead } from '@/features/consult/notesRead';
@@ -55,7 +55,7 @@ export default function Summary() {
     )}>
       <AppBar title="Consultation summary" />
       <View style={{ gap: 12, paddingTop: 4 }}>
-        <Text variant="bodySm" color="inkSubtle">{whenLabel(a)} · {fmt(a.date, { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+        <Text variant="bodySm" color="inkSubtle">{fmt(a.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}{a.time && a.time !== 'Instant' ? ` · ${a.time.toLowerCase()}` : ''} · {a.consultMode === 'chat' ? 'Chat' : 'Video'}</Text>
 
         {r ? (
           <Card padded={16}>

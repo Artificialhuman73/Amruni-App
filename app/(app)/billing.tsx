@@ -18,9 +18,9 @@ import { useSnackbar } from '@/ui/Snackbar';
 import { useApp } from '@/store/app';
 import { useOpenPayments } from '@/lib/unfinished';
 import { rupees } from '@/lib/specialty';
-import { fmt } from '@/lib/dates';
+import { fmt, dayFrom } from '@/lib/dates';
 
-const long = (iso: string) => fmt(iso.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' });
+const long = (iso: string) => fmt(dayFrom(iso), { day: 'numeric', month: 'short', year: 'numeric' });
 const STATE: Record<string, string> = { placed: 'Order received', shipped: 'On its way', delivered: 'Delivered' };
 
 export default function Billing() {

@@ -39,7 +39,7 @@ import { fam } from '@/theme/type';
 const EXPO = Easing.bezier(0.16, 1, 0.3, 1);
 const THUMB = 44;
 /** These lines are animated, so they do not pass through Text, which picks the Kannada face. */
-const knFace = (s: string) => (hasKannada(s) ? { fontFamily: fam.kannada, letterSpacing: 0 } : null);
+const knFace = (s: string) => (hasKannada(s) ? { fontFamily: fam.kannadaBold, letterSpacing: 0 } : null);
 
 const clamp = (x: number, lo: number, hi: number) => { 'worklet'; return Math.min(hi, Math.max(lo, x)); };
 

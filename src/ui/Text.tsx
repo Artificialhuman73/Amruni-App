@@ -17,6 +17,9 @@ type Props = TextProps & {
 
 const weightFamily = { regular: fam.sans, medium: fam.sansMedium, semi: fam.sansSemi, bold: fam.sansBold } as const;
 
+/** Faces that are drawn heavy, and so need the heavy Kannada one. */
+const HEAVY = new Set<string | undefined>([fam.sansSemi, fam.sansBold, fam.display]);
+
 /** Joins plain text children so `{n} doses left` can be looked up as one phrase. */
 const plain = (ch: ReactNode): string | null => {
   if (typeof ch === 'string') return ch;
@@ -47,7 +50,7 @@ export function Text({ variant = 'body', color = 'ink', align, weight, style, ma
     <RNText
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       {...rest}
-      style={[base, style, flat && { fontFamily: fam.kannada, letterSpacing: 0, lineHeight: Math.round((flat.fontSize ?? 15) * 1.6), fontSize: (flat.fontSize ?? 15) * 0.94 }]}
+      style={[base, style, flat && { fontFamily: HEAVY.has(flat.fontFamily) ? fam.kannadaBold : fam.kannada, letterSpacing: 0, lineHeight: Math.round((flat.fontSize ?? 15) * 1.6), fontSize: (flat.fontSize ?? 15) * 0.94 }]}
     >
       {shown}
     </RNText>

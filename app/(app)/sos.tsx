@@ -24,7 +24,7 @@ import { pregnancyView } from '@/lib/cycle';
 import { currentFix, mapsLink, medicalSummary, openComposer, smsBody, type Medical } from '@/lib/sos';
 import { maskPhone } from '@/lib/phone';
 import { sosApi } from '@/services/endpoints';
-import { addDays, fmt, today } from '@/lib/dates';
+import { addDays, fmt, today, dayFrom } from '@/lib/dates';
 import { play, warn } from '@/lib/haptics';
 import { holdPulses } from '@/lib/pulses';
 import { useQueryClient } from '@tanstack/react-query';
@@ -245,7 +245,7 @@ export default function Sos() {
             <SectionLabel>Recent alerts</SectionLabel>
             {alerts.data.slice(0, 4).map((a) => (
               <Card key={a.id} padded={12}>
-                <Text variant="label" weight="bold">{a.isTest ? 'Test alert' : 'SOS alert'} · {fmt((a.timestamp ?? a.createdAt ?? '').slice(0, 10) || '1970-01-01', { day: 'numeric', month: 'short' })}</Text>
+                <Text variant="label" weight="bold">{a.isTest ? 'Test alert' : 'SOS alert'} · {fmt(dayFrom(a.timestamp ?? a.createdAt ?? '') || '1970-01-01', { day: 'numeric', month: 'short' })}</Text>
                 <Text variant="bodySm" color="inkSubtle">Sent to {a.sentTo.join(', ') || 'your contacts'}</Text>
               </Card>
             ))}

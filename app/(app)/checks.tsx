@@ -17,13 +17,13 @@ import { meApi, type ScreeningRow } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
-import { fmt } from '@/lib/dates';
+import { fmt, dayFrom } from '@/lib/dates';
 
 const GROUPS: { id: Tool['group']; title: string; line: string }[] = [
   { id: 'baby', title: 'Around a birth', line: 'In pregnancy and the year after' }, { id: 'life', title: 'Life changes and events', line: 'After something frightening, and more' },
   { id: 'child', title: 'For your child', line: 'Attention and behaviour, 6 to 12' }, { id: 'doctor', title: 'To take to a psychiatrist', line: 'Fill these when you are asked to' },
 ];
-const day = (s: string) => fmt(s.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (s: string) => fmt(dayFrom(s), { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function Checks() {
   usePrivateScreen();

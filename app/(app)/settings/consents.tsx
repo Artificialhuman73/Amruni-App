@@ -13,7 +13,7 @@ import { consentApi } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { qk, useConsents } from '@/features/queries';
 import { useApp } from '@/store/app';
-import { fmt } from '@/lib/dates';
+import { fmt, dayFrom } from '@/lib/dates';
 
 /** SRS FR-010/011: every agreement in one place, with when it was given, and a switch that really withdraws it. */
 export default function Consents() {
@@ -24,7 +24,7 @@ export default function Consents() {
   const [stopping, setStopping] = useState<ConsentDef | null>(null);
 
   const granted = (p: string) => q.data?.current?.[p]?.granted ?? prefs.consented[p] === NOTICE_VERSION;
-  const when = (p: string) => { const at = q.data?.current?.[p]?.at; return at ? `${granted(p) ? 'Agreed' : 'Withdrawn'} ${fmt(at.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}` : null; };
+  const when = (p: string) => { const at = q.data?.current?.[p]?.at; return at ? `${granted(p) ? 'Agreed' : 'Withdrawn'} ${fmt(dayFrom(at), { day: 'numeric', month: 'short', year: 'numeric' })}` : null; };
 
   const set = async (d: ConsentDef, on: boolean) => {
     const consented = { ...prefs.consented };
