@@ -81,6 +81,8 @@ export default function ProgramPage() {
           <Text variant="headline" style={{ marginTop: 16 }}>{task.title}</Text>
           <Text variant="bodyLg" color="inkMuted" style={{ marginTop: 8 }}>{task.body}</Text>
           {!rest && task.kind === 'write' ? <View style={{ marginTop: 16 }}><Button label="Open my journal" variant="tonal" size="md" onPress={() => router.push('/journal/write')} /></View> : null}
+          {/* Only for four in and six out: humming or belly breathing is another exercise. */}
+          {!rest && task.kind === 'breathe' && /\bfour\b.*\bsix\b/i.test(task.body) ? <View style={{ marginTop: 16 }}><Button label="Breathe with a flower" variant="tonal" size="md" onPress={() => router.push('/breathe')} /></View> : null}
           {!rest && task.kind === 'read' ? <View style={{ marginTop: 16 }}><Button label={/check/i.test(`${task.title} ${task.body}`) ? 'Open self-checks' : 'Open Learn'} variant="tonal" size="md" onPress={() => router.push(/check/i.test(`${task.title} ${task.body}`) ? '/checks' : '/learn')} /></View> : null}
         </Card>
       </Animated.View>
