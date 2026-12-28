@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Canvas, Rect, RadialGradient, vec } from '@shopify/react-native-skia';
-import Animated, { Easing, FadeInRight, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInRight, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,16 +22,17 @@ import { useMoods } from '@/features/queries';
 import { fmt, today } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
-import { confirm, tap } from '@/lib/haptics';
+import { confirm, light, tap } from '@/lib/haptics';
 import { fam } from '@/theme/type';
 
 /**
  * State of Mind, from the reference recording. One surface, three steps:
- *   1 feel      drag a continuous slider; the whole field answers (bloom,
- *               background, ink, button) and a haptic ticks each time the
- *               named state under her thumb changes
+ *   1 feel      drag a slider with no steps; the whole field answers (bloom,
+ *               background, ink, button). Fine ticks run under the thumb, with
+ *               a firmer one each time the name of the feeling changes
  *   2 words     as many as are true; the first she reaches for leads
  *   3 reasons   what's behind it, skippable
+ * It is one flower all the way through: it glides up and keeps moving.
  * `moment` can be logged as often as she likes; `day` once per date.
  */
 const EXPO = Easing.bezier(0.16, 1, 0.3, 1);
@@ -73,15 +74,42 @@ export default function MoodPicker() {
   const val = useSharedValue(v0);
   const colorVal = useSharedValue(v0);
   const trackW = useSharedValue(W - 48);
-  // The light sits behind the flower, wherever the layout has put it.
-  const glowY = useSharedValue(H * 0.48);
-  const glow = useDerivedValue(() => vec(W / 2, glowY.value));
+  const bloomSize = Math.round(Math.max(96, Math.min(250, W * 0.6, H * 0.29)));
+  const smallSize = Math.min(step === 1 ? 112 : 92, bloomSize);
+  // The flower's middle on the first step, measured below the top bar. Below zero until the layout is known.
+  const restY = useSharedValue(-1);
+  // Smaller than drawn when there is little room, as on a phone held sideways.
+  const restK = useSharedValue(1);
+  // 0 on the slider, 1 above the words and the reasons.
+  const up = useSharedValue(0);
+  const small = useSharedValue(Math.min(112, bloomSize));
+  const scrolled = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => { scrolled.value = e.contentOffset.y; });
+  const flowerY = useDerivedValue(() => restY.value + (8 + small.value / 2 - scrolled.value - restY.value) * up.value);
+  const flower = useAnimatedStyle(() => ({
+    opacity: restY.value < 0 ? 0 : 1,
+    transform: [{ translateY: flowerY.value - bloomSize / 2 }, { scale: restK.value + (small.value / bloomSize - restK.value) * up.value }],
+  }));
+  // The light sits behind the flower, wherever that is.
+  const barH = insets.top + 60;
+  const glow = useDerivedValue(() => vec(W / 2, barH + (restY.value < 0 ? H * 0.4 : flowerY.value)));
+  useEffect(() => {
+    scrolled.value = 0;
+    up.value = withTiming(step > 0 ? 1 : 0, { duration: 520, easing: EXPO });
+    if (step > 0) small.value = withTiming(smallSize, { duration: 420, easing: EXPO });
+  }, [step, smallSize, up, small, scrolled]);
 
   useAnimatedReaction(() => val.value, (v) => { colorVal.value = withTiming(v, { duration: 240, easing: Easing.out(Easing.quad) }); });
   useAnimatedReaction(() => Math.round(val.value), (cur, prev) => {
     if (prev !== null && cur !== prev) scheduleOnRN(onBand, cur);
   });
-  function onBand(b: number) { setBand(b); setPicked([]); tap(); }
+  function onBand(b: number) { setBand(b); setPicked([]); lastTick.current = Date.now(); light(); }
+  // The grain under the thumb. A fast drag would run the ticks together into a buzz, so they keep a distance.
+  const lastTick = useRef(0);
+  function onGrain() { const now = Date.now(); if (now - lastTick.current < 40) return; lastTick.current = now; tap(); }
+  useAnimatedReaction(() => Math.round(val.value * 10), (cur, prev) => {
+    if (prev !== null && cur !== prev) scheduleOnRN(onGrain);
+  });
 
   const goBack = useCallback(() => { if (step > 0) { setStep(step - 1); return true; } return false; }, [step]);
   useEffect(() => {
@@ -104,7 +132,6 @@ export default function MoodPicker() {
   };
   const pan = Gesture.Pan().minDistance(0).onBegin((e) => setFromX(e.x)).onUpdate((e) => setFromX(e.x)).onEnd((e) => setFromX(e.x));
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: ((val.value + 3) / 6) * Math.max(1, trackW.value - THUMB) }] }));
-  const notchBase = useAnimatedStyle(() => ({ opacity: 0.35 }));
   const nudge = (d: number) => { const v = clamp(Math.round(val.value) + d, -3, 3); val.value = withTiming(v, { duration: 260, easing: EXPO }); };
 
   const words = useMemo(
@@ -116,10 +143,9 @@ export default function MoodPicker() {
   const fv = fieldOf(finalValue);
   const label = labelOf(step === 0 ? band : finalValue);
   const pickedLabel = picked.length === 0 ? label : picked.length <= 2 ? picked.join(' · ') : `${picked[0]} · ${picked[1]} +${picked.length - 2}`;
-  const bloomSize = Math.round(Math.max(96, Math.min(250, W * 0.6, H * 0.29)));
 
   const next = () => {
-    if (step === 0) { setFinalValue(Math.round(val.value * 4) / 4); setBand(Math.round(val.value)); setStep(1); return; }
+    if (step === 0) { const v = Math.round(val.value * 100) / 100; setFinalValue(v); setBand(Math.round(v)); setStep(1); return; }
     if (step === 1) { setStep(2); return; }
     void save();
   };
@@ -173,7 +199,7 @@ export default function MoodPicker() {
         </Rect>
       </Canvas>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: insets.top + 8, paddingHorizontal: 12, height: insets.top + 60 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: insets.top + 8, paddingHorizontal: 12, height: barH }}>
         {step > 0 ? (
           <Animated.View style={[styles.circle, circ]}>
             <Pressable accessibilityRole="button" accessibilityLabel="Back a step" onPress={() => setStep(step - 1)} style={styles.circleHit}><ChevronLeft size={20} color={fv.ink} strokeWidth={2.2} /></Pressable>
@@ -185,12 +211,14 @@ export default function MoodPicker() {
         </Animated.View>
       </View>
 
+      <View style={{ flex: 1, overflow: 'hidden' }}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: (W - bloomSize) / 2, width: bloomSize, height: bloomSize }, flower]}>
+        <Bloom value={step === 0 ? band : finalValue} source={val} size={bloomSize} live />
+      </Animated.View>
       {step === 0 ? (
         <Animated.View key="feel" entering={FadeInRight.duration(340).easing(EXPO)} style={{ flex: 1 }}>
           <Animated.Text style={[{ fontFamily: fam.sansBold, fontSize: 27, lineHeight: 34, letterSpacing: -0.5, textAlign: 'center', marginHorizontal: 32, marginTop: 20 }, ink]}>{headline}</Animated.Text>
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; glowY.value = insets.top + 60 + y + height / 2; }}>
-            <Bloom value={band} source={val} size={bloomSize} live />
-          </View>
+          <View style={{ flex: 1 }} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; restY.value = y + height / 2; restK.value = Math.min(1, Math.max(0.2, height / bloomSize)); }} />
           <Animated.Text accessibilityElementsHidden style={[{ fontFamily: fam.sansBold, fontSize: 27, letterSpacing: -0.5, textAlign: 'center' }, ink]}>{label}</Animated.Text>
 
           <View style={{ marginHorizontal: 24, marginTop: 22 }}>
@@ -205,11 +233,6 @@ export default function MoodPicker() {
                 onLayout={(e) => { trackW.value = e.nativeEvent.layout.width; }}
                 style={[styles.track, track]}
               >
-                <View pointerEvents="none" style={{ position: 'absolute', left: THUMB / 2, right: THUMB / 2, top: 0, bottom: 0 }}>
-                {[-3, -2, -1, 0, 1, 2, 3].map((n) => (
-                  <Animated.View key={n} pointerEvents="none" style={[{ position: 'absolute', top: 22.5, left: `${(100 * (n + 3)) / 6}%`, marginLeft: -1.5, width: 3, height: 3, borderRadius: 1.5, backgroundColor: fieldOf(band).ink }, notchBase]} />
-                ))}
-                </View>
                 <Animated.View pointerEvents="none" style={[styles.thumb, thumb]} />
               </Animated.View>
             </GestureDetector>
@@ -221,9 +244,9 @@ export default function MoodPicker() {
         </Animated.View>
       ) : (
         <Animated.View key={`s${step}`} entering={FadeInRight.duration(340).easing(EXPO)} style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 18 }}>
-              <Bloom value={finalValue} size={Math.min(step === 1 ? 112 : 92, bloomSize)} />
+              <View style={{ height: smallSize }} />
               <Text variant="title" align="center" style={{ color: fv.ink, marginTop: 6, fontSize: 20 }}>{step === 1 ? label : pickedLabel}</Text>
             </View>
             {step === 1 ? (
@@ -254,9 +277,10 @@ export default function MoodPicker() {
                 ) : null}
               </>
             )}
-          </ScrollView>
+          </Animated.ScrollView>
         </Animated.View>
       )}
+      </View>
 
       <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 12 }}>
         <Animated.View style={[styles.cta, cta, { opacity: ctaOff ? 0.45 : 1 }]}>
