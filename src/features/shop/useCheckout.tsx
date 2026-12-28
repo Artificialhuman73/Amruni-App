@@ -31,11 +31,12 @@ export function useCheckout(what: string, onDone: (p: Purchase) => void, items?:
       catch (e) { if (e instanceof PaidError && e.stuck) open.current = null; throw e; }
     } else { bought = await shopApi.confirm(payment.paymentId); if (ordered) await useCart.getState().bought(ordered); }
     open.current = null;
-    await Promise.all(['subscription', 'purchases', 'programs', 'products'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
     confirm();
     // Until the clinic switches Razorpay on, the server settles by itself. Say so.
     if (payment.provider === 'mock' && payment.amount > 0) snack.show('Test payment. No money was taken.');
+    // Say it worked first. On a weak signal the lists below can take half a minute.
     onDone(bought);
+    await Promise.all(['subscription', 'purchases', 'programs', 'products'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
   };
   const pay = async (start: () => Promise<Payment>) => {
     if (busy) return;

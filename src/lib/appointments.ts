@@ -1,5 +1,11 @@
 import type { Appointment } from '@/services/endpoints';
-import { fmt, isYmd, today } from './dates';
+import { addDays, dayNum, fmt, fromDayNum, isYmd } from './dates';
+
+/** The clinic keeps India time, all year round. Someone abroad reads the same clock time as the doctor. */
+const INDIA = 330 * 60_000;
+export const indiaToday = (now = Date.now()) => fromDayNum(Math.floor((now + INDIA) / 86_400_000));
+/** True when the phone's own clock is not on India time, so a time needs to say which one it is. */
+export const abroad = (now = new Date()) => now.getTimezoneOffset() !== -330;
 
 /** "11:30 AM" → minutes since midnight, or null for an instant chat. */
 export function minutesOf(time: string | undefined | null): number | null {
@@ -10,12 +16,11 @@ export function minutesOf(time: string | undefined | null): number | null {
   return h * 60 + Number(m[2]);
 }
 
-/** Start of an appointment as a Date in her local time, or null when it has no fixed time. */
+/** The moment an appointment starts, wherever the phone is, or null when it has no fixed time. */
 export function startOf(a: Pick<Appointment, 'date' | 'time'>): Date | null {
   const mins = minutesOf(a.time);
   if (mins == null || !isYmd(a.date)) return null;
-  const [y, mo, d] = a.date.split('-').map(Number);
-  return new Date(y, mo - 1, d, Math.floor(mins / 60), mins % 60);
+  return new Date(dayNum(a.date) * 86_400_000 + mins * 60_000 - INDIA);
 }
 
 const HOUR = 3_600_000;
@@ -31,19 +36,13 @@ export function isUpcoming(a: Appointment, now = Date.now()): boolean {
 
 export const isPast = (a: Appointment) => !isUpcoming(a) && a.status !== 'pending_payment' && a.status !== 'cancelled';
 
-const plusOne = (ymd: string) => {
-  const [y, m, d] = ymd.split('-').map(Number);
-  const x = new Date(y, m - 1, d + 1);
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-};
-
 /** "Tomorrow · 11:30 am · Video" */
 export function whenLabel(a: Pick<Appointment, 'date' | 'time' | 'consultMode'>): string {
   const mode = a.consultMode === 'chat' ? 'Chat' : 'Video';
   if (a.time === 'Instant') return `Now · ${mode}`;
-  const t = today();
-  const day = a.date === t ? 'Today' : a.date === plusOne(t) ? 'Tomorrow' : fmt(a.date, { weekday: 'short', day: 'numeric', month: 'short' });
-  return `${day} · ${a.time.toLowerCase()} · ${mode}`;
+  const t = indiaToday();
+  const day = a.date === t ? 'Today' : a.date === addDays(t, 1) ? 'Tomorrow' : fmt(a.date, { weekday: 'short', day: 'numeric', month: 'short' });
+  return `${day} · ${a.time.toLowerCase()}${abroad() ? ' India time' : ''} · ${mode}`;
 }
 
 /** Minutes until the start, negative when it has begun. Null for instant chats. */

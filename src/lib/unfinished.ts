@@ -32,6 +32,8 @@ const change = (fn: (l: Unfinished[]) => Unfinished[]) => {
   last = run;
   return run;
 };
+/** Payments being confirmed right now. The page and the background may both try: they share one answer, so the basket is only emptied once. */
+const going = new Map<string, Promise<Appointment | Purchase>>();
 const put = (u: Unfinished) => change((l) => [...l.filter((x) => x.payment.paymentId !== u.payment.paymentId), u]);
 export const dropUnfinished = (paymentId: string) => change((l) => l.filter((x) => x.payment.paymentId !== paymentId));
 /** Only the person who paid: phones are shared. */
@@ -48,15 +50,22 @@ export class PaidError extends Error {
 }
 
 /** Written down first, then confirmed. Whatever happens after the money is taken, there is a record of it. */
-export async function finishPaid<T extends Appointment | Purchase>(u: Omit<Unfinished, 'phone' | 'stuck'>): Promise<T> {
+export function finishPaid<T extends Appointment | Purchase>(u: Omit<Unfinished, 'phone' | 'stuck'>): Promise<T> {
+  const id = u.payment.paymentId;
+  let p = going.get(id);
+  if (!p) { p = settle(u).finally(() => going.delete(id)); going.set(id, p); }
+  return p as Promise<T>;
+}
+async function settle(u: Omit<Unfinished, 'phone' | 'stuck'>): Promise<Appointment | Purchase> {
   const rec: Unfinished = { ...u, phone: useApp.getState().phone };
   await put(rec);
   try {
     const id = u.payment.paymentId;
     const got = await (u.kind === 'visit' ? bookingApi.confirmPayment(id, u.settled) : shopApi.confirm(id, u.settled));
     await dropUnfinished(id);
-    if (u.items) await useCart.getState().bought(u.items);
-    return got as T;
+    // Records from before the items were kept: the whole basket was that order.
+    if (u.items || u.what === STORE_ORDER) await useCart.getState().bought(u.items ?? null);
+    return got;
   } catch (e) {
     const stuck = [400, 409, 422].includes(statusOf(e) ?? 0);
     if (stuck) await put({ ...rec, stuck });
@@ -77,6 +86,8 @@ export function useFinishPayments() {
       busy = true;
       try {
         for (const u of (await mine()).filter((x) => !x.stuck)) {
+          // Already being finished by the page, or finished while this was waiting its turn.
+          if (going.has(u.payment.paymentId) || !(await mine()).some((x) => x.payment.paymentId === u.payment.paymentId)) continue;
           try { await finishPaid(u); await qc.invalidateQueries(); snack.show(`Your payment for ${u.what} went through.`); }
           catch (e) { if (e instanceof PaidError && e.stuck) snack.show(e.message); }
         }

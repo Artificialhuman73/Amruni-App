@@ -16,11 +16,18 @@ import { useCheckout } from '@/features/shop/useCheckout';
 import { shopApi } from '@/services/endpoints';
 import { rupees } from '@/lib/specialty';
 import { fmt } from '@/lib/dates';
+import { useWho } from '@/lib/who';
 import { tap } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion } from '@/theme/tokens';
 
+/** What a plan holds, for this person. Programs about periods, pregnancy and menopause are left out where they do not apply. */
+const SWAP: Record<string, string | null> = { 'Cycle, mood, medicine and weight tracking': 'Mood, medicine and weight tracking', '21-Day Menopause Wellness': null, 'Postnatal, New Mother, PCOS and Weight programs': 'Weight program' };
+const hasFor = (p: Plan, cycles: boolean) => (cycles ? p.has : p.has.map((h) => (h in SWAP ? SWAP[h] : h)).filter((h): h is string => !!h));
+const lineFor = (p: Plan, cycles: boolean) => (cycles || p.id !== 'plus' ? p.line : 'Three guided programs');
+
 export default function Plans() {
+  const who = useWho();
   const router = useRouter();
   const { c } = useTheme();
   const q = useSubscription();
@@ -47,19 +54,19 @@ export default function Plans() {
           const on = p.id === chosen.id;
           return (
             <Animated.View key={p.id} layout={LinearTransition.duration(motion.slow).easing(motion.expo)}>
-              <Press accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${p.name}, ${rupees(p.monthly)}${p.monthly ? ' a month' : ''}. ${p.line}`} onPress={() => { tap(); setPick(p.id); }}
+              <Press accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${p.name}, ${rupees(p.monthly)}${p.monthly ? ' a month' : ''}. ${lineFor(p, who.cycles)}`} onPress={() => { tap(); setPick(p.id); }}
                 style={{ borderRadius: 18, borderWidth: 1.5, borderColor: on ? c.brand : c.border, backgroundColor: c.surface, padding: 16, overflow: 'hidden' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ flex: 1 }}>
                     <Text variant="titleSm">{p.name}</Text>
-                    <Text variant="bodySm" color={p.id === now ? 'brand' : 'inkMuted'} weight={p.id === now ? 'bold' : 'regular'}>{p.id === now ? (q.data?.endsOn ? `Yours until ${fmt(q.data.endsOn)}` : 'Your plan now') : p.line}</Text>
+                    <Text variant="bodySm" color={p.id === now ? 'brand' : 'inkMuted'} weight={p.id === now ? 'bold' : 'regular'}>{p.id === now ? (q.data?.endsOn ? `Yours until ${fmt(q.data.endsOn)}` : 'Your plan now') : lineFor(p, who.cycles)}</Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}><Text variant="title">{rupees(p.monthly)}</Text>{p.monthly ? <Text variant="bodySm" color="inkMuted">a month</Text> : null}</View>
                   <Radio selected={on} />
                 </View>
                 {on ? (
                   <Animated.View entering={FadeIn.duration(motion.slow)} style={{ marginTop: 14, gap: 8 }}>
-                    {p.has.map((h) => <View key={h} style={{ flexDirection: 'row', gap: 10 }}><Check size={16} color={c.success} strokeWidth={2.6} style={{ marginTop: 3 }} /><Text variant="body" style={{ flex: 1 }}>{h}</Text></View>)}
+                    {hasFor(p, who.cycles).map((h) => <View key={h} style={{ flexDirection: 'row', gap: 10 }}><Check size={16} color={c.success} strokeWidth={2.6} style={{ marginTop: 3 }} /><Text variant="body" style={{ flex: 1 }}>{h}</Text></View>)}
                     {p.yearly ? <View style={{ marginTop: 6 }}><Segmented label="Pay" value={period} onChange={setPeriod} options={[{ id: 'monthly', label: `${rupees(p.monthly)} for a month` }, { id: 'yearly', label: `${rupees(p.yearly)} for a year` }]} /></View> : null}
                   </Animated.View>
                 ) : null}

@@ -27,6 +27,7 @@ import { PROSE } from '@/features/journal/type';
 import { askWeather, weatherLine } from '@/features/journal/weather';
 import { tagLabel } from '@/features/community/tags';
 import { fmt, timeLabel, today } from '@/lib/dates';
+import { isOnline } from '@/lib/network';
 import { useTr } from '@/lib/i18n';
 import { readJSON, removeKey, writeJSON } from '@/lib/storage';
 import { usePrivateScreen } from '@/lib/privacy';
@@ -87,6 +88,7 @@ export default function Write() {
   const date = entry?.date ?? now;
 
   const made = useRef<MoodLog | null>(null);
+  const [check, setCheck] = useState<MoodLog['id'] | null>(null);
 
   /* ───────── what the page starts with ───────── */
   useEffect(() => {
@@ -101,11 +103,20 @@ export default function Write() {
     let live = true;
     void readDraft().then((d) => {
       if (!live) return;
-      if (d) { setText(d.text); setTags(d.tags ?? []); setPrompt(d.prompt ?? null); if (d.made) { made.current = d.made; setMood(d.made); } }
+      if (d) { setText(d.text); setTags(d.tags ?? []); setPrompt(d.prompt ?? null); if (d.made?.date === now) { made.current = d.made; setMood(d.made); setCheck(d.made.id); } }
       setReady(true);
     });
     return () => { live = false; };
-  }, [id, entry, ready]);
+  }, [id, entry, ready, now]);
+
+  // A mood kept with the draft may have been deleted on the Moods page since.
+  const { data: known, isFetching: checking } = moods;
+  useEffect(() => {
+    if (!check || checking || !known || !isOnline()) return;
+    if (!known.some((m) => m.id === check) && made.current?.id === check) { made.current = null; setMood(null); }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- asked once, when the list has loaded
+    setCheck(null);
+  }, [check, checking, known]);
 
   const todays = useMemo(() => (moods.data ?? []).filter((m) => m.date === now).sort(newestFirst), [moods.data, now]);
   const day = todays.find((m) => m.scope === 'day') ?? null;

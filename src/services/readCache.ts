@@ -12,6 +12,11 @@ import { readJSON, writeJSON, removeKey } from '@/lib/storage';
 const KEY = 'amruni_read_cache';
 const MAX = 120;
 
+/** Scans, reports and the full copy of someone's data are read, shown and forgotten. They are never left behind on the phone. */
+const NEVER = /\/me\/(documents\/|export)/;
+/** The phone gives an app about 6 MB. One huge answer must not leave no room for everything else. */
+const BIG = 300_000;
+
 type Entry = { data: unknown; at: number };
 let cache: Record<string, Entry> = {};
 let loaded = false;
@@ -20,10 +25,14 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 export async function loadReadCache() {
   if (loaded) return;
   cache = await readJSON<Record<string, Entry>>(KEY, {});
+  // Earlier versions did save them.
+  const old = Object.keys(cache).filter((k) => NEVER.test(k));
+  if (old.length) { old.forEach((k) => delete cache[k]); void writeJSON(KEY, cache); }
   loaded = true;
 }
 
 export function cacheRead(uri: string, data: unknown) {
+  if (NEVER.test(uri) || (JSON.stringify(data) ?? '').length > BIG) { delete cache[uri]; return; }
   cache[uri] = { data, at: Date.now() };
   const keys = Object.keys(cache);
   if (keys.length > MAX) {

@@ -56,7 +56,7 @@ export default function RootLayout() {
       await loadReadCache();
       await useApp.getState().hydrate();
       // What was logged without a signal goes out first, so the copy that comes back already has it.
-      await startOutbox();
+      await startOutbox(() => useApp.setState({ profileDirty: true }));
       await useApp.getState().catchUp();
     })();
     const back = () => { void flushOutbox().then(() => useApp.getState().catchUp()); };

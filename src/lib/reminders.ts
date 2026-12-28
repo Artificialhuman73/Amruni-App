@@ -3,8 +3,10 @@ import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
 import * as Notifications from 'expo-notifications';
 import { useRouter, type Href } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import { meApi } from '@/services/endpoints';
 import { useApp } from '@/store/app';
-import { useAppointments, useCamps, useMeds, useMyCamps } from '@/features/queries';
+import { qk, useAppointments, useCamps, useMeds, useMyCamps } from '@/features/queries';
 import { isUpcoming, startOf } from './appointments';
 import { cycleView } from './cycle';
 import { addDays } from './dates';
@@ -81,11 +83,16 @@ export function useReminderSync() {
   const meds = useMeds().data;
   const camps = useCamps().data;
   const mine = useMyCamps().data;
+  // The same prediction Track shows, so the reminder and the page never disagree.
+  const learn = notify.cycle && predictions && !pregnant;
+  const ml = useQuery({ queryKey: qk.predictions, queryFn: meApi.cyclePredictions, enabled: learn, retry: 1 });
+  const learned = ml.data?.ready ? ml.data.nextPeriod?.likely ?? null : null;
+  const waiting = learn && ml.isLoading;
   const n = useAgain((s) => s.n);
   useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') again(); }); return () => sub.remove(); }, []);
 
   useEffect(() => {
-    if (!appts || !meds) return;
+    if (!appts || !meds || waiting) return;
     const t = (s: string) => translate(lang, s);
     const want: Want[] = [];
     const at = (id: string, date: Date, body: string, href: string) => {
@@ -104,8 +111,8 @@ export function useReminderSync() {
         want.push({ id: `med-${time}:${lang}`, body: t('It is time for a reminder you set.'), href: '/medicines', trigger: { type: T.DAILY, hour: Number(m[1]), minute: Number(m[2]), channelId: CHANNEL } });
       }
     }
-    if (notify.cycle && predictions && !pregnant) {
-      const next = cycleView(cycle).nextPeriod;
+    if (learn) {
+      const next = learned ?? cycleView(cycle).nextPeriod;
       if (next) { const [y, mo, d] = addDays(next, -2).split('-').map(Number); at('cycle', new Date(y, mo - 1, d, 9), 'There is an update for you in Track.', '/(app)/(tabs)/track'); }
     }
     if (notify.checkins) want.push({ id: `checkin:${lang}`, body: t('A quiet minute for yourself?'), href: '/mood', trigger: { type: T.WEEKLY, weekday: 1, hour: 18, minute: 0, channelId: CHANNEL } });
@@ -114,7 +121,7 @@ export function useReminderSync() {
       at(`camp-${x.id}`, new Date(y, mo - 1, d, 18), 'Something you signed up for is tomorrow.', `/camps/${x.id}`);
     }
     void applyReminders(want);
-  }, [appts, meds, camps, mine, notify, lang, cycle, pregnant, predictions, n]);
+  }, [appts, meds, camps, mine, notify, lang, cycle, learn, learned, waiting, n]);
 }
 
 /** A tapped reminder opens the thing it was about, once. */

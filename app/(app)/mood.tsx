@@ -20,6 +20,7 @@ import { cleanCustom, CUSTOM_MAX, orderedFactorGroups, orderedWords } from '@/fe
 import { newestFirst, useMoodHandoff } from '@/features/mood/handoff';
 import { useMoods } from '@/features/queries';
 import { fmt, today } from '@/lib/dates';
+import { usePrivateScreen } from '@/lib/privacy';
 import { confirm, tap } from '@/lib/haptics';
 import { fam } from '@/theme/type';
 
@@ -38,6 +39,7 @@ const THUMB = 44;
 const clamp = (x: number, lo: number, hi: number) => { 'worklet'; return Math.min(hi, Math.max(lo, x)); };
 
 export default function MoodPicker() {
+  usePrivateScreen();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();

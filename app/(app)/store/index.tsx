@@ -26,15 +26,15 @@ export default function Store() {
   const count = useCartCount();
   const [cat, setCat] = useState('All');
   useEffect(() => { void load(); }, [load]);
-  // What applies to this person first; nothing is hidden, because people buy for others.
-  const all = [...(q.data?.items ?? [])].sort((a, b) => (who.cycles ? 0 : Number(CYCLE.has(a.category)) - Number(CYCLE.has(b.category))));
+  // Period, menopause and new mother kits are only for people they apply to.
+  const all = (q.data?.items ?? []).filter((p) => who.cycles || !CYCLE.has(p.category));
   const cats = ['All', ...new Set(all.map((p) => p.category))];
   const shown = cat === 'All' ? all : all.filter((p) => p.category === cat);
   return (
     <Page title="Wellness store" intro="Kits that make hard days a little easier. They support you, and do not treat or cure anything."
       onRefresh={() => q.refetch()} footer={count ? <Button label={`See basket (${count})`} icon={ShoppingBag} onPress={() => router.push('/store/checkout')} /> : undefined}>
       {q.isLoading ? [0, 1, 2].map((i) => <Skeleton key={i} h={108} r={18} />) : q.isError && !q.data ? <EmptyState icon={WifiOff} tone="error" title="The store couldn't load" body="Check your connection." action="Try again" onAction={() => q.refetch()} />
-        : !q.data?.live || !all.length ? <EmptyState icon={ShoppingBag} title="The store opens soon" body="Period, menopause, new mother and calm kits are being put together." /> : (
+        : !q.data?.live || !all.length ? <EmptyState icon={ShoppingBag} title="The store opens soon" body={who.cycles ? 'Period, menopause, new mother and calm kits are being put together.' : 'Kits for calm and rest are being put together.'} /> : (
           <>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER, marginVertical: -4 }} contentContainerStyle={{ paddingHorizontal: GUTTER, paddingVertical: 4, gap: 8 }}>
               {cats.map((x) => <Chip key={x} kind="filter" label={x} selected={cat === x} onPress={() => setCat(x)} />)}
