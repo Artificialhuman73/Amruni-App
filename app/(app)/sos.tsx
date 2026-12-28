@@ -92,8 +92,8 @@ export default function Sos() {
     // Logged before the messages app opens: they may never come back to this screen.
     const logged = sosApi.saveAlert({ message: body, sentTo: list.map((x) => x.name), isTest: test }).then(() => true, () => false);
     const sent = await openComposer(numbers, body).catch(() => 'unavailable' as const);
-    if (await logged) void qc.invalidateQueries({ queryKey: qk.sosAlerts });
-    else snack.show('The alert was written, but we could not add it to your list of alerts.');
+    // Never waited for: with a weak signal the next step has to show at once.
+    void logged.then((ok) => { if (ok) void qc.invalidateQueries({ queryKey: qk.sosAlerts }); else snack.show('The alert was written, but we could not add it to your list of alerts.'); });
     setOutcome({ located: Boolean(fix), denied, opened: sent !== 'unavailable', test });
     setPhase('done');
   }, [list, user.name, medical, qc, snack]);  
