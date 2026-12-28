@@ -40,7 +40,7 @@ Please test with a local server and made-up data, not real people's details.
 
 ## What is not built yet
 
-- **Kannada:** the main screens, SOS, Help and the list of concerns are translated in `src/data/kn.ts`. Forms, articles and most detail screens are still English. A native speaker has not checked any of it.
+- **Kannada:** every line on every screen is translated, in `src/data/kn.ts` and `src/data/knScreens.ts`, and `npm test` fails when one is missing. Articles, the daily program steps, the standard questionnaires, the health form questions and About are still English. A native speaker has not checked any of it.
 - **Server routes that are not deployed:** plans, programs, the store, camp sign-up, new articles, profile details, consents, data export and closing an account. Against the hosted API the app says these are not live yet.
 - **Waiting on outside accounts:** real payments (Razorpay), SMS codes, WhatsApp Business.
 - **Not tested:** iPhone flows, TalkBack and VoiceOver, app lock.
