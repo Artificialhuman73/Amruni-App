@@ -69,7 +69,7 @@ A doctor puts together your periods, an examination, blood tests and sometimes a
 
 # Looking after yourself
 PCOS raises the chance of diabetes, so a sugar test every so often is sensible. Low mood is common with it too, and deserves the same care.`, { cycles: true, stages: ['adolescence', 'reproductive'] }),
-  a('leaks', 'Body', 'Leaking urine is common, and treatable', 'After birth, at menopause, or any time', 2, `Leaking when you cough, laugh or lift, or not reaching the toilet in time, happens to a great many people. It is common. It is not something you have to live with.
+  a('leaks', 'Body', 'Leaking urine is common, and treatable', 'It can happen at any age', 2, `Leaking when you cough, laugh or lift, or not reaching the toilet in time, happens to a great many people. It is common. It is not something you have to live with.
 
 # What helps
 - Pelvic floor exercises, done correctly and daily for about three months

@@ -11,6 +11,7 @@ import { focusById } from '@/data/focus';
 import { programById } from '@/data/programs';
 import { useLayout } from '@/ui/layout';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useWho } from '@/lib/who';
 import { specLabel } from '@/lib/specialty';
 
 export default function FocusPage() {
@@ -18,8 +19,9 @@ export default function FocusPage() {
   const router = useRouter();
   const { c } = useTheme();
   const { wide } = useLayout();
+  const { cycles } = useWho();
   const f = focusById(id);
-  if (!f) return <Page title="Learn"><EmptyState icon={BookOpen} title="This page has moved" action="See all reading" onAction={() => router.replace('/learn')} /></Page>;
+  if (!f || !cycles) return <Page title="Learn"><EmptyState icon={BookOpen} title="This page has moved" action="See all reading" onAction={() => router.replace('/learn')} /></Page>;
   const consult = (spec: string) => router.navigate({ pathname: '/(app)/(tabs)/consult', params: { spec } });
   return (
     <Page title={f.title} footer={<Button label={f.check.label} icon={ClipboardList} onPress={() => router.push({ pathname: '/screening/[tool]', params: { tool: f.check.tool } })} />}>

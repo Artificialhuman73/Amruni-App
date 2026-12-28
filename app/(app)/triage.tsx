@@ -41,7 +41,7 @@ export default function Triage() {
           <View style={{ flex: 1 }}><Text variant="body" weight="bold" style={{ color: c.emergencyInk }}>Is it an emergency?</Text><Text variant="bodySm" style={{ color: c.emergencyInk }}>See the signs that cannot wait</Text></View>
         </View>
       </Card>
-      <Field value={q} onChangeText={setQ} placeholder="Type a word, like sleep or cramps" accessibilityLabel="Search concerns" prefix={<Search size={18} color={c.inkMuted} />} returnKeyType="search" height={48} />
+      <Field value={q} onChangeText={setQ} placeholder={who.cycles ? 'Type a word, like sleep or cramps' : 'Type a word, like sleep or headache'} accessibilityLabel="Search concerns" prefix={<Search size={18} color={c.inkMuted} />} returnKeyType="search" height={48} />
       {groups.length ? groups.map((g) => (
         <Section key={g.title} title={g.title}><Group>{g.items.map((i, n) => <LinkRow key={i.id} title={i.label} value={specLabel(i.spec)} onPress={() => setOpen(i)} last={n === g.items.length - 1} />)}</Group></Section>
       )) : <EmptyState icon={Search} title="No match for that word" body="Try a simpler one, or see a general doctor. They can point you onward." action="See a general doctor" onAction={() => see('General medicine')} />}
