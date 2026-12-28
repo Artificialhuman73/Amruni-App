@@ -1095,6 +1095,7 @@ export const KN_SCREEN_PATTERNS: [RegExp, string][] = [
   [/^([\d,.]+) replies\. Open the post$/, '{1} ಉತ್ತರಗಳು. ಪೋಸ್ಟ್ ತೆರೆಯಿರಿ'],
   [/^Post as (.+)$/, '{1} ಹೆಸರಿನಲ್ಲಿ ಹಾಕಿ'],
   // First steps and sign-in
+  [/^([\d,.]+) of ([\d,.]+)$/, '{2} ರಲ್ಲಿ {1}'],
   [/^Step ([\d,.]+) of ([\d,.]+)$/, '{2} ರಲ್ಲಿ {1} ನೇ ಹೆಜ್ಜೆ'],
   // Lines built from names and times
   [/^Shows (.+), until (.+)\.$/, '{1} ಕಾಣುತ್ತದೆ, {2} ವರೆಗೆ.'],

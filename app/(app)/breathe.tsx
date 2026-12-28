@@ -15,7 +15,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 const BREATHS = 10;
 const READY = 2600, IN = 4000, OUT = 6000;
 type Step = { n: number; part: 'ready' | 'in' | 'out' | 'done' };
-const next = (s: Step): Step => (s.part === 'ready' ? { n: 0, part: 'in' } : s.part === 'in' ? { n: s.n, part: 'out' } : s.n + 1 < BREATHS ? { n: s.n + 1, part: 'in' } : { n: BREATHS, part: 'done' });
+const next = (s: Step): Step => (s.part === 'ready' ? { n: s.n, part: 'in' } : s.part === 'in' ? { n: s.n, part: 'out' } : s.n + 1 < BREATHS ? { n: s.n + 1, part: 'in' } : { n: BREATHS, part: 'done' });
 const WORDS = { ready: 'Sit comfortably', in: 'Breathe in', out: 'Breathe out', done: 'Ten slow breaths' } as const;
 
 /**
