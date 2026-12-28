@@ -19,6 +19,7 @@ import { HeldBack } from '@/features/community/HeldBack';
 import { IdentityWarning, useIdentityGuard } from '@/features/community/identity';
 import { useWho } from '@/lib/who';
 import { tagLabel, tagsFor } from '@/features/community/tags';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTr } from '@/lib/i18n';
 import { confirm, tap } from '@/lib/haptics';
 import { fam } from '@/theme/type';
@@ -77,13 +78,13 @@ export default function NewPost() {
       {type === 'poll' ? (
         <View style={{ gap: 10 }}>
           {options.map((o, i) => (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Animated.View key={i} entering={i > 1 ? FadeInDown.duration(220) : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <View style={{ flex: 1 }}><Field value={o} maxLength={80} placeholder={`Option ${i + 1}`} accessibilityLabel={`Option ${i + 1}`} onChangeText={(v) => setOptions(options.map((x, k) => (k === i ? v : x)))} /></View>
-              {options.length > 2 ? <IconButton icon={X} size={18} color={c.inkMuted} label={`Remove option ${i + 1}`} onPress={() => setOptions(options.filter((_, k) => k !== i))} /> : null}
-            </View>
+              {options.length > 2 ? <IconButton icon={X} size={18} color={c.inkMuted} label={`Remove option ${i + 1}`} onPress={() => { tap(); setOptions(options.filter((_, k) => k !== i)); }} /> : null}
+            </Animated.View>
           ))}
           {twice ? <Text variant="bodySm" color="alert">Two options are the same.</Text> : null}
-          {options.length < 4 ? <Button label="Add an option" icon={Plus} variant="text" size="sm" style={{ alignSelf: 'flex-start', marginLeft: -12 }} onPress={() => setOptions([...options, ''])} /> : null}
+          {options.length < 4 ? <Button label="Add an option" icon={Plus} variant="text" size="sm" style={{ alignSelf: 'flex-start', marginLeft: -12 }} onPress={() => { tap(); setOptions([...options, '']); }} /> : null}
         </View>
       ) : null}
       {all.data?.length ? (

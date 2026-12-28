@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Card, Group } from '@/ui/Surface';
@@ -37,7 +38,7 @@ export default function TherapyPage() {
       {t.id === 'yoga' ? (
         <Section title="Find your yoga">
           <Group><ListRow title={y.need} value="What it is for" last onPress={() => setOpen(true)} trailing={<ChevronDown size={20} color={c.brand} />} /></Group>
-          <Card padded={18}><Text variant="titleSm">{y.name}</Text><Text variant="body" color="inkMuted" style={{ marginTop: 4 }}>{y.desc}</Text>{y.ask ? <Text variant="body" style={{ marginTop: 10 }}>{y.ask}</Text> : null}</Card>
+          <Animated.View key={y.id} entering={FadeIn.duration(260)}><Card padded={18}><Text variant="titleSm">{y.name}</Text><Text variant="body" color="inkMuted" style={{ marginTop: 4 }}>{y.desc}</Text>{y.ask ? <Text variant="body" style={{ marginTop: 10 }}>{y.ask}</Text> : null}</Card></Animated.View>
         </Section>
       ) : null}
       <Section title={t.id === 'yoga' ? 'Regular practice may help with' : 'People come for'}><View style={{ gap: 10 }}>{t.helps.filter((h) => who.cycles || !/cycle|birth/i.test(h)).map(dot)}</View></Section>

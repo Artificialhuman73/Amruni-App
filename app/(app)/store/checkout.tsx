@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Card, Divider } from '@/ui/Surface';
 import { Button } from '@/ui/Button';
+import { BloomTick } from '@/ui/BloomTick';
 import { Field } from '@/ui/Controls';
 import { EmptyState, Loading } from '@/ui/Feedback';
 import { Pair } from '@/ui/Rows';
-import { Package, ShoppingBag, WifiOff } from '@/ui/icons';
+import { ShoppingBag, WifiOff } from '@/ui/icons';
 import { Qty } from '@/features/shop/Qty';
 import { KitArt } from '@/features/shop/look';
 import { STORE_ORDER } from '@/lib/unfinished';
@@ -29,7 +31,7 @@ export default function Checkout() {
   const [a, setA] = useState<Address>({ name: user.name ?? '', phone: phone ?? '', line: profile.address ?? '', city: profile.city ?? '', pin: '' });
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState<Purchase | null>(null);
-  const { pay, busy, sheet } = useCheckout(STORE_ORDER, setDone, items);
+  const { pay, busy, sheet } = useCheckout(STORE_ORDER, setDone, items, true);
   useEffect(() => { void load(); }, [load]);
   const lines = (q.data?.items ?? []).filter((p) => items[p.id]).map((p) => ({ p, qty: items[p.id] }));
   const total = lines.reduce((n, l) => n + l.p.price * l.qty, 0);
@@ -47,8 +49,16 @@ export default function Checkout() {
   };
 
   if (done) return (
-    <Page title="Order received" footer={<Button label="Done" onPress={() => router.dismissTo('/store')} />}>
-      <EmptyState icon={Package} title={done.title} body={`We will call ${prettyPhone(a.phone)} before we deliver.`} action="See the invoice" onAction={() => router.replace('/billing')} />
+    <Page title="" footer={<Button label="Done" onPress={() => router.dismissTo('/store')} />}>
+      <View style={{ alignItems: 'center' }}>
+        <BloomTick label="Order received" />
+        <Animated.View entering={FadeInDown.delay(900).duration(500)} style={{ alignItems: 'center', gap: 8, marginTop: 12 }}>
+          <Text variant="headline" align="center" accessibilityRole="header">Order received</Text>
+          <Text variant="body" align="center">{done.title}</Text>
+          <Text variant="body" color="inkMuted" align="center">{`We will call ${prettyPhone(a.phone)} before we deliver.`}</Text>
+          <Button label="See the invoice" variant="text" size="md" onPress={() => router.replace('/billing')} />
+        </Animated.View>
+      </View>
     </Page>
   );
   if (q.isLoading) return <Page title="Your basket"><Loading /></Page>;

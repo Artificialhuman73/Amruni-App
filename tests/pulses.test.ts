@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CAMELLIA_PULSES, MOOD_PULSES, holdPulses } from '../src/lib/pulses.ts';
+import { BREATH_IN_PULSES, BREATH_OUT_PULSES, CAMELLIA_PULSES, MOOD_PULSES, holdPulses } from '../src/lib/pulses.ts';
 
 const FORCE = ['tick', 'soft', 'light', 'medium', 'heavy'];
 const gaps = (p: { at: number }[]) => p.slice(1).map((x, i) => x.at - p[i].at);
@@ -30,4 +30,11 @@ test('the mood flower slows down as it settles', () => {
   const g = gaps(MOOD_PULSES);
   g.slice(1).forEach((x, i) => assert.ok(x > g[i]));
   assert.ok(MOOD_PULSES.at(-1)!.at < 1100);
+});
+
+test('a breath in quickens and ends before the breath out begins', () => {
+  const gaps = BREATH_IN_PULSES.slice(1).map((p, i) => p.at - BREATH_IN_PULSES[i].at);
+  assert.ok(gaps.every((g, i) => i === 0 || g < gaps[i - 1]));
+  assert.ok(BREATH_IN_PULSES.at(-1)!.at < 4000);
+  assert.equal(BREATH_OUT_PULSES.length, 1);
 });

@@ -29,3 +29,8 @@ export const MOOD_PULSES: Pulse[] = [
   { at: 0, feel: 'soft' }, { at: 80, feel: 'light' }, { at: 180, feel: 'light' },
   { at: 310, feel: 'soft' }, { at: 490, feel: 'tick' }, { at: 740, feel: 'tick' },
 ];
+
+/** A breath in, felt as petals lifting: soft ticks that come closer together, for four seconds. In milliseconds. */
+export const BREATH_IN_PULSES: Pulse[] = [0, 900, 1700, 2400, 3000, 3500].map((at, i): Pulse => ({ at, feel: i < 3 ? 'tick' : 'soft' }));
+/** A breath out is one soft touch at its start, then nothing. */
+export const BREATH_OUT_PULSES: Pulse[] = [{ at: 0, feel: 'light' }];

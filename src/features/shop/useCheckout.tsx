@@ -14,7 +14,7 @@ import { findUnfinished, finishPaid, PaidError, type Settled } from '@/lib/unfin
  * confirmation did not reach us, the next tap finishes that payment first, so
  * nobody pays twice.
  */
-export function useCheckout(what: string, onDone: (p: Purchase) => void, items?: Record<string, number>) {
+export function useCheckout(what: string, onDone: (p: Purchase) => void, items?: Record<string, number>, ownBuzz = false) {
   const qc = useQueryClient();
   const snack = useSnackbar();
   const name = useApp((s) => s.user.name) ?? '';
@@ -31,7 +31,8 @@ export function useCheckout(what: string, onDone: (p: Purchase) => void, items?:
       catch (e) { if (e instanceof PaidError && e.stuck) open.current = null; throw e; }
     } else { bought = await shopApi.confirm(payment.paymentId); if (ordered) await useCart.getState().bought(ordered); }
     open.current = null;
-    confirm();
+    // An order ends on a page that plays its own.
+    if (!ownBuzz) confirm();
     // Until the clinic switches Razorpay on, the server settles by itself. Say so.
     if (payment.provider === 'mock' && payment.amount > 0) snack.show('Test payment. No money was taken.');
     // Say it worked first. On a weak signal the lists below can take half a minute.
