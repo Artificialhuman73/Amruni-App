@@ -19,12 +19,13 @@ import { useLayout } from '@/ui/layout';
 import { apiError } from '@/services/http';
 import { useSosAlerts, useSosContacts , qk } from '@/features/queries';
 import { ContactSheet } from '@/features/sos/ContactSheet';
+import { useWho } from '@/lib/who';
 import { useApp } from '@/store/app';
 import { pregnancyView } from '@/lib/cycle';
 import { currentFix, mapsLink, medicalSummary, openComposer, smsBody, type Medical } from '@/lib/sos';
 import { maskPhone } from '@/lib/phone';
 import { sosApi } from '@/services/endpoints';
-import { fmt } from '@/lib/dates';
+import { addDays, fmt, today } from '@/lib/dates';
 import { strong, warn } from '@/lib/haptics';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -49,7 +50,10 @@ export default function Sos() {
   const snack = useSnackbar();
   const contacts = useSosContacts();
   const alerts = useSosAlerts();
-  const { user, health, pregnancy } = useApp();
+  const { user, health, pregnancy, settings } = useApp();
+  const who = useWho();
+  // A due date stays saved after the birth. Responders are told of a pregnancy only while it is one.
+  const pregnant = settings.pregnancyMode && who.cycles;
 
   const [adding, setAdding] = useState(false);
   const [confirmSheet, setConfirmSheet] = useState<null | 'real' | 'test'>(null);
@@ -77,10 +81,10 @@ export default function Sos() {
   const medical = useMemo<Medical>(() => {
     const pv = pregnancyView(pregnancy);
     return {
-      pregnancy: pv.known ? { weeks: pv.weeks, trimester: pv.trimester } : null,
+      pregnancy: pregnant && pv.known ? pv.dueDate < addDays(today(), -14) ? { recentlyPregnant: true } : { weeks: pv.weeks, trimester: pv.trimester } : null,
       bloodGroup: health.bloodGroup, allergies: health.allergies, conditions: health.conditions,
     };
-  }, [pregnancy, health]);
+  }, [pregnant, pregnancy, health]);
   const summary = medicalSummary(medical);
 
   const send = useCallback(async (test: boolean) => {
