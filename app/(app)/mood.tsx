@@ -19,7 +19,7 @@ import { useApp } from '@/store/app';
 import { cleanCustom, CUSTOM_MAX, orderedFactorGroups, orderedWords } from '@/features/mood/vocabulary';
 import { newestFirst, useMoodHandoff } from '@/features/mood/handoff';
 import { useMoods } from '@/features/queries';
-import { today } from '@/lib/dates';
+import { fmt, today } from '@/lib/dates';
 import { confirm, tap } from '@/lib/haptics';
 import { fam } from '@/theme/type';
 
@@ -153,8 +153,8 @@ export default function MoodPicker() {
     setWriting(null); setDraft('');
   };
 
-  const headline = scope === 'day' ? 'Taking today as a whole, how did it feel?' : "Choose how you're feeling right now";
-  const title = scope === 'day' ? 'How today felt' : 'Right now';
+  const headline = when ? 'Choose how you were feeling' : scope === 'day' ? 'Taking today as a whole, how did it feel?' : "Choose how you're feeling right now";
+  const title = when ? fmt(when.date, { weekday: 'long', day: 'numeric', month: 'long' }) : scope === 'day' ? 'How today felt' : 'Right now';
   const ctaLabel = step === 2 ? (saving ? 'Saving…' : 'Done') : 'Next';
   const ctaOff = (step === 1 && picked.length === 0) || saving;
 

@@ -235,12 +235,12 @@ export default function Write() {
             <Text variant="body" color="inkMuted">It stays with the entry, so it means something when you read it back.</Text>
           </View>
 
-          <Press accessibilityRole="button" accessibilityLabel={mood ? `${mood.word || labelOf(mood.valence)}. Change how you felt` : 'Add how you feel right now, optional'} onPress={() => { tap(); pickMood(); }}
+          <Press accessibilityRole="button" accessibilityLabel={mood ? `${mood.words?.slice(0, 3).join(', ') || labelOf(mood.valence)}. Change how you felt` : 'Add how you feel right now, optional'} onPress={() => { tap(); pickMood(); }}
             android_ripple={{ color: c.brandWash }} style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
             <Bloom value={mood?.intensity ?? mood?.valence ?? day?.valence ?? 1} size={148} live />
             <Text variant="title" align="center">{mood ? mood.words?.slice(0, 3).join(', ') || labelOf(mood.valence) : day ? day.word || labelOf(day.valence) : 'Add how you feel'}</Text>
             <Text variant="bodySm" color="inkMuted" align="center">
-              {mood ? [mood.scope === 'day' ? 'Today, overall' : timeLabel(mood.loggedAt), ...(mood.factors ?? []).slice(0, 3)].join(' · ') : day ? 'Today, overall' : 'Optional'}
+              {mood ? [mood.scope === 'day' ? (date === now ? 'Today, overall' : 'The day overall') : timeLabel(mood.loggedAt), ...(mood.factors ?? []).slice(0, 3)].join(' · ') : day ? 'Today, overall' : 'Optional'}
             </Text>
             <Text variant="label" weight="bold" color="brand">{mood || day ? 'Change' : 'Choose'}</Text>
           </Press>
