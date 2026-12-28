@@ -3,8 +3,7 @@ import { AccessibilityInfo, Linking, Pressable, StyleSheet, View } from 'react-n
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import Svg, { Circle } from 'react-native-svg';
-import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import Animated, { Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Screen, AppBar } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
@@ -26,7 +25,8 @@ import { currentFix, mapsLink, medicalSummary, openComposer, smsBody, type Medic
 import { maskPhone } from '@/lib/phone';
 import { sosApi } from '@/services/endpoints';
 import { addDays, fmt, today } from '@/lib/dates';
-import { strong, warn } from '@/lib/haptics';
+import { play, warn } from '@/lib/haptics';
+import { holdPulses } from '@/lib/pulses';
 import { useQueryClient } from '@tanstack/react-query';
 
 /**
@@ -39,6 +39,7 @@ import { useQueryClient } from '@tanstack/react-query';
  * screen reader on, the hold becomes an ordinary confirm button.
  */
 const HOLD_MS = 3000;
+const BUILD = holdPulses(HOLD_MS);
 const R = 132;
 const CIRC = 2 * Math.PI * R;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -67,14 +68,14 @@ export default function Sos() {
   const k = short ? Math.min(1, (height - insets.top - insets.bottom - 76) / 292) : 1;
   const progress = useSharedValue(0);
   const halo = useSharedValue(0);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const stop = useRef<() => void>(() => undefined);
   const fired = useRef(false);
 
   useEffect(() => {
     AccessibilityInfo.isScreenReaderEnabled().then(setReader);
     Location.getForegroundPermissionsAsync().then((p) => setAskFirst(!p.granted && p.canAskAgain)).catch(() => undefined);
     halo.value = withRepeat(withTiming(1, { duration: 2400, easing: Easing.out(Easing.quad) }), -1);
-    return () => timers.current.forEach(clearTimeout);
+    return () => stop.current();
   }, [halo]);
 
   const list = useMemo(() => contacts.data ?? [], [contacts.data]);
@@ -112,14 +113,19 @@ export default function Sos() {
   const press = () => {
     if (!list.length) { setAdding(true); return; }
     fired.current = false; setHolding(true);
-    timers.current.forEach(clearTimeout);
-    timers.current = [1000, 2000, 2900].map((ms) => setTimeout(strong, ms));
-    progress.value = withTiming(1, { duration: HOLD_MS, easing: Easing.linear }, (done) => { if (done) scheduleOnRN(fire); });
+    stop.current();
+    // The clock sends the alert, never the ring. With "reduce motion" on, an animation ends the
+    // moment it starts, and a single touch would have sent an SOS.
+    const quiet = play(BUILD);
+    const alarm = setTimeout(fire, HOLD_MS);
+    stop.current = () => { quiet(); clearTimeout(alarm); };
+    // The ring still fills for everyone: it is how they know how much longer to hold.
+    progress.value = withTiming(1, { duration: HOLD_MS, easing: Easing.linear, reduceMotion: ReduceMotion.Never });
   };
   const release = () => {
     setHolding(false);
     if (fired.current) return;
-    timers.current.forEach(clearTimeout);
+    stop.current();
     progress.value = withTiming(0, { duration: 220 });
   };
 
