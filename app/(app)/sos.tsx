@@ -183,7 +183,7 @@ export default function Sos() {
         <Animated.View style={[{ position: 'absolute', top: 50, width: 192, height: 192 }, pressed]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={reader ? 'Send SOS alert' : 'Hold for three seconds to send an emergency alert'}
+            accessibilityLabel={tr(reader ? 'Send SOS alert' : 'Hold for three seconds to send an emergency alert')}
             onPressIn={reader ? undefined : press}
             onPressOut={reader ? undefined : release}
             onPress={reader ? () => setConfirmSheet('real') : undefined}

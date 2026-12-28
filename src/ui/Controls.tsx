@@ -5,7 +5,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius, spring } from '@/theme/tokens';
 import { fam } from '@/theme/type';
 import { tap } from '@/lib/haptics';
-import { useTr } from '@/lib/i18n';
+import { useSpoken, useTr } from '@/lib/i18n';
 import { Press } from './Press';
 import { Text } from './Text';
 import { Check } from './icons';
@@ -118,7 +118,6 @@ export function Field({ label, hint, error, prefix, suffix, multiline, height, s
         {prefix}
         <TextInput
           ref={inputRef}
-          accessibilityLabel={label ? tr(label) : undefined}
           accessibilityHint={error ? tr(error) : undefined}
           placeholderTextColor={c.inkSubtle}
           cursorColor={c.brand}
@@ -129,6 +128,7 @@ export function Field({ label, hint, error, prefix, suffix, multiline, height, s
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           style={{ flex: 1, color: c.ink, fontFamily: mono ? fam.sansMedium : fam.sansMedium, fontSize: 16, padding: 0, minHeight: multiline ? h - 24 : undefined, letterSpacing: mono ? 0.6 : 0 }}
           {...rest}
+          accessibilityLabel={rest.accessibilityLabel ?? label ? tr(rest.accessibilityLabel ?? label ?? '') : undefined}
           placeholder={rest.placeholder ? tr(rest.placeholder) : undefined}
         />
         {suffix}
@@ -147,6 +147,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   const weight = options.map((o) => 5 + o.label.length);
   const unit = w ? (w - 8 - 4 * (options.length - 1)) / weight.reduce((n, x) => n + x, 0) : 0;
   // With large text a word would break in half, so the choices stack two by two instead.
+  const say = useSpoken();
   const { fontScale } = useWindowDimensions();
   const stacked = unit > 0 && options.some((o, i) => Math.max(...o.label.split(' ').map((x) => x.length)) * 7.6 * fontScale + 6 > weight[i] * unit);
   const index = options.findIndex((o) => o.id === value);
@@ -161,7 +162,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   }, [left, wide, x, thick]);
   const thumb = useAnimatedStyle(() => ({ width: thick.value, transform: [{ translateX: x.value }] }));
   return (
-    <View accessibilityRole="tablist" accessibilityLabel={label} onLayout={(e) => setW(e.nativeEvent.layout.width)}
+    <View accessibilityRole="tablist" accessibilityLabel={label ? say(label) : undefined} onLayout={(e) => setW(e.nativeEvent.layout.width)}
       style={{ flexDirection: 'row', flexWrap: stacked ? 'wrap' : 'nowrap', gap: 4, padding: 4, backgroundColor: c.surface2, borderRadius: 22 }}>
       {wide && !stacked ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 18, backgroundColor: c.surface }, thumb]} /> : null}
       {options.map((o, i) => {
@@ -212,6 +213,7 @@ export function Checkbox({ checked, color }: { checked: boolean; color?: string 
 export function ListRow({ title, value, trailing, onPress, last, destructive, leading, minHeight = 56 }: {
   title: string; value?: string | null; trailing?: ReactNode; onPress?: () => void; last?: boolean; destructive?: boolean; leading?: ReactNode; minHeight?: number;
 }) {
+  const say = useSpoken();
   const { c } = useTheme();
   const body = (
     <View style={[styles.row, { minHeight, borderBottomColor: c.divider, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth * 2 }]}>
@@ -225,7 +227,7 @@ export function ListRow({ title, value, trailing, onPress, last, destructive, le
   );
   if (!onPress) return body;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={value ? `${title}. ${value}` : title} onPress={() => { tap(); onPress(); }} android_ripple={{ color: c.brandWash }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={say(value ? `${title}. ${value}` : title)} onPress={() => { tap(); onPress(); }} android_ripple={{ color: c.brandWash }}>
       {body}
     </Pressable>
   );

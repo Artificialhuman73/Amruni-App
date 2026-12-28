@@ -20,6 +20,22 @@ function pattern(s: string): string | undefined {
   return undefined;
 }
 
+/**
+ * What a screen reader says for a button is often made of parts: "Yoga. Movement, breathing and rest".
+ * The whole line first, then each part, so nothing is read out in English that is written in Kannada.
+ */
+export function spoken(lang: Lang, s: string): string {
+  if (lang !== 'kn' || hasKannada(s)) return s;
+  const whole = translate(lang, s);
+  if (whole !== s) return whole;
+  const cut = [/(\. )/, /( · |: )/, /(, )/].find((re) => re.test(s));
+  return cut ? s.split(cut).map((x, i) => (i % 2 ? x : spoken(lang, x))).join('') : s;
+}
+export function useSpoken() {
+  const lang = useApp((s) => s.prefs.language);
+  return useCallback((s: string) => spoken(lang, s), [lang]);
+}
+
 export function useTr() {
   const lang = useApp((s) => s.prefs.language);
   return useCallback((s: string, vars?: Record<string, string | number>) => translate(lang, s, vars), [lang]);

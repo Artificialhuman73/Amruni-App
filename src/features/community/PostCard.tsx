@@ -18,6 +18,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Avatar } from './Avatar';
 import { ago, usePostActions } from './feed';
 import { tagLabel } from './tags';
+import { useSpoken } from '@/lib/i18n';
 
 const REASONS = ['It is unkind or harmful', 'It shares someone’s private details', 'It gives unsafe health advice', 'It is spam or selling something', 'Someone may be in danger'];
 
@@ -45,6 +46,7 @@ function Option({ label, share, voted, mine, disabled, onPress }: { label: strin
  * The card itself is not one item to a screen reader: on iPhone that hides every button inside it.
  */
 export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen?: () => void; onRemoved?: () => void; full?: boolean }) {
+  const say = useSpoken();
   const { c } = useTheme();
   const snack = useSnackbar();
   const act = usePostActions();
@@ -97,13 +99,13 @@ export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen
       {post.tags.length ? <Text variant="bodySm" color="inkMuted">{post.tags.map((t) => tagLabel(t)).join(' · ')}</Text> : null}
 
       <View style={{ flexDirection: 'row', gap: 8, marginLeft: -12 }}>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: post.likedByMe }} accessibilityLabel={`${post.likedByMe ? 'Unlike' : 'Like'}. ${post.likeCount} like${post.likeCount === 1 ? '' : 's'}`} onPress={like}
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: post.likedByMe }} accessibilityLabel={say(`${post.likedByMe ? 'Unlike' : 'Like'}. ${post.likeCount} like${post.likeCount === 1 ? '' : 's'}`)} onPress={like}
           android_ripple={{ color: c.brandWash, borderless: true, radius: 32 }} style={{ minWidth: 60, height: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <Animated.View style={heart}><Heart size={20} color={post.likedByMe ? c.brand : c.inkMuted} fill={post.likedByMe ? c.brand : 'transparent'} /></Animated.View>
           <Text variant="label" color={post.likedByMe ? 'brand' : 'inkMuted'}>{post.likeCount}</Text>
         </Pressable>
         {onOpen ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${post.replyCount} ${post.replyCount === 1 ? 'reply' : 'replies'}. Open the post`} onPress={onOpen} android_ripple={{ color: c.brandWash, borderless: true, radius: 32 }} style={{ height: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={say(`${post.replyCount} ${post.replyCount === 1 ? 'reply' : 'replies'}. Open the post`)} onPress={onOpen} android_ripple={{ color: c.brandWash, borderless: true, radius: 32 }} style={{ height: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
             <MessageCircle size={20} color={c.inkMuted} /><Text variant="label" color="inkMuted">{post.replyCount}</Text>
           </Pressable>
         ) : null}

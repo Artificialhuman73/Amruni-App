@@ -80,7 +80,7 @@ export default function You() {
         <Card padded={14}>
           <View style={{ gap: 14 }}>
             <View style={{ gap: 8 }}><Text variant="label" weight="bold">Language</Text><Segmented label="Language" value={prefs.language} onChange={(language) => patchPrefs({ language })} options={[{ id: 'en', label: 'English' }, { id: 'kn', label: 'ಕನ್ನಡ' }]} /></View>
-            <View style={{ gap: 8 }}><Text variant="label" weight="bold">Appearance</Text><Segmented label="Appearance" value={prefs.theme} onChange={(theme) => patchPrefs({ theme })} options={[{ id: 'system', label: 'Phone' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} /></View>
+            <View style={{ gap: 8 }}><Text variant="label" weight="bold">Appearance</Text><Segmented label="Appearance" value={prefs.theme} onChange={(theme) => patchPrefs({ theme })} options={[{ id: 'system', label: 'Phone' }, { id: 'light', label: prefs.language === 'kn' ? 'ಬೆಳಕು' : 'Light' }, { id: 'dark', label: 'Dark' }]} /></View>
           </View>
         </Card>
         <Group>
