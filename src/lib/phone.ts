@@ -39,8 +39,9 @@ export function prettyPhone(p: string): string {
   const e = e164(p);
   const c = COUNTRIES.find((x) => e.startsWith(`+${x.dial}`) && e.length - 1 - x.dial.length === x.max);
   if (!c) return p;
-  const n = e.slice(1 + c.dial.length);
-  return `+${c.dial} ${c.code === 'IN' ? `${n.slice(0, 5)} ${n.slice(5)}` : n.replace(/(\d{2,4})(\d{3})(\d+)/, '$1 $2 $3')}`;
+  // Spaced the way that country writes it, taken from its example.
+  let at = 1 + c.dial.length;
+  return [`+${c.dial}`, ...c.example.split(' ').map((g) => e.slice(at, (at += g.length)))].join(' ');
 }
 export function maskPhone(p: string): string {
   const e = e164(p);

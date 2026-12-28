@@ -26,7 +26,8 @@ const config: ExpoConfig = {
     // Camera and microphone are not requested: a consultation opens in the
     // meeting app, which asks for them itself. Location is requested only after
     // she opts in to the journal weather or sends an SOS.
-    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'VIBRATE'],
+    // Exact alarms: without them Android may bring a medicine or visit reminder up to an hour late.
+    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM', 'USE_BIOMETRIC', 'VIBRATE'],
   },
   plugins: [
     ['expo-router', { sitemap: false }],
@@ -42,7 +43,7 @@ const config: ExpoConfig = {
     ['expo-location', {
       locationWhenInUsePermission: 'Amruni uses your approximate location once, to add the weather to a journal entry or to include it in an SOS alert you send.',
     }],
-    ['expo-notifications', { color: '#A42A5E' }],
+    ['expo-notifications', { icon: './assets/notification.png', color: '#A42A5E' }],
     ['expo-local-authentication', { faceIDPermission: 'Unlock Amruni with your face.' }],
     ['expo-image-picker', { photosPermission: false, cameraPermission: 'Take a photo of a report or prescription to add to your health record.' }],
     'expo-localization',

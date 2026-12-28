@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
 import * as Notifications from 'expo-notifications';
@@ -53,9 +53,20 @@ export async function askForReminders(): Promise<boolean> {
 }
 export const remindersAllowed = async () => { try { return (await Notifications.getPermissionsAsync()).granted; } catch { return false; } };
 
+/** Android only sends a reminder to the minute with a separate permission, which newer phones leave off. Always true on an iPhone. */
+export const remindersOnTime = async () => { try { return (await Notifications.getExactAlarmPermissionsAsync()).granted; } catch { return true; } };
+/** Opens the phone's own page for it, and answers when the person comes back. */
+export async function askForOnTime(): Promise<boolean> {
+  try { const ok = (await Notifications.requestExactAlarmPermissionsAsync()).granted; if (ok) again(); return ok; } catch { return false; }
+}
+/** How long before a visit to remind. When Android may be up to an hour late, it is asked for earlier, so it still comes before the visit. */
+export const soonBefore = (onTime: boolean) => (onTime ? 30 : 75) * 60_000;
+
 let running: Promise<void> = Promise.resolve();
 /** Makes the phone's schedule match `want`: removes ours that no longer apply, adds what is new. One at a time. */
-export function applyReminders(want: Want[]) {
+export function applyReminders(list: Want[], onTime = true) {
+  // An alarm set as "about then" stays that way, so the kind is part of the id: allowing exact ones sets them again.
+  const want = onTime ? list : list.map((w) => ({ ...w, id: `${w.id}:about` }));
   running = running.then(async () => {
     try {
       const have = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier).filter((id) => id.startsWith(PREFIX));
@@ -89,10 +100,12 @@ export function useReminderSync() {
   const learned = ml.data?.ready ? ml.data.nextPeriod?.likely ?? null : null;
   const waiting = learn && ml.isLoading;
   const n = useAgain((s) => s.n);
+  const [onTime, setOnTime] = useState<boolean | null>(null);
+  useEffect(() => { void remindersOnTime().then(setOnTime); }, [n]);
   useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') again(); }); return () => sub.remove(); }, []);
 
   useEffect(() => {
-    if (!appts || !meds || waiting) return;
+    if (!appts || !meds || waiting || onTime == null) return;
     const t = (s: string) => translate(lang, s);
     const want: Want[] = [];
     const at = (id: string, date: Date, body: string, href: string) => {
@@ -102,7 +115,7 @@ export function useReminderSync() {
     if (notify.appointments) for (const a of appts.filter((x) => isUpcoming(x))) {
       const s = startOf(a); if (!s) continue;
       at(`appt-day-${a.appointmentId}`, new Date(s.getTime() - 24 * 3600_000), 'You have an appointment tomorrow.', `/waiting/${a.appointmentId}`);
-      at(`appt-soon-${a.appointmentId}`, new Date(s.getTime() - 30 * 60_000), 'Your appointment is in 30 minutes.', `/waiting/${a.appointmentId}`);
+      at(`appt-soon-${a.appointmentId}`, new Date(s.getTime() - soonBefore(onTime)), onTime ? 'Your appointment is in 30 minutes.' : 'Your appointment is coming up soon.', `/waiting/${a.appointmentId}`);
     }
     if (notify.medicines) {
       const times = new Set(meds.medications.filter((m) => m.active !== false).flatMap((m) => m.times ?? []));
@@ -120,8 +133,8 @@ export function useReminderSync() {
       const [y, mo, d] = addDays(x.startsOn, -1).split('-').map(Number);
       at(`camp-${x.id}`, new Date(y, mo - 1, d, 18), 'Something you signed up for is tomorrow.', `/camps/${x.id}`);
     }
-    void applyReminders(want);
-  }, [appts, meds, camps, mine, notify, lang, cycle, learn, learned, waiting, n]);
+    void applyReminders(want, onTime);
+  }, [appts, meds, camps, mine, notify, lang, cycle, learn, learned, waiting, n, onTime]);
 }
 
 /** A tapped reminder opens the thing it was about, once. */
