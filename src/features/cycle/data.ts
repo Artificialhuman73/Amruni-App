@@ -9,5 +9,3 @@ export const SYMPTOMS = [
   { id: 'acne', label: 'Acne' }, { id: 'back_pain', label: 'Back pain' }, { id: 'nausea', label: 'Nausea' },
   { id: 'cravings', label: 'Cravings' }, { id: 'insomnia', label: 'Insomnia' }, { id: 'anxiety', label: 'Anxiety' },
 ] as const;
-
-export const symptomLabel = (id: string) => SYMPTOMS.find((s) => s.id === id)?.label ?? id;

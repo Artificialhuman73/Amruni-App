@@ -8,6 +8,7 @@ import { intakeApi } from '@/services/endpoints';
 import { nextWindow } from '@/features/cycle/CycleCalendar';
 import { cycleView, learnedCycle, pregnancyView } from '@/lib/cycle';
 import { addDays, diffDays, today, dayFrom } from '@/lib/dates';
+import { useMinute } from '@/lib/useDay';
 import { useWho } from '@/lib/who';
 import { useApp } from '@/store/app';
 
@@ -21,6 +22,8 @@ export function useHome() {
   const camps = useCamps().data; const mine = useMyCamps().data; const programs = useMyPrograms().data; const days = useProgramDays(''); const checks = useScreenings().data;
   const forms = useQuery({ queryKey: ['intakes'], queryFn: intakeApi.list, retry: 0 }).data;
   const read = useNotesRead();
+  // Drawn again each minute, so "You can join now" and a dose come up on time.
+  useMinute();
   const date = today();
   const ml = usePredictions(who.predictions && !pregnant && !!cycle.lastPeriodStart);
   // Until the learned length is in, or has failed to load, no date is shown that might change a moment later.

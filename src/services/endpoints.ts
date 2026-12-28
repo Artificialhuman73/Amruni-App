@@ -1,6 +1,8 @@
 import { Platform } from 'react-native';
 import { api } from './http';
-import { queueMutation } from './outbox';
+import { today, ymd } from '@/lib/dates';
+import { queueMutation, waitingUnder } from './outbox';
+import { loadMarks, markDose, settleDoses } from '@/lib/doses';
 import type { History } from '@/data/history';
 
 /**
@@ -258,13 +260,13 @@ export type MedBody = { name?: string; dose?: string | null; frequency?: string 
 export type MedsToday = { id: string; name: string; dose?: string | null; slot: string; taken: boolean };
 export type MedsPayload = { medications: Medication[]; past: Medication[]; today: MedsToday[]; dueCount: number };
 export type Adherence = { days: number; scheduled: number; taken: number; rate: number | null; byMedication?: { id: string; name: string; scheduled: number; taken: number; rate: number | null }[] };
-type RawMeds = { medications?: Medication[]; past?: Medication[]; today?: { medicationId: string | number; name: string; dose?: string | null; time: string; taken: boolean }[]; dueCount?: number };
+type RawMeds = { date?: string; medications?: Medication[]; past?: Medication[]; today?: { medicationId: string | number; name: string; dose?: string | null; time: string; taken: boolean }[]; dueCount?: number };
 const toMed = (m: Medication): Medication => ({ ...m, id: str(m.id) });
-const toMeds = (r: RawMeds): MedsPayload => {
+const toMeds = (r: RawMeds): Omit<MedsPayload, 'dueCount'> => {
   const medications = (r.medications ?? []).map(toMed);
   const byId = new Map(medications.map((m) => [m.id, m]));
   return {
-    medications, past: (r.past ?? []).map(toMed), dueCount: r.dueCount ?? 0,
+    medications, past: (r.past ?? []).map(toMed),
     // Names are joined from the medicine itself: servers before this release
     // send the day's schedule with the name still encrypted.
     today: (r.today ?? []).map((t) => { const m = byId.get(str(t.medicationId)); return { id: str(t.medicationId), name: m?.name ?? t.name, dose: m?.dose ?? null, slot: t.time, taken: t.taken }; }),
@@ -272,15 +274,26 @@ const toMeds = (r: RawMeds): MedsPayload => {
 };
 
 export const medsApi = {
-  list: () => d<RawMeds>(api.get('/me/medications')).then(toMeds),
+  list: async (): Promise<MedsPayload> => {
+    const res = (await api.get<RawMeds>('/me/medications')) as { data: RawMeds; fromCache?: boolean; cachedAt?: number };
+    const list = toMeds(res.data);
+    const ends = new Map(list.medications.map((m) => [m.id, m.endsOn]));
+    const now = today();
+    const doses = settleDoses(list.today, {
+      today: now, listDate: res.data.date ?? (res.cachedAt ? ymd(new Date(res.cachedAt)) : now), fresh: !res.fromCache,
+      marks: await loadMarks(), waiting: new Set(waitingUnder('/me/medications/').map((x) => x.split('/')[0])),
+      ended: (id) => { const e = ends.get(id); return !!e && e < now; },
+    });
+    return { ...list, today: doses, dueCount: doses.filter((x) => !x.taken).length };
+  },
   adherence: (days = 14) => d<Adherence>(api.get('/me/medications/adherence', { params: { days } })),
   add: (m: MedBody & { name: string }) => d<Medication>(api.post('/me/medications', m)),
   edit: (id: string, m: MedBody) => d<Medication>(api.patch(`/me/medications/${id}`, m)),
   stop: (id: number | string) => queueMutation({ method: 'post', url: `/me/medications/${id}/stop`, optimistic: { success: true } }),
   take: (id: number | string, date: string, slot: string) =>
-    queueMutation({ method: 'post', url: `/me/medications/${id}/doses`, body: { date, slot }, optimistic: { success: true } }),
+    queueMutation({ method: 'post', url: `/me/medications/${id}/doses`, body: { date, slot }, optimistic: { success: true } }).then((r) => markDose(str(id), slot, date, true).then(() => r)),
   undo: (id: number | string, date: string, slot: string) =>
-    queueMutation({ method: 'delete', url: `/me/medications/${id}/doses?date=${encodeURIComponent(date)}&slot=${encodeURIComponent(slot)}`, optimistic: { success: true } }),
+    queueMutation({ method: 'delete', url: `/me/medications/${id}/doses?date=${encodeURIComponent(date)}&slot=${encodeURIComponent(slot)}`, optimistic: { success: true } }).then((r) => markDose(str(id), slot, date, false).then(() => r)),
 };
 
 export type PayerType = 'private' | 'employer' | 'government' | 'self';

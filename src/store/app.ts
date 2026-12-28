@@ -4,6 +4,7 @@ import { setAuthToken, setUnauthorizedHandler } from '@/services/http';
 import { authApi, meApi, profileApi, type MePayload, type Profile } from '@/services/endpoints';
 import { waitingUnder, clearOutbox } from '@/services/outbox';
 import { clearReadCache } from '@/services/readCache';
+import { clearMarks } from '@/lib/doses';
 import { stageFromServer, toServerStage, type GoalId, type Stage } from '@/lib/lifeStage';
 import type { CycleState, PregnancyState } from '@/lib/cycle';
 
@@ -212,7 +213,7 @@ export const useApp = create<State>((set, get) => {
       if (!get().token) return;
       await leave();
       setAuthToken(null);
-      await Promise.all([saveToken(null), removeKey(STORE_KEY), clearOutbox(), clearReadCache(), ...DEVICE_KEYS.map(removeKey)]);
+      await Promise.all([saveToken(null), removeKey(STORE_KEY), clearOutbox(), clearReadCache(), clearMarks(), ...DEVICE_KEYS.map(removeKey)]);
       set({
         phone: null, user: emptyUser, cycle: emptyCycle, pregnancy: emptyPreg, health: emptyHealth, settings: defaultSettings,
         prefs: { ...defaultPrefs, theme: get().prefs.theme, language: get().prefs.language, bloomSeen: true }, profile: {}, token: null, serverSynced: false, dirty: false, profileDirty: false, healthDirty: false, intent: null,

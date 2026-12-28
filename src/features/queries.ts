@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   bookingApi, campApi, careApi, contentApi, doctorApi, historyApi, journalApi, medsApi, moodApi, sosApi, insuranceApi, consentApi, communityApi,
   meApi, profileApi, shopApi,
 } from '@/services/endpoints';
-import { addDays, today } from '@/lib/dates';
+import { addDays } from '@/lib/dates';
+import { useDay } from '@/lib/useDay';
 import { isUpcoming, startOf } from '@/lib/appointments';
 
 /**
@@ -45,7 +47,7 @@ export const useJournal = () => useQuery({ queryKey: qk.journal, queryFn: journa
 export const useCommunityTags = () => useQuery({ queryKey: ['community-tags'], queryFn: communityApi.tags, staleTime: 10 * 60_000 });
 
 export function useMoods(days = 30) {
-  const since = addDays(today(), -days);
+  const since = addDays(useDay(), -days);
   return useQuery({ queryKey: qk.moods(since), queryFn: () => moodApi.list({ since }) });
 }
 
@@ -59,6 +61,9 @@ export function useNextAppointment() {
 
 export function useMeds() {
   const q = useQuery({ queryKey: qk.meds, queryFn: medsApi.list });
+  // Over midnight with the app open: the list is worked out again for the new day, also without a signal.
+  const day = useDay(); const seen = useRef(day); const again = q.refetch;
+  useEffect(() => { if (seen.current !== day) { seen.current = day; void again(); } }, [day, again]);
   return { ...q, medications: q.data?.medications ?? [], past: q.data?.past ?? [], today: q.data?.today ?? [] };
 }
 

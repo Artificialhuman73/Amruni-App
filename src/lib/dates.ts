@@ -47,7 +47,6 @@ export function fmt(s: string, opts: Intl.DateTimeFormatOptions = { day: 'numeri
 
 /** "30 Dec to 1 Jan", or "3 to 5 Jan" inside one month: a bare "30–1 Jan" reads backwards. */
 export const fmtRange = (a: string, b: string) => (a === b ? fmt(a) : `${a.slice(0, 7) === b.slice(0, 7) ? fmt(a, { day: 'numeric' }) : fmt(a)} to ${fmt(b)}`);
-export const weekdayShort = (s: string) => fmt(s, { weekday: 'short' });
 export const monthYear = (s: string) => fmt(s, { month: 'long', year: 'numeric' });
 
 export function ageFromDob(dob?: string | null, on: string = today()): number | null {

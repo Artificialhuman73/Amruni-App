@@ -34,10 +34,6 @@ export function bmiCategory(weightKg, heightCm) {
   return 'obese';
 }
 
-export function categoryLabel(category) {
-  return CATEGORIES[category]?.label ?? null;
-}
-
 /** Cumulative recommended gain range (kg) at a given week, for one category. */
 export function gainCorridorAtWeek(category, week) {
   const cat = CATEGORIES[category];
@@ -60,17 +56,6 @@ export function gainCorridorBand(category, maxWeek = TERM_WEEKS) {
     points.push({ week: w, ...gainCorridorAtWeek(category, w) });
   }
   return points;
-}
-
-/** Simple trailing rolling average so one heavy-meal day doesn't read as alarming. */
-export function rollingAverage(weightLogs, windowSize = 3) {
-  const sorted = [...weightLogs].sort((a, b) => a.date.localeCompare(b.date));
-  return sorted.map((entry, i) => {
-    const windowStart = Math.max(0, i - windowSize + 1);
-    const window = sorted.slice(windowStart, i + 1);
-    const avg = window.reduce((sum, w) => sum + w.weightKg, 0) / window.length;
-    return { ...entry, rollingKg: avg };
-  });
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -205,22 +190,4 @@ export function personalWeightView(logs, labelFor) {
     band, points, nowX: null,
     domain: { xMin: 0, xMax: 100, yMin: Math.min(...ys) - pad, yMax: Math.max(...ys) + pad },
   };
-}
-
-/** Which way it has been going, stated only when the run is long enough to mean it. */
-export function trendOf(logs, { minPoints = 3 } = {}) {
-  const usable = (logs ?? [])
-    .filter((l) => isPlausibleWeight(l.weightKg))
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-8);
-  if (usable.length < minPoints) return { id: 'new', label: 'Getting started' };
-
-  const first = usable[0].weightKg;
-  const last = usable[usable.length - 1].weightKg;
-  const delta = last - first;
-  // Under a kilo across the window is noise — clothes, water, time of day.
-  if (Math.abs(delta) < 1) return { id: 'steady', label: 'Steady', deltaKg: delta };
-  return delta > 0
-    ? { id: 'rising', label: 'Gently rising', deltaKg: delta }
-    : { id: 'falling', label: 'Gently falling', deltaKg: delta };
 }

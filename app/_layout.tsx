@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fontMap } from '@/lib/fonts';
 import { setLeave, useApp } from '@/store/app';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -60,7 +60,8 @@ export default function RootLayout() {
       await useApp.getState().catchUp();
     })();
     const back = () => { void flushOutbox().then(() => useApp.getState().catchUp()); };
-    const app = AppState.addEventListener('change', (s) => { if (s === 'active') back(); });
+    // An app left open overnight must not show yesterday: what is on the screen is asked for again when someone comes back to it.
+    const app = AppState.addEventListener('change', (s) => { if (Platform.OS !== 'web') focusManager.setFocused(s === 'active'); if (s === 'active') back(); });
     const net = onOnlineChange((on) => { if (on) back(); });
     return () => { app.remove(); net(); };
   }, []);

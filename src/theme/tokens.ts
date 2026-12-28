@@ -18,9 +18,6 @@ export const radius = {
   full: 999,
 } as const;
 
-/** Touch target floor (Material). Elderly mode raises it. */
-export const TAP = 48;
-
 /**
  * Motion. Exponential ease-out from an already-visible default; navigation and
  * feedback are fast, delight is reserved for moments (a booking, a bloom).
