@@ -1,0 +1,224 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import Svg, { Circle } from 'react-native-svg';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { Screen, AppBar } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+import { Button } from '@/ui/Button';
+import { Card, SectionLabel } from '@/ui/Surface';
+import { Sheet } from '@/ui/Sheet';
+import { Loading } from '@/ui/Feedback';
+import { IconButton } from '@/ui/IconButton';
+import { CircleCheck, Phone, Plus, X } from '@/ui/icons';
+import { useTheme } from '@/theme/ThemeProvider';
+import { useSnackbar } from '@/ui/Snackbar';
+import { useSosAlerts, useSosContacts } from '@/features/queries';
+import { ContactSheet } from '@/features/sos/ContactSheet';
+import { useApp } from '@/store/app';
+import { pregnancyView } from '@/lib/cycle';
+import { currentFix, maskPhone, mapsLink, medicalSummary, openComposer, smsBody, type Medical } from '@/lib/sos';
+import { sosApi } from '@/services/endpoints';
+import { fmt } from '@/lib/dates';
+import { strong, warn } from '@/lib/haptics';
+import { useQueryClient } from '@tanstack/react-query';
+import { qk } from '@/features/queries';
+
+/**
+ * SOS. Hold the button for three seconds: the ring fills, the phone ticks once
+ * a second, and letting go cancels. Then one location read (asked for only
+ * now), the SMS composer opens to every contact with the message prefilled,
+ * and the alert is logged. It never waits on a signal or a GPS fix.
+ *
+ * A long press is not something TalkBack users can do reliably, so with a
+ * screen reader on, the hold becomes an ordinary confirm button.
+ */
+const HOLD_MS = 3000;
+const R = 132;
+const CIRC = 2 * Math.PI * R;
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+export default function Sos() {
+  const router = useRouter();
+  const { c } = useTheme();
+  const qc = useQueryClient();
+  const snack = useSnackbar();
+  const contacts = useSosContacts();
+  const alerts = useSosAlerts();
+  const { user, health, pregnancy } = useApp();
+
+  const [adding, setAdding] = useState(false);
+  const [confirmSheet, setConfirmSheet] = useState<null | 'real' | 'test'>(null);
+  const [phase, setPhase] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [outcome, setOutcome] = useState<{ located: boolean; denied: boolean; opened: boolean; test: boolean } | null>(null);
+  const [reader, setReader] = useState(false);
+  const progress = useSharedValue(0);
+  const halo = useSharedValue(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const fired = useRef(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isScreenReaderEnabled().then(setReader);
+    halo.value = withRepeat(withTiming(1, { duration: 2400, easing: Easing.out(Easing.quad) }), -1);
+    return () => timers.current.forEach(clearTimeout);
+  }, [halo]);
+
+  const list = contacts.data ?? [];
+  const pv = pregnancyView(pregnancy);
+  const medical: Medical = {
+    pregnancy: pv.known ? { weeks: pv.weeks, trimester: pv.trimester } : null,
+    bloodGroup: health.bloodGroup, allergies: health.allergies, conditions: health.conditions,
+  };
+  const summary = medicalSummary(medical);
+
+  const send = useCallback(async (test: boolean) => {
+    if (!list.length) { setAdding(true); return; }
+    setPhase('sending'); warn();
+    const { fix, denied } = await currentFix();
+    const body = smsBody(user.name, fix ? mapsLink(fix.lat, fix.lng) : null, medical, { test });
+    const numbers = list.map((x) => x.phone);
+    const sent = await openComposer(numbers, body).catch(() => 'unavailable' as const);
+    // Logged even if she cancels the composer: the attempt is part of her record.
+    try { await sosApi.saveAlert({ message: body, sentTo: list.map((x) => x.name), isTest: test }); await qc.invalidateQueries({ queryKey: qk.sosAlerts }); }
+    catch { snack.show('The alert was composed but could not be logged. You are offline.'); }
+    setOutcome({ located: Boolean(fix), denied, opened: sent !== 'unavailable', test });
+    setPhase('done');
+  }, [list, user.name, medical, qc, snack]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fire = useCallback(() => { fired.current = true; void send(false); }, [send]);
+
+  const press = () => {
+    if (!list.length) { setAdding(true); return; }
+    fired.current = false;
+    timers.current.forEach(clearTimeout);
+    timers.current = [1000, 2000, 2900].map((ms) => setTimeout(strong, ms));
+    progress.value = withTiming(1, { duration: HOLD_MS, easing: Easing.linear }, (done) => { if (done) scheduleOnRN(fire); });
+  };
+  const release = () => {
+    if (fired.current) return;
+    timers.current.forEach(clearTimeout);
+    progress.value = withTiming(0, { duration: 220 });
+  };
+
+  const ring = useAnimatedProps(() => ({ strokeDashoffset: CIRC * (1 - progress.value) }));
+  const haloStyle = useAnimatedStyle(() => ({ opacity: 0.5 * (1 - halo.value), transform: [{ scale: 0.85 + halo.value * 0.4 }] }));
+  const pressed = useAnimatedStyle(() => ({ transform: [{ scale: 1 - progress.value * 0.04 }] }));
+
+  if (phase === 'done' && outcome) {
+    const first = list[0];
+    return (
+      <Screen bg={c.emergencySoft} scroll={false} footer={<Button label="Done" variant="outlined" onPress={() => router.back()} />}>
+        <AppBar title="" />
+        <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
+          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><CircleCheck size={40} color={c.emergency} strokeWidth={1.8} /></View>
+          <Text variant="headline">{outcome.test ? 'Test alert ready' : 'Alert ready to send'}</Text>
+          <Text variant="bodyLg" color="inkMuted">
+            {outcome.opened
+              ? `Your messages app is open with the alert written for ${list.length} contact${list.length === 1 ? '' : 's'}. Tap Send there to deliver it.`
+              : 'This phone cannot send SMS. Please call a contact or 112 now.'}
+          </Text>
+          {!outcome.located ? (
+            <Card tint={c.warningBg} borderColor={c.warningBorder}><Text variant="bodySm" style={{ color: c.warningInk }}>{outcome.denied ? 'Location is off for Amruni, so your position is not in the message.' : 'We could not read your location in time, so it is not in the message.'} Tell them where you are.</Text></Card>
+          ) : null}
+          <View style={{ gap: 10 }}>
+            <Button label="Call 112 now" variant="danger" icon={Phone} onPress={() => Linking.openURL('tel:112')} />
+            {first ? <Button label={`Call ${first.name.split(' ')[0]}`} variant="outlined" icon={Phone} onPress={() => Linking.openURL(`tel:${first.phone}`)} /> : null}
+          </View>
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <AppBar title="" right={<View />} />
+      <View style={{ alignItems: 'center', gap: 6, marginTop: -12 }}>
+        <Text variant="headline" align="center">Emergency alert</Text>
+        <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 300 }}>
+          {list.length ? `Hold the button. Your ${list.length} contact${list.length === 1 ? '' : 's'} get an SMS with your location.` : 'Add someone first. They are who this alert reaches.'}
+        </Text>
+      </View>
+
+      <View style={{ alignItems: 'center', marginTop: 14, height: 292 }}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 24, width: 232, height: 232, borderRadius: 116, backgroundColor: c.emergencySoft }, haloStyle]} />
+        <Svg width={280} height={280} viewBox="0 0 280 280" style={{ position: 'absolute', top: 6 }} accessible={false}>
+          <Circle cx={140} cy={140} r={R} fill="none" stroke={c.emergencySoft} strokeWidth={8} />
+          <AnimatedCircle cx={140} cy={140} r={R} fill="none" stroke={c.emergency} strokeWidth={8} strokeLinecap="round" strokeDasharray={CIRC} animatedProps={ring} transform="rotate(-90 140 140)" />
+        </Svg>
+        <Animated.View style={[{ position: 'absolute', top: 50, width: 192, height: 192 }, pressed]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={reader ? 'Send SOS alert' : 'Hold for three seconds to send an emergency alert'}
+            onPressIn={reader ? undefined : press}
+            onPressOut={reader ? undefined : release}
+            onPress={reader ? () => setConfirmSheet('real') : undefined}
+            disabled={phase === 'sending'}
+            style={{ flex: 1, borderRadius: 96, backgroundColor: c.emergency, alignItems: 'center', justifyContent: 'center', elevation: 8, shadowColor: c.emergency, shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } }}
+          >
+            {phase === 'sending' ? <Loading label="Sending" /> : (
+              <>
+                <Text variant="display" style={{ color: '#FFFFFF', letterSpacing: 1, fontSize: 38 }}>SOS</Text>
+                <Text variant="label" style={{ color: '#FFFFFF', opacity: 0.9 }}>{reader ? 'Tap' : 'Hold'}</Text>
+              </>
+            )}
+          </Pressable>
+        </Animated.View>
+      </View>
+
+      <View style={{ gap: 14, marginTop: 6 }}>
+        <Card padded={16}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <SectionLabel>Emergency contacts</SectionLabel>
+            <Pressable accessibilityRole="button" onPress={() => setAdding(true)} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Plus size={16} color={c.brand} /><Text variant="label" weight="bold" color="brand">Add</Text>
+            </Pressable>
+          </View>
+          {contacts.isLoading ? <Loading /> : list.length ? list.map((x, i) => (
+            <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderTopWidth: i ? StyleSheet.hairlineWidth * 2 : 0, borderTopColor: c.divider }}>
+              <View style={{ flex: 1 }}>
+                <Text variant="body" weight="bold">{x.name}{x.relation ? ` · ${x.relation.toLowerCase()}` : ''}</Text>
+                <Text variant="bodySm" color="inkSubtle">{maskPhone(x.phone)}{x.pending ? ' · saving when online' : ''}</Text>
+              </View>
+              <IconButton icon={X} label={`Remove ${x.name}`} size={18} color={c.inkSubtle} onPress={async () => { await sosApi.deleteContact(x.id); await qc.invalidateQueries({ queryKey: qk.sosContacts }); }} />
+            </View>
+          )) : <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>No emergency contacts yet. Add a partner, parent or friend.</Text>}
+        </Card>
+
+        <Card padded={16}>
+          <SectionLabel>What they will see</SectionLabel>
+          <Text variant="bodySm" color="inkMuted" style={{ marginTop: 6 }}>Your location link{summary.length ? ' and:' : '. Add your blood group and conditions in your health record so responders know them.'}</Text>
+          {summary.map((l) => <Text key={l} variant="bodySm" weight="semi" style={{ marginTop: 4 }}>{l}</Text>)}
+        </Card>
+
+        <Button label="Call 112 now" variant="dangerSoft" icon={Phone} onPress={() => Linking.openURL('tel:112')} />
+        <Text variant="bodySm" color="inkSubtle" align="center">112 is India's unified emergency number. Your location is shared only inside an alert you send.</Text>
+
+        {list.length ? <Button label="Send a test alert to my contacts" variant="text" onPress={() => setConfirmSheet('test')} /> : null}
+
+        {alerts.data?.length ? (
+          <View style={{ gap: 8, marginTop: 6 }}>
+            <SectionLabel>Recent alerts</SectionLabel>
+            {alerts.data.slice(0, 4).map((a) => (
+              <Card key={a.id} padded={12}>
+                <Text variant="label" weight="bold">{a.isTest ? 'Test alert' : 'SOS alert'} · {fmt((a.timestamp ?? a.createdAt ?? '').slice(0, 10) || '1970-01-01', { day: 'numeric', month: 'short' })}</Text>
+                <Text variant="bodySm" color="inkSubtle">Sent to {a.sentTo.join(', ') || 'your contacts'}</Text>
+              </Card>
+            ))}
+          </View>
+        ) : null}
+      </View>
+
+      <ContactSheet visible={adding} onClose={() => setAdding(false)} />
+      <Sheet visible={confirmSheet !== null} onClose={() => setConfirmSheet(null)} title={confirmSheet === 'test' ? 'Send a test alert?' : 'Send an SOS alert?'}>
+        <Text variant="body" color="inkMuted" style={{ marginTop: 6 }}>
+          {confirmSheet === 'test' ? 'Your contacts get a message marked TEST so they know it is not an emergency.' : `Your messages app opens with the alert written for ${list.length} contact${list.length === 1 ? '' : 's'}.`}
+        </Text>
+        <View style={{ gap: 10, marginTop: 16 }}>
+          <Button label="Send" variant={confirmSheet === 'test' ? 'filled' : 'danger'} onPress={() => { const t = confirmSheet === 'test'; setConfirmSheet(null); void send(t); }} />
+          <Button label="Cancel" variant="outlined" size="md" onPress={() => setConfirmSheet(null)} />
+        </View>
+      </Sheet>
+    </Screen>
+  );
+}

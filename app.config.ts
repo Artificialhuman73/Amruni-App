@@ -1,0 +1,56 @@
+import type { ExpoConfig } from 'expo/config';
+
+// Plain-HTTP traffic is only ever needed to reach a dev server on the host
+// machine (http://10.0.2.2:4000 from the emulator). Production is HTTPS.
+const devCleartext = process.env.AMRUNI_DEV_CLEARTEXT === '1';
+
+const config: ExpoConfig = {
+  name: 'Amruni',
+  slug: 'amruni',
+  version: '1.0.0',
+  // Free to rotate: layouts adapt to phones, foldables, tablets and landscape.
+  orientation: 'default',
+  scheme: 'amruni',
+  userInterfaceStyle: 'automatic',
+  icon: './assets/icon.png',
+  android: {
+    package: 'com.amruni.app',
+    versionCode: 1,
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-foreground.png',
+      monochromeImage: './assets/adaptive-mono.png',
+      backgroundColor: '#3A1828',
+    },
+    // Camera and microphone are not requested: a consultation opens in the
+    // meeting app, which asks for them itself. Location is requested only after
+    // she opts in to the journal weather or sends an SOS.
+    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'VIBRATE'],
+  },
+  plugins: [
+    'expo-router',
+    'expo-secure-store',
+    'expo-font',
+    ['expo-splash-screen', {
+      image: './assets/splash-icon.png',
+      imageWidth: 200,
+      backgroundColor: '#3A1828',
+      dark: { backgroundColor: '#170C12' },
+    }],
+    ['expo-build-properties', { android: { usesCleartextTraffic: devCleartext } }],
+    ['expo-location', {
+      locationWhenInUsePermission: 'Amruni uses your approximate location once, to add the weather to a journal entry or to include it in an SOS alert you send.',
+    }],
+    ['expo-notifications', { color: '#A42A5E' }],
+    ['expo-local-authentication', { faceIDPermission: 'Unlock Amruni with your face.' }],
+    ['expo-image-picker', { photosPermission: false, cameraPermission: 'Take a photo of a report or prescription to add to your health record.' }],
+    'expo-localization',
+    'expo-quick-actions',
+    'expo-web-browser',
+  ],
+  experiments: { typedRoutes: true },
+  extra: {
+    apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://amruni-api-production.up.railway.app/api',
+  },
+};
+
+export default config;

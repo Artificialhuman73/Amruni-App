@@ -1,0 +1,39 @@
+import type { ConsentPurpose } from '@/services/endpoints';
+
+/**
+ * SRS FR-010/011: separate, understandable consent per purpose, recorded with
+ * the text version she saw. Changing any wording here means bumping `version`
+ * so the record stays honest about what she agreed to.
+ */
+export const NOTICE_VERSION = 'v1.0';
+
+export type ConsentDef = {
+  purpose: ConsentPurpose;
+  title: string;
+  body: string;
+  /** Needed to use the app at all. */
+  required?: boolean;
+  /** Asked at the moment it matters, not at sign-up. */
+  moment?: 'booking' | 'screening' | 'sharing';
+};
+
+export const CONSENTS: ConsentDef[] = [
+  { purpose: 'account', title: 'Run my account', body: 'Your number, name and birth date, to sign you in and keep your record.', required: true },
+  { purpose: 'health_data', title: 'Process my health details', body: "Cycles, symptoms, moods and history, encrypted before they're stored.", required: true },
+  { purpose: 'teleconsultation', title: 'Teleconsultation', body: 'Share what you choose with the doctor you book, and meet by video or chat.', moment: 'booking' },
+  { purpose: 'assessment', title: 'Screening with models', body: 'Score your answers with Amruni\'s screening model. Results are support, never a diagnosis.', moment: 'screening' },
+  { purpose: 'research', title: 'Help improve screening models', body: 'De-identified answers, reviewed by our clinical board. Off unless you turn it on.' },
+  { purpose: 'analytics', title: 'Anonymous usage insights', body: 'Which screens are used. Never what you enter.' },
+  { purpose: 'sharing', title: 'Share with a doctor, clinic or camp', body: 'Asked each time, showing exactly what will be shared and with whom.', moment: 'sharing' },
+];
+
+export const consentDef = (p: ConsentPurpose) => CONSENTS.find((c) => c.purpose === p)!;
+
+/** What Amruni keeps, said plainly. Every line was checked against the server schema. */
+export const COLLECTED = [
+  { title: 'Who you are', body: 'Your phone number, name and date of birth.' },
+  { title: 'Your body', body: 'Period dates and symptoms, weight, and pregnancy details if you add them.' },
+  { title: 'How you feel', body: 'Moods, journal entries and the wellbeing questionnaires you choose to fill in.' },
+  { title: 'Your care', body: 'Conditions, allergies, medicines, appointments, forms, uploaded documents, and your doctors’ notes and prescriptions.' },
+  { title: 'Your safety', body: 'Emergency contacts, and your location only inside an SOS alert you send.' },
+];

@@ -1,0 +1,152 @@
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Screen, AppBar } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+import { Card, Avatar, SectionLabel } from '@/ui/Surface';
+import { Field, Switch } from '@/ui/Controls';
+import { Button } from '@/ui/Button';
+import { Loading } from '@/ui/Feedback';
+import { useSnackbar } from '@/ui/Snackbar';
+import { useTheme } from '@/theme/ThemeProvider';
+import { ShareChooser } from '@/features/consult/ShareChooser';
+import { PaymentSheet } from '@/features/consult/PaymentSheet';
+import { useConsentGate } from '@/features/consent/ConsentGate';
+import { useHistory, useInsurance, qk } from '@/features/queries';
+import { bookingApi, doctorApi, type Payment, type ShareChoice } from '@/services/endpoints';
+import { apiError, statusOf } from '@/services/http';
+import { useApp } from '@/store/app';
+import { fmt } from '@/lib/dates';
+import { confirm, warn } from '@/lib/haptics';
+
+/**
+ * Book and pay. The order matters:
+ *   consent (first time only) → hold the slot → pay → confirm → meeting link.
+ * A booking is created once and reused if payment is cancelled and retried, so
+ * a second tap, a slow network or a dismissed payment sheet can never create a
+ * duplicate appointment (SRS NFR-009). The server holds the slot for ~10 minutes.
+ */
+export default function Book() {
+  const { id, mode: modeParam, slotId } = useLocalSearchParams<{ id: string; mode?: string; slotId?: string }>();
+  const mode = modeParam === 'chat' ? 'chat' : 'video';
+  const router = useRouter();
+  const { c } = useTheme();
+  const qc = useQueryClient();
+  const snack = useSnackbar();
+  const { user, phone } = useApp();
+  const gate = useConsentGate('teleconsultation');
+  const history = useHistory();
+  const insurance = useInsurance();
+
+  const doc = useQuery({ queryKey: ['doctor', id], queryFn: () => doctorApi.get(id) });
+  const slots = useQuery({ queryKey: ['slots', id], queryFn: () => doctorApi.slots(id) });
+  const slot = slots.data?.find((s) => s.id === slotId);
+
+  const [reason, setReason] = useState('');
+  const [share, setShare] = useState<ShareChoice>({ mode: 'all', categories: [], documentIds: [] });
+  const [anonymous, setAnonymous] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState<Payment | null>(null);
+  const pending = useRef<{ appointmentId: string; payment: Payment } | null>(null);
+
+  const d = doc.data;
+  if (!d) return <Screen><AppBar /><Loading /></Screen>;
+
+  const amount = mode === 'video' ? slot?.price ?? d.videoFee : d.chatFee;
+  const mental = d.specialty === 'Mental Health';
+  const effectiveShare: ShareChoice = anonymous ? { mode: 'none' } : share;
+  const ready = reason.trim().length >= 3 && (mode === 'chat' || !!slot);
+
+  const finish = async (appointmentId: string, details?: { providerPaymentId?: string; signature?: string }, paymentId?: string) => {
+    const appt = await bookingApi.confirmPayment(paymentId ?? pending.current!.payment.paymentId, details);
+    await qc.invalidateQueries({ queryKey: qk.appointments });
+    pending.current = null;
+    confirm();
+    router.replace({ pathname: '/booked/[id]', params: { id: appt.appointmentId ?? appointmentId } });
+  };
+
+  const pay = async () => {
+    if (busy) return;
+    if (!(await gate.ensure())) return;
+    setBusy(true);
+    try {
+      if (!pending.current) {
+        const res = await bookingApi.create({
+          mode, slotId: mode === 'video' ? slot!.id : undefined, doctorId: mode === 'chat' ? d.id : undefined,
+          reason: reason.trim(), anonymous: mental ? anonymous : false, historyShare: effectiveShare,
+        });
+        pending.current = { appointmentId: res.appointmentId, payment: res.payment };
+      }
+      const { appointmentId, payment } = pending.current;
+      if (payment.provider === 'razorpay') { setPaying(payment); setBusy(false); return; }
+      await finish(appointmentId);
+    } catch (e) {
+      warn();
+      if (statusOf(e) === 409) { pending.current = null; snack.show(apiError(e, 'That slot was just taken. Please pick another.')); router.back(); }
+      else snack.show(apiError(e, 'We could not complete the booking. You have not been charged.'));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen footer={<Button label={`Pay ₹${amount} and book`} onPress={pay} loading={busy} disabled={!ready} />}>
+      <AppBar title="Book appointment" />
+      <View style={{ gap: 20, paddingTop: 8 }}>
+        <Card padded={16}>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <Avatar name={d.name} size={48} />
+            <View style={{ flex: 1 }}>
+              <Text variant="titleSm">{d.name}</Text>
+              <Text variant="bodySm" color="inkMuted">{d.specialty} · {mode === 'chat' ? 'Instant chat' : 'Video'}</Text>
+            </View>
+            <Text variant="title">₹{amount}</Text>
+          </View>
+          {slot ? <Text variant="label" weight="semi" style={{ marginTop: 12 }}>{fmt(slot.date, { weekday: 'long', day: 'numeric', month: 'long' })} · {slot.time.toLowerCase()}</Text> : null}
+        </Card>
+
+        <Field label="Reason for visit" value={reason} onChangeText={setReason} multiline placeholder="e.g. general check-up, menstrual cramps, bloating…" hint="A sentence is enough. Only your doctor sees this." />
+
+        {mental ? (
+          <Card padded={14}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text variant="body" weight="bold">Book anonymously</Text>
+                <Text variant="bodySm" color="inkSubtle">The counsellor sees a nickname, not your name or number. Nothing from your record is shared.</Text>
+              </View>
+              <Switch label="Book anonymously" value={anonymous} onChange={setAnonymous} />
+            </View>
+          </Card>
+        ) : null}
+
+        {!anonymous ? (
+          <View style={{ gap: 10 }}>
+            <SectionLabel>What {d.name} will see</SectionLabel>
+            <ShareChooser value={share} onChange={setShare} history={history.data} doctorName={d.name} />
+          </View>
+        ) : null}
+
+        {!insurance.data && !insurance.isLoading ? (
+          <Card tint={c.warningBg} borderColor={c.warningBorder} padded={14} onPress={() => router.push('/insurance')} label="Add insurance">
+            <Text variant="bodySm" style={{ color: c.warningInk }}>Add your insurance once and every consultation receipt comes claim-ready. Not needed to book. <Text variant="bodySm" weight="bold" style={{ color: c.warningInk }}>Add it</Text></Text>
+          </Card>
+        ) : null}
+
+        <Text variant="bodySm" color="inkSubtle">
+          {mode === 'chat' ? 'After you pay, you connect on WhatsApp straight away.' : 'Your slot is reserved for 10 minutes while you pay. Your video link is made the moment payment succeeds.'}
+          {' '}Booked as {user.name ?? 'you'}{phone ? ` · +91 ${phone}` : ''}.
+        </Text>
+      </View>
+
+      <PaymentSheet
+        visible={!!paying}
+        payment={paying}
+        name={user.name ?? ''}
+        phone={phone ?? ''}
+        onPaid={async (r) => { const p = paying!; setPaying(null); setBusy(true); try { await finish(p.appointmentId, r, p.paymentId); } catch (e) { snack.show(apiError(e, 'Payment received, but we could not confirm the booking. Please check your appointments.')); setBusy(false); } }}
+        onClose={(why) => { setPaying(null); if (why) snack.show(why); }}
+      />
+      {gate.sheet}
+    </Screen>
+  );
+}

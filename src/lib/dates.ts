@@ -1,0 +1,60 @@
+/**
+ * Date-only arithmetic on 'YYYY-MM-DD' strings.
+ *
+ * Everything here works in whole UTC days, never in local-midnight Dates. The
+ * web client built period and fertile days with `toISOString()` after local
+ * midnight maths, which in India (UTC+5:30) lands a day early: her cycle day
+ * read one behind. A calendar date has no time zone, so it never becomes a
+ * Date until it is shown.
+ */
+const MS = 86_400_000;
+
+export const pad = (n: number) => String(n).padStart(2, '0');
+
+export function ymd(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+export const today = () => ymd();
+
+export function dayNum(s: string): number {
+  const [y, m, d] = s.split('-').map(Number);
+  return Math.round(Date.UTC(y, (m || 1) - 1, d || 1) / MS);
+}
+export function fromDayNum(n: number): string {
+  const d = new Date(n * MS);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+export const addDays = (s: string, n: number) => fromDayNum(dayNum(s) + n);
+/** Whole days from a to b (positive when b is later). */
+export const diffDays = (a: string, b: string) => dayNum(b) - dayNum(a);
+export const isYmd = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+/** A calendar date shown to a person, in her language. */
+export function fmt(s: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }, locale = 'en-IN'): string {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(locale, opts);
+}
+
+export const weekdayShort = (s: string) => fmt(s, { weekday: 'short' });
+export const monthYear = (s: string) => fmt(s, { month: 'long', year: 'numeric' });
+
+export function ageFromDob(dob?: string | null, on: string = today()): number | null {
+  if (!isYmd(dob)) return null;
+  const [by, bm, bd] = dob.split('-').map(Number);
+  const [y, m, d] = on.split('-').map(Number);
+  let age = y - by;
+  if (m < bm || (m === bm && d < bd)) age -= 1;
+  return age;
+}
+
+export function timeLabel(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+}
+
+export function greeting(h = new Date().getHours()) {
+  return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+export function daysInMonth(year: number, month0: number) {
+  return new Date(year, month0 + 1, 0).getDate();
+}
