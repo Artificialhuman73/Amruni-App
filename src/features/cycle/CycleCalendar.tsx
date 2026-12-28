@@ -22,7 +22,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  *   today       dark ring
  * A small dot marks a day she logged symptoms.
  */
-export function CycleCalendar({ cycle, view, ml, onDay }: { cycle: CycleState; view: CycleView; ml?: CyclePredictions; onDay: (date: string) => void }) {
+export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycle: CycleState; view: CycleView; ml?: CyclePredictions; onDay: (date: string) => void; guesses?: boolean }) {
   const { c } = useTheme();
   const t = today();
   const [ty, tm] = t.split('-').map(Number);
@@ -30,10 +30,10 @@ export function CycleCalendar({ cycle, view, ml, onDay }: { cycle: CycleState; v
 
   const sets = useMemo(() => {
     const logged = new Set(Object.entries(cycle.loggedDays).filter(([, v]) => v.flow && v.flow !== 'none').map(([k]) => k));
-    const predicted = new Set(ml?.ready && ml.predictedDays ? ml.predictedDays : view.predictedDays);
-    const fertile = new Set(ml?.ready && ml.fertileDays ? ml.fertileDays : view.fertileDays);
-    return { period: new Set([...view.periodDays, ...logged]), predicted, fertile, ovulation: ml?.ready ? ml.ovulationDate : view.ovulationDate };
-  }, [cycle.loggedDays, view, ml]);
+    const predicted = new Set(!guesses ? [] : ml?.ready && ml.predictedDays ? ml.predictedDays : view.predictedDays);
+    const fertile = new Set(!guesses ? [] : ml?.ready && ml.fertileDays ? ml.fertileDays : view.fertileDays);
+    return { period: new Set([...view.periodDays, ...logged]), predicted, fertile, ovulation: !guesses ? null : ml?.ready ? ml.ovulationDate : view.ovulationDate };
+  }, [cycle.loggedDays, view, ml, guesses]);
 
   const lead = new Date(ym.y, ym.m, 1).getDay();
   const n = daysInMonth(ym.y, ym.m);
@@ -87,7 +87,7 @@ export function CycleCalendar({ cycle, view, ml, onDay }: { cycle: CycleState; v
           { l: 'Period', s: { backgroundColor: c.brand } },
           { l: 'Fertile', s: { backgroundColor: c.fertileSoft, borderWidth: 1.5, borderColor: c.fertile } },
           { l: 'Predicted', s: { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: c.brand } },
-        ].map((x) => (
+        ].slice(0, guesses ? 3 : 1).map((x) => (
           <View key={x.l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={[{ width: 10, height: 10, borderRadius: 5 }, x.s]} />
             <Text variant="labelSm" weight="regular" color="inkMuted">{x.l}</Text>

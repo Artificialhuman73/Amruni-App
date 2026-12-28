@@ -61,10 +61,12 @@ export function PregnancyPane() {
   const [dueMode, setDueMode] = useState<'lmp' | 'due'>('lmp');
   const [dueDate, setDueDate] = useState('');
   const [view, setView] = useState<'journey' | 'weight'>('journey');
-  const [checked, setChecked] = useState<string[]>([]);
   const [seen, setSeen] = useState(false);
 
   const t = today();
+  // Kept with the day, so it is still here after closing the app and a doctor can be shown it.
+  const checked = preg.loggedDays[t]?.symptoms ?? [];
+  const setChecked = (symptoms: string[]) => patchPregnancy({ loggedDays: { ...preg.loggedDays, [t]: { ...preg.loggedDays[t], symptoms } } });
   const kicks = preg.kickCounts[t] ?? 0;
   const weeks = pv.known ? pv.weeks : 0;
   const flags = flagsFor(weeks) as { id: string; label: string; urgency: 'now' | 'today'; meaning: string }[];
@@ -75,7 +77,6 @@ export function PregnancyPane() {
   const kick = () => {
     tap();
     patchPregnancy({ kickCounts: { ...preg.kickCounts, [t]: kicks + 1 } });
-    if (kicks + 1 === 10) confirm();
   };
   const saveDue = () => {
     if (!dueDate) return;
@@ -103,7 +104,8 @@ export function PregnancyPane() {
         <>
           <Card padded={20} style={{ alignItems: 'center' }}>
             <Ring progress={pv.progress} weeks={pv.weeks} trimester={pv.trimester} />
-            <Text variant="titleSm" style={{ marginTop: 10 }}>{pv.daysToGo} days to go · due {fmt(pv.dueDate, { day: 'numeric', month: 'short' })}</Text>
+            <Text variant="titleSm" style={{ marginTop: 10 }}>{pv.dueDate < t ? `Your due date was ${fmt(pv.dueDate)}` : pv.dueDate === t ? 'Due today' : `${pv.daysToGo} day${pv.daysToGo === 1 ? '' : 's'} to go, due ${fmt(pv.dueDate)}`}</Text>
+            {pv.dueDate < t ? <Text variant="bodySm" color="inkMuted" align="center" style={{ marginTop: 4 }}>Many babies come after it. Stay in touch with your doctor about the next steps.</Text> : null}
             <Button label="Edit your dates" variant="text" size="sm" onPress={() => setDueSheet(true)} />
           </Card>
 
@@ -114,17 +116,18 @@ export function PregnancyPane() {
             {next?.scanName ? <View style={{ marginTop: 12 }}><Button label={`Book your ${next.scanName}`} variant="tonal" size="sm" onPress={() => router.navigate('/(app)/(tabs)/consult')} /></View> : null}
           </Card>
 
-          <Card padded={16}>
+          {pv.weeks >= 24 ? <Card padded={16}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Log a kick" onPress={kick} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center', elevation: 3 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Log a kick. ${kicks} today`} onPress={kick} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center', elevation: 3 }}>
                 <Text variant="label" weight="bold" style={{ color: c.onBrand }}>Kick</Text>
               </Pressable>
               <View style={{ flex: 1 }}>
                 <Text variant="headline">{kicks} <Text variant="body" color="inkSubtle">today</Text></Text>
-                <Text variant="bodySm" color="inkMuted">{kicks >= 10 ? 'Ten kicks logged today, a reassuring pattern of movement.' : 'Tap each time you feel the baby move. Ten in a couple of hours is the usual reassuring pattern.'}</Text>
+                <Text variant="bodySm" color="inkMuted">Tap when you feel the baby move. There is no normal number: what matters is what is usual for your baby.</Text>
               </View>
             </View>
-          </Card>
+            <Text variant="bodySm" weight="semi" style={{ marginTop: 12 }}>Moving less, or differently? Call your hospital now. Do not wait until tomorrow.</Text>
+          </Card> : null}
 
           <Card padded={16}>
             <Text variant="titleSm">Anything like this today?</Text>

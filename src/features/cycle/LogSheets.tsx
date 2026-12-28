@@ -10,12 +10,13 @@ import { useApp } from '@/store/app';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from '@/ui/Snackbar';
 import { FLOWS, SYMPTOMS } from './data';
-import { addDays, diffDays, fmt } from '@/lib/dates';
+import { fmt } from '@/lib/dates';
+import { startAfterLog } from '@/lib/cycle';
 import { confirm } from '@/lib/haptics';
 import { qk } from '@/features/queries';
 import { meApi } from '@/services/endpoints';
 
-/** Flow and symptoms for one day. A first flow day after a gap also starts a new cycle. */
+/** Flow and symptoms for one day. A first day of bleeding after a gap also starts a new cycle. */
 export function LogDaySheet({ date, onClose }: { date: string | null; onClose: () => void }) {
   const { cycle, logCycleDay, patchCycle } = useApp();
   const qc = useQueryClient();
@@ -32,16 +33,16 @@ export function LogDaySheet({ date, onClose }: { date: string | null; onClose: (
 
   const save = async () => {
     if (!date) return;
-    logCycleDay(date, { flow: flow === 'none' ? null : flow, symptoms: syms });
-    if (flow !== 'none') {
-      // A flow day with no flow in the 7 days before it is the first day of a new period.
-      const recent = Array.from({ length: 7 }, (_, i) => addDays(date, -(i + 1))).some((d) => { const f = cycle.loggedDays[d]?.flow; return f && f !== 'none'; });
-      const startsNew = !recent && (!cycle.lastPeriodStart || diffDays(cycle.lastPeriodStart, date) > 7);
-      if (startsNew) patchCycle({ lastPeriodStart: date });
-    }
+    const kept = flow === 'none' ? null : flow;
+    const start = startAfterLog(cycle, date, kept);
+    logCycleDay(date, { flow: kept, symptoms: syms });
+    const moved = start !== cycle.lastPeriodStart;
+    if (moved) patchCycle({ lastPeriodStart: start });
     confirm();
     snack.show(`Saved for ${fmt(date, { day: 'numeric', month: 'long' })}.`);
-    void qc.invalidateQueries({ queryKey: qk.predictions });
+    // The server has to know the new date before it is asked for predictions.
+    const told = moved ? meApi.putCycle({ lastPeriodStart: start, cycleLength: cycle.cycleLength, periodLength: cycle.periodLength }).catch(() => undefined) : Promise.resolve();
+    void told.then(() => qc.invalidateQueries({ queryKey: qk.predictions }));
     onClose();
   };
 
@@ -51,13 +52,13 @@ export function LogDaySheet({ date, onClose }: { date: string | null; onClose: (
         <View style={{ gap: 8 }}>
           <SectionLabel>Flow</SectionLabel>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {FLOWS.map((f) => <Chip key={f.id} label={f.label} selected={flow === f.id} onPress={() => setFlow(f.id)} />)}
+            {FLOWS.map((f) => <Chip key={f.id} role="radio" label={f.label} selected={flow === f.id} onPress={() => setFlow(f.id)} />)}
           </View>
         </View>
         <View style={{ gap: 8 }}>
           <SectionLabel>Symptoms</SectionLabel>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {SYMPTOMS.map((s) => <Chip key={s.id} label={s.label} selected={syms.includes(s.id)} onPress={() => setSyms((p) => (p.includes(s.id) ? p.filter((x) => x !== s.id) : [...p, s.id]))} />)}
+            {SYMPTOMS.map((s) => <Chip key={s.id} role="checkbox" label={s.label} selected={syms.includes(s.id)} onPress={() => setSyms((p) => (p.includes(s.id) ? p.filter((x) => x !== s.id) : [...p, s.id]))} />)}
           </View>
         </View>
         <Text variant="bodySm" color="inkSubtle">Only you can see this unless you share it with a doctor.</Text>
@@ -74,13 +75,18 @@ export function SetupCycleSheet({ visible, onClose }: { visible: boolean; onClos
   const [start, setStart] = useState(cycle.lastPeriodStart ?? '');
   const [len, setLen] = useState(String(cycle.cycleLength));
   const [plen, setPlen] = useState(String(cycle.periodLength));
+  // Each opening starts from the dates in use now, not the ones from when Track was first drawn.
+  const [was, setWas] = useState(visible);
+  if (visible !== was) {
+    setWas(visible);
+    if (visible) { setStart(cycle.lastPeriodStart ?? ''); setLen(String(cycle.cycleLength)); setPlen(String(cycle.periodLength)); }
+  }
   const L = Number(len), P = Number(plen);
   const ok = !!start && L >= 20 && L <= 60 && P >= 1 && P <= 12;
 
   const save = () => {
     patchCycle({ lastPeriodStart: start, cycleLength: L, periodLength: P });
-    void meApi.putCycle({ lastPeriodStart: start, cycleLength: L, periodLength: P }).catch(() => undefined);
-    void qc.invalidateQueries({ queryKey: qk.predictions });
+    void meApi.putCycle({ lastPeriodStart: start, cycleLength: L, periodLength: P }).catch(() => undefined).then(() => qc.invalidateQueries({ queryKey: qk.predictions }));
     confirm();
     onClose();
   };

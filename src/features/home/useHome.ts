@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { things, type Facts } from './now';
-import { useAppointments, useCamps, useCareEvents, useHistoryRequests, useMeds, useMyCamps, useMyPrograms, useNextAppointment, useScreenings } from '@/features/queries';
+import { useAppointments, useCamps, useCareEvents, useHistoryRequests, useMeds, useMyCamps, useMyPrograms, useNextAppointment, usePredictions, useScreenings } from '@/features/queries';
 import { useProgramDays } from '@/features/programs/days';
 import { useNotesRead } from '@/features/consult/notesRead';
 import { dayOf, programById } from '@/data/programs';
 import { intakeApi } from '@/services/endpoints';
-import { cycleView, pregnancyView } from '@/lib/cycle';
+import { cycleView, learnedCycle, pregnancyView } from '@/lib/cycle';
 import { addDays, diffDays, today } from '@/lib/dates';
 import { useWho } from '@/lib/who';
 import { useApp } from '@/store/app';
@@ -21,7 +21,9 @@ export function useHome() {
   const forms = useQuery({ queryKey: ['intakes'], queryFn: intakeApi.list, retry: 0 }).data;
   const read = useNotesRead();
   const date = today();
-  const cv = cycleView(cycle); const pv = pregnancyView(pregnancy);
+  const ml = usePredictions(who.predictions && !pregnant && !!cycle.lastPeriodStart);
+  // Until the learned length is in, or has failed to load, no date is shown that might change a moment later.
+  const cv = cycleView(ml.isLoading ? { ...cycle, lastPeriodStart: null } : learnedCycle(cycle, ml.data)); const pv = pregnancyView(pregnancy);
   const recent = addDays(date, -14);
   const running = (programs ?? []).map((x) => programById(x.programId)).find((p) => { const d = p ? days.all[p.id] ?? [] : []; return p && days.ready && d.length < p.days && d[d.length - 1] !== date; });
   const done = running ? (days.all[running.id] ?? []).length : 0;

@@ -8,9 +8,9 @@ import { LineChart } from '@/ui/LineChart';
 import { useSnackbar } from '@/ui/Snackbar';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useApp } from '@/store/app';
-import { pregnancyView } from '@/lib/cycle';
+import { pregnancyView, sincePregnant } from '@/lib/cycle';
 import {
-  bmiCategory, categoryLabel, gainCorridorAtWeek, isPlausibleWeight, personalWeightView, pregnancyWeightView,
+  bmiCategory, gainCorridorAtWeek, isPlausibleWeight, personalWeightView, pregnancyWeightView,
 } from '@/lib/pregnancyWeight';
 import { fmt, today } from '@/lib/dates';
 import { confirm } from '@/lib/haptics';
@@ -33,6 +33,7 @@ export function WeightPane({ pregnancy: inPregnancy }: { pregnancy?: boolean }) 
   const patchPregnancy = useApp((s) => s.patchPregnancy);
   const [kg, setKg] = useState('');
   const [pre, setPre] = useState(preg.prePregnancyWeightKg ? String(preg.prePregnancyWeightKg) : '');
+  const [editing, setEditing] = useState(false);
   const [height, setHeight] = useState(preg.heightCm ? String(preg.heightCm) : '');
 
   const pv = pregnancyView(preg);
@@ -41,7 +42,7 @@ export function WeightPane({ pregnancy: inPregnancy }: { pregnancy?: boolean }) 
   const latest = [...logs].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
 
   const view = useMemo((): WeightView | null => {
-    if (inPregnancy) return hasStart && pv.known ? (pregnancyWeightView(logs, { prePregnancyWeightKg: preg.prePregnancyWeightKg, heightCm: preg.heightCm, currentWeek: pv.weeks }) as WeightView | null) : null;
+    if (inPregnancy) return hasStart && pv.known ? (pregnancyWeightView(sincePregnant(logs, pv.dueDate), { prePregnancyWeightKg: preg.prePregnancyWeightKg, heightCm: preg.heightCm, currentWeek: pv.weeks }) as WeightView | null) : null;
     return personalWeightView(logs, (d: string) => fmt(d)) as WeightView | null;
   }, [inPregnancy, hasStart, pv, logs, preg.prePregnancyWeightKg, preg.heightCm]);
 
@@ -66,12 +67,12 @@ export function WeightPane({ pregnancy: inPregnancy }: { pregnancy?: boolean }) 
   const saveStart = () => {
     const w = Number(pre), h = Number(height);
     if (!isPlausibleWeight(w) || h < 100 || h > 220) { snack.show('Please check your weight (kg) and height (cm).'); return; }
-    patchPregnancy({ prePregnancyWeightKg: w, heightCm: h }); confirm();
+    patchPregnancy({ prePregnancyWeightKg: w, heightCm: h }); setEditing(false); confirm();
   };
 
   return (
     <View style={{ gap: 14 }}>
-      {inPregnancy && !hasStart ? (
+      {inPregnancy && (!hasStart || editing) ? (
         <Card padded={16}>
           <Text variant="titleSm">Your starting point</Text>
           <Text variant="bodySm" color="inkMuted" style={{ marginTop: 4, marginBottom: 12 }}>Your weight before pregnancy and your height. These set which recommended range applies to you. They are not a target.</Text>
@@ -97,7 +98,7 @@ export function WeightPane({ pregnancy: inPregnancy }: { pregnancy?: boolean }) 
           </>
         ) : <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>{inPregnancy && !hasStart ? 'Add your starting point to see your range.' : 'Log your weight a few times to see how it moves.'}</Text>}
         {status && status !== 'within' ? <Text variant="bodySm" style={{ marginTop: 10, color: c.warningInk }}>This is worth mentioning to your doctor at your next visit. One reading rarely means anything on its own.</Text> : null}
-        {inPregnancy && hasStart ? <Text variant="labelSm" weight="regular" color="inkSubtle" style={{ marginTop: 8 }}>Starting category: {categoryLabel(bmiCategory(preg.prePregnancyWeightKg, preg.heightCm))}</Text> : null}
+        {inPregnancy && hasStart && !editing ? <Button label="Change your starting weight or height" variant="text" size="sm" onPress={() => setEditing(true)} /> : null}
       </Card>
 
       <Card padded={16}>

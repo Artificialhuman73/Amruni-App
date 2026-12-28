@@ -66,6 +66,8 @@ export function useCareEvents() {
   const q = useQuery({ queryKey: qk.careEvents, queryFn: careApi.events });
   return { ...q, events: q.data?.events ?? [], unread: q.data?.unread ?? 0 };
 }
+/** What the server has learned from her logged cycles. Not asked for when nothing should be predicted. */
+export const usePredictions = (on: boolean) => useQuery({ queryKey: qk.predictions, queryFn: meApi.cyclePredictions, enabled: on, retry: 1 });
 export const useScreenings = () => useQuery({ queryKey: ['screenings'], queryFn: meApi.screenings });
 export const useMyCamps = () => useQuery({ queryKey: ['my-camps'], queryFn: campApi.mine });
 export const useProducts = () => useQuery({ queryKey: ['products'], queryFn: shopApi.products });

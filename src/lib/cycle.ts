@@ -67,6 +67,52 @@ export function cycleView(c: CycleState, now: string = today()): CycleView {
   };
 }
 
+/** Nothing is guessed for someone whose periods have stopped. What she logged still shows. */
+export const withoutGuesses = (v: CycleView): CycleView => ({ ...none, periodDays: v.periodDays, stale: v.stale });
+
+type Learned = { ready?: boolean; cycleLength?: { predicted: number } } | null;
+/**
+ * Her cycle with the length learned from her own dates, once there is one. The
+ * length typed in at the start is 28 for most people, and calling a 35 day cycle
+ * late every month would be both wrong and frightening.
+ */
+export function learnedCycle(c: CycleState, ml?: Learned): CycleState {
+  const n = ml?.ready ? Math.round(ml.cycleLength?.predicted ?? 0) : 0;
+  return n >= 15 && n <= 90 ? { ...c, cycleLength: n } : c;
+}
+
+const bleeds = (flow?: string | null) => !!flow && flow !== 'none' && flow !== 'spotting';
+/** Days between bleeding that still belong to one period. */
+const GAP = 7;
+/** Bleeding sooner than this after a period started is bleeding between periods, not a new one. */
+const SOONEST = 15;
+
+/**
+ * Where the last period started, once one day has been logged or changed.
+ *   Spotting never starts a period.
+ *   Days can be filled in any order: an earlier day of the same period moves the start back.
+ *   Taking back the day a period started on finds the start again from what is left.
+ */
+export function startAfterLog(c: CycleState, date: string, flow: string | null): string | null {
+  const last = c.lastPeriodStart;
+  const had = bleeds(c.loggedDays[date]?.flow);
+  const days = Object.keys(c.loggedDays).filter((d) => d !== date && bleeds(c.loggedDays[d].flow));
+  if (bleeds(flow)) days.push(date);
+  days.sort();
+  const first = (d: string) => days.reduceRight((at, x) => (x < at && diffDays(x, at) <= GAP ? x : at), d);
+  if (bleeds(flow)) {
+    const from = first(date);
+    if (!last) return from;
+    const since = diffDays(last, from);
+    return since >= SOONEST || (since < 0 && since >= -GAP) ? from : last;
+  }
+  if (!had || date !== last) return last;
+  const after = days.find((d) => d > date && diffDays(date, d) <= GAP);
+  if (after) return after;
+  const before = days.filter((d) => d < date).at(-1);
+  return before ? first(before) : null;
+}
+
 export const PHASES: Record<Phase, { name: string; desc: string }> = {
   menstrual: { name: 'Menstrual phase', desc: 'Rest and gentle movement. Iron-rich foods help.' },
   follicular: { name: 'Follicular phase', desc: 'Energy rising. A good time for new starts.' },
@@ -96,7 +142,8 @@ export type PregnancyView =
  */
 export function pregnancyView(p: PregnancyState, now: string = today()): PregnancyView {
   if (!p.lastPeriodStart && !p.dueDateOverride) return { known: false };
-  const lmp = p.lastPeriodStart ?? addDays(p.dueDateOverride as string, -280);
+  // A doctor's due date usually comes from a scan, so it sets the week too, not only the due date.
+  const lmp = p.dueDateOverride ? addDays(p.dueDateOverride, -280) : (p.lastPeriodStart as string);
   const dueDate = p.dueDateOverride ?? addDays(lmp, 280);
   const days = diffDays(lmp, now);
   const weeks = Math.max(0, Math.min(42, Math.floor(days / 7)));
@@ -107,5 +154,8 @@ export function pregnancyView(p: PregnancyState, now: string = today()): Pregnan
     progress: Math.max(0, Math.min(1, days / 280)),
   };
 }
+
+/** Weights from before this pregnancy say nothing about the gain in it. */
+export const sincePregnant = <T extends { date: string }>(logs: T[], dueDate: string) => logs.filter((l) => l.date >= addDays(dueDate, -280));
 
 export const TRIMESTER = { 1: 'First trimester', 2: 'Second trimester', 3: 'Third trimester' } as const;
