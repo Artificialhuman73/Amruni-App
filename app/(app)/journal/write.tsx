@@ -25,7 +25,7 @@ import { captureContext } from '@/features/journal/context';
 import { promptsFor } from '@/features/journal/prompts';
 import { PROSE } from '@/features/journal/type';
 import { askWeather, weatherLine } from '@/features/journal/weather';
-import { tagLabel } from '@/features/community/tags';
+import { tagLabel, tagsFor } from '@/features/community/tags';
 import { fmt, timeLabel, today } from '@/lib/dates';
 import { isOnline } from '@/lib/network';
 import { useTr } from '@/lib/i18n';
@@ -261,7 +261,7 @@ export default function Write() {
           {allTags.data?.length ? (
             <Section title="Tags">
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {allTags.data.map((t) => <Chip key={t.id} label={tagLabel(t.id, t.label)} selected={tags.includes(t.id)} onPress={() => { tap(); toggle(t.id); }} />)}
+                {tagsFor(allTags.data, who.cycles).map((t) => <Chip key={t.id} role="checkbox" label={tagLabel(t.id, t.label)} selected={tags.includes(t.id)} onPress={() => { tap(); toggle(t.id); }} />)}
               </View>
             </Section>
           ) : null}
