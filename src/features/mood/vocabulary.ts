@@ -9,16 +9,16 @@ export const WORDS: Record<string, string[]> = {
   '-2': ['Drained', 'Irritable', 'Anxious', 'Achy', 'Worried', 'Restless', 'Angry', 'Lonely', 'Discouraged', 'Guilty', 'Resentful', 'Stretched thin'],
   '-1': ['Tired', 'Uneasy', 'Sensitive', 'Low', 'Distracted', 'Impatient', 'Flat', 'Unsettled', 'Self-conscious', 'Homesick', 'Bored', 'Wistful'],
   '0': ['Calm', 'Steady', 'Quiet', 'Reflective', 'Unsure', 'Waiting', 'Even', 'Patient', 'Detached', 'Ordinary', 'Watchful', 'In between'],
-  '1': ['Content', 'Hopeful', 'Relieved', 'Comfortable', 'Grateful', 'Rested', 'Settled', 'Encouraged', 'Curious', 'Light', 'Cared for', 'Capable'],
+  '1': ['Content', 'Hopeful', 'Relieved', 'Comfortable', 'Grateful', 'Rested', 'Settled', 'Encouraged', 'Curious', 'Lighthearted', 'Cared for', 'Capable'],
   '2': ['Peaceful', 'Joyful', 'Connected', 'Energised', 'Warm', 'Confident', 'Proud', 'Affectionate', 'Playful', 'Focused', 'Generous', 'Safe'],
-  '3': ['Radiant', 'Elated', 'Amazed', 'Overjoyed', 'Powerful', 'Free', 'Alive', 'Blessed', 'Fearless', 'In love', 'Unstoppable', 'Complete'],
+  '3': ['Radiant', 'Elated', 'Amazed', 'Overjoyed', 'Powerful', 'Carefree', 'Alive', 'Blessed', 'Fearless', 'In love', 'Unstoppable', 'Complete'],
 };
 
 export const PREGNANCY_WORDS: Record<string, string[]> = {
   '-3': ['Frightened for the baby', 'Overwhelmed', 'Exhausted', 'Nauseous', 'Alone', 'Panicked', 'Numb', 'Desperate', 'Ashamed', 'Trapped', 'Grieving', 'Furious'],
   '-2': ['Uncomfortable', 'Drained', 'Anxious', 'Achy', 'Worried', 'Restless', 'Angry', 'Lonely', 'Discouraged', 'Guilty', 'Resentful', 'Stretched thin'],
   '2': ['Peaceful', 'Joyful', 'Connected', 'Energised', 'Glowing', 'Confident', 'Proud', 'Affectionate', 'Playful', 'Focused', 'Generous', 'Safe'],
-  '3': ['Radiant', 'Elated', 'Blessed', 'Amazed', 'Overjoyed', 'Powerful', 'Alive', 'Free', 'Fearless', 'In love', 'Unstoppable', 'Complete'],
+  '3': ['Radiant', 'Elated', 'Blessed', 'Amazed', 'Overjoyed', 'Powerful', 'Alive', 'Carefree', 'Fearless', 'In love', 'Unstoppable', 'Complete'],
 };
 
 export type FactorGroup = { label: string; items: string[] };

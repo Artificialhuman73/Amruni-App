@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { Screen, AppBar } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { authApi } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { useApp } from '@/store/app';
+import { useSnackbar } from '@/ui/Snackbar';
 import { confirm, warn } from '@/lib/haptics';
 import { prettyPhone } from '@/lib/phone';
 
@@ -32,11 +33,22 @@ export default function Otp() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const snack = useSnackbar();
+  // Counted from a moment in time: the phone stops timers while the code is being read in the messages app.
+  const [until, setUntil] = useState(() => Date.now() + RESEND * 1000);
   const [left, setLeft] = useState(RESEND);
+  const shake = useSharedValue(0);
+  const shaken = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
   const [dev, setDev] = useState(devCode);
   const input = useRef<InputRef>(null);
 
-  useEffect(() => { const id = setInterval(() => setLeft((n) => (n > 0 ? n - 1 : 0)), 1000); return () => clearInterval(id); }, []);
+  useEffect(() => {
+    const look = () => setLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+    look();
+    const id = setInterval(look, 1000);
+    const app = AppState.addEventListener('change', (s) => { if (s === 'active') look(); });
+    return () => { clearInterval(id); app.remove(); };
+  }, [until]);
   useEffect(() => { const id = setTimeout(() => input.current?.focus(), 250); return () => clearTimeout(id); }, []);
 
   const verify = async (value: string) => {
@@ -51,6 +63,9 @@ export default function Otp() {
       warn();
       setError(apiError(e, 'That code did not work. Check it and try again.'));
       setCode('');
+      // Side to side, like shaking a head. Skipped by the library when motion is reduced.
+      shake.value = withSequence(...[-8, 8, -5, 5, 0].map((x) => withTiming(x, { duration: 60, easing: Easing.inOut(Easing.quad) })));
+      input.current?.focus();
     } finally { setBusy(false); }
   };
 
@@ -64,7 +79,8 @@ export default function Otp() {
     if (left > 0) return;
     try {
       const res = await authApi.requestOtp(phone);
-      setLeft(RESEND); setError(null);
+      setUntil(Date.now() + RESEND * 1000); setError(null); setCode('');
+      confirm(); snack.show('A new code is on its way.');
       if (res.devCode) setDev(res.devCode);
     } catch (e) { setError(apiError(e)); }
   };
@@ -80,6 +96,7 @@ export default function Otp() {
         <Text variant="bodyLg" weight="semi" color="brand" onPress={() => router.back()} accessibilityRole="link">Change number</Text>
       </Text>
 
+      <Animated.View style={shaken}>
       <Pressable onPress={() => input.current?.focus()} accessibilityLabel="One-time code" accessibilityRole="none" style={styles.boxes}>
         {Array.from({ length: LEN }, (_, i) => {
           const ch = code[i];
@@ -91,6 +108,7 @@ export default function Otp() {
           );
         })}
       </Pressable>
+      </Animated.View>
       <TextInput
         ref={input}
         value={code}
