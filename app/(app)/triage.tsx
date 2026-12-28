@@ -14,11 +14,13 @@ import { NOW, concernsFor, type Concern } from '@/data/triage';
 import { toolById } from '@/data/tools';
 import { useDoctors } from '@/features/queries';
 import { specLabel } from '@/lib/specialty';
+import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
 import { useTr } from '@/lib/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function Triage() {
+  usePrivateScreen();
   const router = useRouter();
   const { c } = useTheme();
   const who = useWho();

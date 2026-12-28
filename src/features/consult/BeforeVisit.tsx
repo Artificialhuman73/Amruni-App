@@ -10,12 +10,14 @@ import { intakeApi, type Appointment } from '@/services/endpoints';
 import { doctorName, startOf } from '@/lib/appointments';
 import { addToCalendar } from '@/lib/calendar';
 import { askForReminders, remindersAllowed } from '@/lib/reminders';
+import { useWho } from '@/lib/who';
 
 /** The few things worth doing before the call, with what is already done marked done. */
 export function BeforeVisit({ a }: { a: Appointment }) {
   const router = useRouter();
   const snack = useSnackbar();
-  const form = formForSpecialty(a.doctor?.specialty);
+  const { cycles } = useWho();
+  const form = formForSpecialty(a.doctor?.specialty, cycles);
   const sent = useQuery({ queryKey: ['intakes'], queryFn: intakeApi.list, retry: 0 });
   const on = useQuery({ queryKey: ['reminders-allowed'], queryFn: remindersAllowed });
   const done = (sent.data ?? []).some((x) => x.appointmentId === a.appointmentId);
