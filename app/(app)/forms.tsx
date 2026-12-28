@@ -6,9 +6,11 @@ import { LinkRow } from '@/ui/Rows';
 import { FORMS, formById } from '@/data/caseHistory';
 import { intakeApi } from '@/services/endpoints';
 import { fmt } from '@/lib/dates';
+import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
 
 export default function Forms() {
+  usePrivateScreen();
   const router = useRouter();
   const { cycles } = useWho();
   const mine = useQuery({ queryKey: ['intakes'], queryFn: intakeApi.list }).data ?? [];

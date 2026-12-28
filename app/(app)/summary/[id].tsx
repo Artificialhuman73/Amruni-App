@@ -12,6 +12,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { bookingApi } from '@/services/endpoints';
 import { doctorName, whenLabel } from '@/lib/appointments';
 import { fmt } from '@/lib/dates';
+import { usePrivateScreen } from '@/lib/privacy';
 import { markNotesRead } from '@/features/consult/notesRead';
 
 /**
@@ -20,6 +21,7 @@ import { markNotesRead } from '@/features/consult/notesRead';
  * set apart with a dashed outline, so she can always tell advice from app.
  */
 export default function Summary() {
+  usePrivateScreen();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { c } = useTheme();

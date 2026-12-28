@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { loadToken, readJSON, saveToken, writeJSON, removeKey } from '@/lib/storage';
 import { setAuthToken, setUnauthorizedHandler } from '@/services/http';
 import { authApi, meApi, profileApi, type MePayload, type Profile } from '@/services/endpoints';
-import { clearOutbox } from '@/services/outbox';
+import { waitingUnder, clearOutbox } from '@/services/outbox';
 import { clearReadCache } from '@/services/readCache';
 import { stageFromServer, toServerStage, type GoalId, type Stage } from '@/lib/lifeStage';
 import type { CycleState, PregnancyState } from '@/lib/cycle';
@@ -137,7 +137,9 @@ export const useApp = create<State>((set, get) => {
       if (!s.token || !s.serverSynced) return;
       try {
         await meApi.syncState(snapshotOf(s));
-        set({ dirty: false });
+        // Something changed while this was on its way: that part has not been sent yet.
+        const n = get();
+        if (n.cycle === s.cycle && n.pregnancy === s.pregnancy && n.settings === s.settings && n.user === s.user && n.prefs.stage === s.prefs.stage) set({ dirty: false });
       } catch { /* tried again when the app or the signal comes back */ }
     }, 700);
   };
@@ -221,7 +223,15 @@ export const useApp = create<State>((set, get) => {
           set({ serverSynced: true, health: payload.health ?? s.health });
           syncSoon();
         } else {
-          set({ ...fromServer(payload, s.phone, s), serverSynced: true });
+          const next = fromServer(payload, s.phone, s);
+          // Days logged without a signal and not sent yet are newer than the server's copy.
+          const days = waitingUnder('/me/cycle/logs/');
+          if (days.length && next.cycle) {
+            const logged = { ...next.cycle.loggedDays };
+            for (const d of days) { if (s.cycle.loggedDays[d]) logged[d] = s.cycle.loggedDays[d]; else delete logged[d]; }
+            next.cycle = { ...next.cycle, loggedDays: logged };
+          }
+          set({ ...next, serverSynced: true });
         }
         await pullProfile();
       } catch { /* offline or 401 (handled): keep what we have */ }

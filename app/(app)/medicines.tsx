@@ -18,6 +18,7 @@ import { qk, useMeds } from '@/features/queries';
 import { medsApi, type Medication, type MedsToday } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { clock, today } from '@/lib/dates';
+import { usePrivateScreen } from '@/lib/privacy';
 import { askForReminders } from '@/lib/reminders';
 import { confirm, tap } from '@/lib/haptics';
 import { useApp } from '@/store/app';
@@ -76,6 +77,7 @@ function MedSheet({ med, open, onClose }: { med: Medication | null; open: boolea
 }
 
 export default function Medicines() {
+  usePrivateScreen();
   const { c } = useTheme();
   const qc = useQueryClient();
   const snack = useSnackbar();

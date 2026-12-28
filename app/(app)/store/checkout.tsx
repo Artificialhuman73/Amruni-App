@@ -52,7 +52,7 @@ export default function Checkout() {
     </Page>
   );
   if (q.isLoading) return <Page title="Your basket"><Loading /></Page>;
-  if (!lines.length) return <Page title="Your basket"><EmptyState icon={ShoppingBag} title="Nothing here yet" action="See the store" onAction={() => router.dismissTo('/store')} />{sheet}</Page>;
+  if (!lines.length && !busy) return <Page title="Your basket"><EmptyState icon={ShoppingBag} title="Nothing here yet" action="See the store" onAction={() => router.dismissTo('/store')} />{sheet}</Page>;
   return (
     <Page title="Your basket" footer={<Button label={`Pay ${rupees(total)}`} loading={busy} onPress={go} />}>
       <Card padded={16}>

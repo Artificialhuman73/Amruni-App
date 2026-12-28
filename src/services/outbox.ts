@@ -21,7 +21,7 @@ type Entry = { id: string; method: Method; url: string; body?: unknown; at: numb
 
 let queue: Entry[] = [];
 let loaded = false;
-let flushing = false;
+let flushing: Promise<void> | null = null;
 const listeners = new Set<(n: number) => void>();
 
 const notify = () => listeners.forEach((fn) => { try { fn(queue.length); } catch { /* a bad listener can't break sync */ } });
@@ -62,26 +62,29 @@ export async function queueMutation<T = unknown>(
   return (optimistic ?? ({ pending: true } as unknown)) as T;
 }
 
-export async function flushOutbox() {
-  if (flushing || !isOnline() || !queue.length) return;
-  flushing = true;
-  try {
-    // In the order they were made. One that this server cannot take yet keeps its place without holding up the rest.
-    for (const next of [...queue]) {
-      if (!queue.includes(next)) continue;
-      try {
-        await api.request({ method: next.method, url: next.url, data: next.body });
-      } catch (err) {
-        const status = (err as { response?: { status?: number } }).response?.status;
-        if (next.retryNotFound && (status === 404 || status === 405)) continue;
-        if (!isClientRejection(err, next.retryNotFound)) break; // still offline: keep it, try later
-      }
-      queue = queue.filter((x) => x !== next);
-      persist();
-      notify();
+/** Sends what is waiting. Called twice at once, both callers wait for the same send. */
+export function flushOutbox(): Promise<void> {
+  flushing ??= send().finally(() => { flushing = null; });
+  return flushing;
+}
+/** The last part of every waiting address under `prefix`, such as the days of cycle logs that have not been sent. */
+export const waitingUnder = (prefix: string) => queue.filter((x) => x.url.startsWith(prefix)).map((x) => x.url.slice(prefix.length));
+
+async function send() {
+  if (!isOnline() || !queue.length) return;
+  // In the order they were made. One that this server cannot take yet keeps its place without holding up the rest.
+  for (const next of [...queue]) {
+    if (!queue.includes(next)) continue;
+    try {
+      await api.request({ method: next.method, url: next.url, data: next.body });
+    } catch (err) {
+      const status = (err as { response?: { status?: number } }).response?.status;
+      if (next.retryNotFound && (status === 404 || status === 405)) continue;
+      if (!isClientRejection(err, next.retryNotFound)) break; // still offline: keep it, try later
     }
-  } finally {
-    flushing = false;
+    queue = queue.filter((x) => x !== next);
+    persist();
+    notify();
   }
 }
 
@@ -92,10 +95,12 @@ export async function clearOutbox() {
 }
 
 /** Call once at launch. Resolves when what was waiting has been sent, or could not be. */
-export async function startOutbox() {
+export async function startOutbox(onOldProfile: () => void) {
   if (!loaded) {
-    // The profile used to wait here too. An old copy sent late would undo newer changes.
-    queue = (await readJSON<Entry[]>(KEY, [])).filter((x) => x.url !== '/me/profile');
+    const saved = await readJSON<Entry[]>(KEY, []);
+    // The profile used to wait here too. An old copy sent late would undo newer changes, so the phone's own copy is sent instead.
+    queue = saved.filter((x) => x.url !== '/me/profile');
+    if (queue.length !== saved.length) { onOldProfile(); persist(); }
     loaded = true;
     notify();
   }

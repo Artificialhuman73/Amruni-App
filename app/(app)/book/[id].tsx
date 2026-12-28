@@ -19,6 +19,7 @@ import { apiError, statusOf } from '@/services/http';
 import { prettyPhone } from '@/lib/phone';
 import { finishPaid, PaidError, type Settled } from '@/lib/unfinished';
 import { useApp } from '@/store/app';
+import { useWho } from '@/lib/who';
 import { fmt } from '@/lib/dates';
 import { rupees, specLabel } from '@/lib/specialty';
 import { confirm, warn } from '@/lib/haptics';
@@ -31,6 +32,7 @@ import { confirm, warn } from '@/lib/haptics';
  * duplicate appointment (SRS NFR-009). The server holds the slot for ~10 minutes.
  */
 export default function Book() {
+  const who = useWho();
   const { id, mode: modeParam, slotId } = useLocalSearchParams<{ id: string; mode?: string; slotId?: string }>();
   const mode = modeParam === 'chat' ? 'chat' : 'video';
   const router = useRouter();
@@ -118,7 +120,7 @@ export default function Book() {
           {slot ? <Text variant="label" weight="semi" style={{ marginTop: 12 }}>{fmt(slot.date, { weekday: 'long', day: 'numeric', month: 'long' })} · {slot.time.toLowerCase()}</Text> : null}
         </Card>
 
-        <Field label="Reason for visit" value={reason} onChangeText={setReason} multiline placeholder="e.g. general check-up, menstrual cramps, bloating…" hint="A sentence is enough. Only your doctor sees this." />
+        <Field label="Reason for visit" value={reason} onChangeText={setReason} multiline placeholder={who.cycles ? 'e.g. general check-up, menstrual cramps, bloating…' : 'e.g. general check-up, poor sleep, stomach trouble…'} hint="A sentence is enough. Only your doctor sees this." />
 
         {mental ? (
           <Card padded={14}>

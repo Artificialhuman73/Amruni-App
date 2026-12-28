@@ -13,7 +13,7 @@ const stubs: Record<string, string> = {
   './http': mod('export const api = { request: async ({ url }) => { const f = globalThis.fake; if (!f.online) throw { code: "ERR_NETWORK" }; if (f.missing.includes(url)) throw { response: { status: 404 } }; f.sent.push(url); return { data: {} }; } };'),
 };
 registerHooks({ resolve: (spec, ctx, next) => (stubs[spec] ? { url: stubs[spec], shortCircuit: true } : next(spec, ctx)) });
-const { queueMutation, flushOutbox, pendingCount } = await import('../src/services/outbox.ts');
+const { queueMutation, flushOutbox, pendingCount, waitingUnder } = await import('../src/services/outbox.ts');
 
 test('a change the server cannot take yet never holds up the ones behind it', async () => {
   await queueMutation({ method: 'post', url: '/me/consents', retryNotFound: true });
@@ -27,4 +27,16 @@ test('a change the server cannot take yet never holds up the ones behind it', as
   fake.missing = [];
   await flushOutbox();
   assert.equal(pendingCount(), 0);
+});
+
+test('two callers wait for the same send, and unsent cycle days can be named', async () => {
+  fake.online = false; fake.sent = [];
+  await queueMutation({ method: 'put', url: '/me/cycle/logs/2026-12-27' });
+  await queueMutation({ method: 'delete', url: '/me/cycle/logs/2026-12-26' });
+  assert.deepEqual(waitingUnder('/me/cycle/logs/'), ['2026-12-27', '2026-12-26']);
+  fake.online = true;
+  void flushOutbox();
+  await flushOutbox(); // the second caller must not go on before the days have arrived
+  assert.deepEqual(fake.sent, ['/me/cycle/logs/2026-12-27', '/me/cycle/logs/2026-12-26']);
+  assert.deepEqual(waitingUnder('/me/cycle/logs/'), []);
 });
