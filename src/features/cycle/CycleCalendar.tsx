@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Card } from '@/ui/Surface';
 import { Text } from '@/ui/Text';
+import { useTr } from '@/lib/i18n';
 import { IconButton } from '@/ui/IconButton';
 import { ChevronLeft, ChevronRight } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -10,7 +11,7 @@ import type { CycleState, CycleView } from '@/lib/cycle';
 import type { CyclePredictions } from '@/services/endpoints';
 import { tap } from '@/lib/haptics';
 
-const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /**
@@ -23,6 +24,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  * A small dot marks a day she logged symptoms.
  */
 export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycle: CycleState; view: CycleView; ml?: CyclePredictions; onDay: (date: string) => void; guesses?: boolean }) {
+  const tr = useTr();
   const { c } = useTheme();
   const t = today();
   const [ty, tm] = t.split('-').map(Number);
@@ -49,7 +51,7 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
         <IconButton icon={ChevronRight} label="Next month" onPress={() => step(1)} />
       </View>
       <View style={{ flexDirection: 'row' }}>
-        {WEEK.map((w, i) => <Text key={i} variant="labelSm" color="inkSubtle" align="center" style={{ flex: 1, height: 24 }}>{w}</Text>)}
+        {WEEK.map((w) => <Text key={w} variant="labelSm" color="inkSubtle" align="center" style={{ flex: 1, height: 24 }}>{tr(w) === w ? w[0] : tr(w)}</Text>)}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {cells.map((date, i) => {

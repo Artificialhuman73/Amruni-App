@@ -29,3 +29,7 @@ test('every self-check name and result can be read in Kannada', async () => {
     for (const a of runs) { const r = t.result(a); has(r.headline); has(r.body); for (const l of r.lines ?? []) { has(l.label); has(l.value); if (l.note) has(l.note); } }
   }
 });
+test('the lines Home builds from times and names are read in Kannada', () => {
+  for (const s of ['Get ready for Dr. Example One', 'Tomorrow · 10:00 am · Video. A short health form saves time on the call.', 'Tomorrow · 10:00 am · Chat', 'Today · 8:13 pm', '3 moments logged today', '1 tab, due 9:00 pm', 'Day 13, next period around 10 to 17 Jan', 'Day 27, next period around 30 Dec to 1 Jan', 'Week 24'])
+    assert.ok(KN_PATTERNS.some(([re]) => re.test(s)), s);
+});

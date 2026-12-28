@@ -98,8 +98,9 @@ function HomeUsual() {
   const known = !!moods.data && !!contacts.data && !!h.meds.data && !!h.visits;
   // The mood card above already asks how she feels, so it counts here but is not listed twice.
   const starting = known && steps.filter((s) => s.done).length + (moods.data?.length ? 1 : 0) < 2;
-  // Offered here only while it is about her. Learn keeps both for everyone else.
-  const focus = !h.who.cycles ? null : ['menopause', 'perimenopause'].includes(h.stage ?? '') ? FOCUS.find((f) => f.id === 'menopause') : h.stage === 'postnatal' ? FOCUS.find((f) => f.id === 'postnatal') : null;
+  // Both topics stay in sight, small, with the one about her stage first (AA-36). Adults only: menopause means little at fifteen.
+  const mine = ['menopause', 'perimenopause'].includes(h.stage ?? '') ? 'menopause' : 'postnatal';
+  const topics = h.who.cycles && !h.who.minor ? [...FOCUS].sort((x, y) => Number(y.id === mine) - Number(x.id === mine)) : [];
 
   return (
     <Screen tabbed scrollProps={{ refreshControl: <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.brand} colors={[c.brand]} /> }}>
@@ -130,11 +131,14 @@ function HomeUsual() {
 
         {starting ? <Section title="A good start"><Group>{steps.filter((s) => !s.done).slice(0, 2).map((s, i, x) => <LinkRow key={s.title} icon={s.icon} tone="brand" title={s.title} value={s.value} onPress={() => go(s.href)} last={i === x.length - 1} />)}</Group></Section> : null}
 
-        {focus ? (
-          <Card padded={18} tint={c.mauveSoft} borderColor="transparent" onPress={() => go({ pathname: '/focus/[id]', params: { id: focus.id } })} label={`${focus.title}. ${focus.card}`} style={{ borderRadius: 24 }}>
-            <Text variant="title">{focus.title}</Text>
-            <Text variant="bodySm" color="inkMuted" style={{ marginTop: 4 }}>{focus.card}</Text>
-          </Card>
+        {topics.length ? (
+          <View style={{ flexDirection: large ? 'column' : 'row', gap: 12 }}>
+            {topics.map((f) => (
+              <Card key={f.id} padded={16} tint={f.id === 'postnatal' ? c.brandSoft : c.mauveSoft} borderColor="transparent" onPress={() => go({ pathname: '/focus/[id]', params: { id: f.id } })} label={`${f.title}. ${f.card}`} style={{ flex: large ? undefined : 1, borderRadius: 22 }}>
+                <Text variant="body" weight="bold">{f.title}</Text>
+              </Card>
+            ))}
+          </View>
         ) : null}
 
         <Group>
