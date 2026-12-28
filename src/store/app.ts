@@ -90,6 +90,13 @@ type State = Data & {
 };
 
 const STORE_KEY = 'amruni_state_v2';
+/** Signed in and set up, read from the phone itself: a link can arrive before the store has loaded. */
+export async function readyOnDisk(): Promise<boolean> {
+  try {
+    const [saved, token] = await Promise.all([readJSON<Partial<Data> | null>(STORE_KEY, null), loadToken()]);
+    return Boolean(token && saved?.user?.isOnboarded);
+  } catch { return false; }
+}
 /** Unsent drafts and per-person device notes. They go when the person signs out. */
 export const DEVICE_KEYS = ['amruni_onboarding', 'amruni_form_drafts', 'amruni_journal_draft', 'amruni_last_weather', 'amruni_program_days', 'amruni_cart', 'amruni_reminders', 'amruni_notes_read',
   // Half-finished self-checks: answers about someone's mind must not outlive their sign-in.
