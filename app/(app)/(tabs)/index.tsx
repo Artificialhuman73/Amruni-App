@@ -12,14 +12,13 @@ import { Press } from '@/ui/Press';
 import { OfflineBanner, Skeleton } from '@/ui/Feedback';
 import { IconTile, LinkRow, useTone, type Tone } from '@/ui/Rows';
 import { useSnackbar } from '@/ui/Snackbar';
-import { Baby, Bell, BookOpen, Calendar, ClipboardList, Droplet, FileText, Flower2, HandHeart, HeartPulse, Leaf, MapPin, MessageCircle, Package, Phone, Pill, ShieldCheck, Sprout, Star, Stethoscope, UserPlus, Users, Video } from '@/ui/icons';
+import { Baby, BookOpen, Calendar, ClipboardList, Droplet, FileText, Flower2, HeartPulse, LayoutGrid, Leaf, MapPin, MessageCircle, Phone, Pill, ShieldCheck, Sprout, Stethoscope, UserPlus, Users, Video } from '@/ui/icons';
 import { PhotoAvatar } from '@/features/profile/PhotoAvatar';
 import { MoodCard } from '@/features/mood/MoodCard';
 import { LEAD, type Kind, type Thing } from '@/features/home/now';
 import { useHome } from '@/features/home/useHome';
 import { qk, useMoods, useSosContacts } from '@/features/queries';
 import { FOCUS } from '@/data/focus';
-import { SHELF } from '@/data/learn';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
 import { PHASES } from '@/lib/cycle';
@@ -28,7 +27,6 @@ import { doctorName, whenLabel } from '@/lib/appointments';
 import { medsApi, type MedsToday } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { confirm } from '@/lib/haptics';
-import { useLayout } from '@/ui/layout';
 
 const ICON: Record<Kind, typeof Stethoscope> = { join: Video, request: ShieldCheck, dose: Pill, visit: Calendar, form: ClipboardList, notes: FileText, period: Droplet, postnatal: HeartPulse, camp: MapPin, pregnancy: Baby, program: Sprout, care: Users };
 
@@ -51,7 +49,7 @@ function Lead({ t, onTake }: { t: Thing; onTake: (d: MedsToday) => void }) {
   const open = () => router.push(t.href);
   return (
     <Animated.View key={t.kind + t.title} entering={still ? undefined : FadeInDown.duration(420)} exiting={still ? undefined : FadeOut.duration(160)}>
-      <Card padded={20} tint={bg} borderColor="transparent" onPress={open} label={`${t.title}. ${t.body}`} style={{ borderRadius: 26 }}>
+      <Card padded={20} tint={bg} borderColor="transparent" onPress={open} accessible={false} style={{ borderRadius: 26 }}>
         <Text variant="headline" style={{ fontSize: 25, lineHeight: 31 }}>{t.title}</Text>
         <Text variant="body" color="inkMuted" style={{ marginTop: 4 }}>{t.body}</Text>
         <View style={{ flexDirection: 'row', marginTop: 18 }}><Button label={t.action} size="md" icon={t.kind === 'join' ? Video : undefined} onPress={() => (t.dose ? onTake(t.dose) : open())} style={{ paddingHorizontal: 22 }} /></View>
@@ -77,7 +75,6 @@ export default function Home() {
 function HomeUsual() {
   const router = useRouter();
   const { c } = useTheme();
-  const { wide } = useLayout();
   const qc = useQueryClient();
   const name = useApp((s) => s.user.name);
   const [busy, setBusy] = useState(false);
@@ -88,19 +85,18 @@ function HomeUsual() {
   const refresh = async () => { setBusy(true); try { await qc.invalidateQueries(); } finally { setBusy(false); } };
 
   const lead = h.list[0] && h.list[0].score >= LEAD ? h.list[0] : null;
-  const also = h.list.filter((t) => t !== lead).slice(0, 3);
-  const phase = !h.pregnant && h.who.predictions && h.cv.phase && lead?.kind !== 'period' ? h.cv : null;
+  const also = h.list.filter((t) => t !== lead).slice(0, 2);
+  const phase = !h.pregnant && h.who.predictions && h.cv.phase && !h.list.some((t) => t.kind === 'period') ? h.cv : null;
   const steps = [
-    { done: !!moods.data?.length, title: 'Log how you feel', value: 'About a minute', icon: Flower2, href: '/mood' as Href },
     { done: !!contacts.data?.length, title: 'Add an emergency contact', value: 'So SOS has someone to reach', icon: UserPlus, href: '/sos' as Href },
     { done: !!h.meds.medications.length, title: 'Add your medicines', value: 'We will remind you', icon: Pill, href: '/medicines' as Href },
     { done: !!h.visits?.length, title: 'See who can help you', value: 'Pick what is troubling you', icon: Stethoscope, href: '/triage' as Href },
   ];
   const known = !!moods.data && !!contacts.data && !!h.meds.data && !!h.visits;
-  const starting = known && steps.filter((s) => s.done).length < 2;
-  const focus = h.who.cycles
-    ? [...FOCUS].sort((a, b) => Number(b.id === 'menopause') * Number(['menopause', 'perimenopause'].includes(h.stage ?? '')) - Number(a.id === 'menopause') * Number(['menopause', 'perimenopause'].includes(h.stage ?? ''))).map((f) => ({ key: f.id, title: f.title, line: f.card, href: { pathname: '/focus/[id]', params: { id: f.id } } as Href }))
-    : SHELF.filter((x) => x.id === 'low-mood' || x.id === 'bp').map((x) => ({ key: x.id, title: x.title, line: x.summary ?? '', href: { pathname: '/learn/[id]', params: { id: x.id } } as Href }));
+  // The mood card above already asks how she feels, so it counts here but is not listed twice.
+  const starting = known && steps.filter((s) => s.done).length + (moods.data?.length ? 1 : 0) < 2;
+  // Offered here only while it is about her. Learn keeps both for everyone else.
+  const focus = !h.who.cycles ? null : ['menopause', 'perimenopause'].includes(h.stage ?? '') ? FOCUS.find((f) => f.id === 'menopause') : h.stage === 'postnatal' ? FOCUS.find((f) => f.id === 'postnatal') : null;
 
   return (
     <Screen tabbed scrollProps={{ refreshControl: <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.brand} colors={[c.brand]} /> }}>
@@ -129,41 +125,20 @@ function HomeUsual() {
           <Quick icon={Leaf} label="Yoga and reiki" tone="success" onPress={() => go('/therapies')} />
         </View>
 
-        {starting ? <Section title="A good start"><Group>{steps.filter((s) => !s.done).map((s, i, x) => <LinkRow key={s.title} icon={s.icon} tone="brand" title={s.title} value={s.value} onPress={() => go(s.href)} last={i === x.length - 1} />)}</Group></Section> : null}
+        {starting ? <Section title="A good start"><Group>{steps.filter((s) => !s.done).slice(0, 2).map((s, i, x) => <LinkRow key={s.title} icon={s.icon} tone="brand" title={s.title} value={s.value} onPress={() => go(s.href)} last={i === x.length - 1} />)}</Group></Section> : null}
 
-        <Section title={h.who.cycles ? 'Two times in life that need more care' : 'Worth a few minutes'}>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            {focus.map((f, i) => (
-              <Card key={f.key} padded={18} tint={i ? c.mauveSoft : c.brandSoft} borderColor="transparent" onPress={() => go(f.href)} label={`${f.title}. ${f.line}`} style={{ flex: 1, minHeight: 148, borderRadius: 24, justifyContent: 'space-between' }}>
-                <Text variant="title" style={{ lineHeight: 26 }}>{f.title}</Text>
-                <Text variant="bodySm" color="inkMuted" style={{ marginTop: 14 }}>{f.line}</Text>
-              </Card>
-            ))}
-          </View>
-        </Section>
+        {focus ? (
+          <Card padded={18} tint={c.mauveSoft} borderColor="transparent" onPress={() => go({ pathname: '/focus/[id]', params: { id: focus.id } })} label={`${focus.title}. ${focus.card}`} style={{ borderRadius: 24 }}>
+            <Text variant="title">{focus.title}</Text>
+            <Text variant="bodySm" color="inkMuted" style={{ marginTop: 4 }}>{focus.card}</Text>
+          </Card>
+        ) : null}
 
-        <Section title="Yours">
-          <Group>
-            <LinkRow icon={BookOpen} tone="brand" title="Journal" value="Private, only you can read it" onPress={() => go('/journal')} />
-            <LinkRow icon={HandHeart} tone="mauve" title="Community" value="Anonymous by default" onPress={() => go('/community')} />
-            <LinkRow icon={FileText} tone="sky" title="Health record" value="History, reports, prescriptions" onPress={() => go('/record')} last />
-          </Group>
-        </Section>
-
-        <Section title="More from Amruni">
-          <View key={wide ? 'row' : 'column'} style={{ flexDirection: wide ? 'row' : 'column', gap: 12 }}>
-            <View style={{ flex: wide ? 1 : undefined }}><Group>
-              <LinkRow icon={Sprout} tone="success" title="Programs" value="A few minutes a day" onPress={() => go('/programs')} />
-              <LinkRow icon={MapPin} tone="warning" title="Health camps" value="Check-ups near you" onPress={() => go('/camps')} />
-              <LinkRow icon={BookOpen} tone="sky" title="Learn" value="Short reading in plain words" onPress={() => go('/learn')} last />
-            </Group></View>
-            <View style={{ flex: wide ? 1 : undefined }}><Group>
-              <LinkRow icon={Package} tone="brand" title="Store" value="Care kits, delivered" onPress={() => go('/store')} />
-              <LinkRow icon={Star} tone="mauve" title="Harmony plans" value="Programs and extras in one price" onPress={() => go('/plans')} />
-              <LinkRow icon={Bell} title="Reminders" value="Choose what we remind you about" onPress={() => go('/settings/notifications')} last />
-            </Group></View>
-          </View>
-        </Section>
+        <Group>
+          <LinkRow icon={BookOpen} tone="brand" title="Journal" onPress={() => go('/journal')} />
+          <LinkRow icon={FileText} tone="sky" title="Health record" onPress={() => go('/record')} />
+          <LinkRow icon={LayoutGrid} tone="mauve" title="More from Amruni" onPress={() => go('/more')} last />
+        </Group>
       </View>
     </Screen>
   );
