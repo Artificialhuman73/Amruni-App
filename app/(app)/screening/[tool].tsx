@@ -134,7 +134,7 @@ function Runner({ tool }: { tool: Tool }) {
       </View>
     )}>
       <Text variant="body" color="inkMuted">{`${total} questions, about ${tool.minutes} ${tool.minutes === 1 ? 'minute' : 'minutes'}. Stop any time and pick up later.`}</Text>
-      <Note icon={Lock}>{tool.group === 'doctor' ? 'This helps your doctor. It does not give you a result by itself.' : 'This is a screening, not a diagnosis. It helps you see whether talking to someone might be worth it.'} Only you, and a clinician you choose, can see your answers.</Note>
+      <Note icon={Lock}>{tool.group === 'doctor' ? 'This helps your doctor. It does not give you a result by itself. Only you, and a clinician you choose, can see your answers.' : 'This is a screening, not a diagnosis. It helps you see whether talking to someone might be worth it. Only you, and a clinician you choose, can see your answers.'}</Note>
       <Button label="Need help now? Call 14416, free" icon={Phone} variant="text" onPress={() => void Linking.openURL('tel:14416')} />
       {tool.rights ? <Text variant="bodySm" color="inkMuted">{tool.rights}</Text> : null}
       {gate.sheet}
