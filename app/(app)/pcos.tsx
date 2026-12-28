@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { BackHandler, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { useMutation } from '@tanstack/react-query';
@@ -53,6 +53,11 @@ export default function Pcos() {
   const run = useMutation({ mutationFn: (x: PcosAnswers) => meApi.pcosScreening(x), onError: (e) => snack.show(apiError(e, 'We could not work this out just now. Your answers are still here.')) });
   const total = QS.length + 1;
   const back = () => (run.data ? router.back() : i >= 0 ? setI(i - 1) : router.back());
+
+  // The phone's own back goes one question back too, and does not throw the answers away.
+  const step = useRef<() => boolean>(() => false);
+  useEffect(() => { step.current = () => { if (run.data || i < 0) return false; setI(i - 1); return true; }; });
+  useEffect(() => { const s = BackHandler.addEventListener('hardwareBackPress', () => step.current()); return () => s.remove(); }, []);
 
   if (!cycles) return <Page title="PCOS check"><Text variant="body" color="inkMuted">This check is about ovaries and periods, so it does not apply to your profile. You can change your profile in Settings.</Text></Page>;
   if (run.data) {

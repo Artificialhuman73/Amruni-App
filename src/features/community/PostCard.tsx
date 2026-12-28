@@ -11,8 +11,8 @@ import { Group } from '@/ui/Surface';
 import { Check, Heart, MessageCircle, MoreVertical, UserX, Flag } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
 import { communityApi, type Post } from '@/services/endpoints';
-import { apiError } from '@/services/http';
-import { confirm, tap } from '@/lib/haptics';
+import { apiError, statusOf } from '@/services/http';
+import { confirm, tap, warn } from '@/lib/haptics';
 import { motion, spring } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Avatar } from './Avatar';
@@ -49,7 +49,7 @@ export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen
   const snack = useSnackbar();
   const act = usePostActions();
   const reduce = useReducedMotion();
-  const [menu, setMenu] = useState<'options' | 'report' | 'block' | null>(null);
+  const [menu, setMenu] = useState<'options' | 'report' | 'block' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
   const pop = useSharedValue(1);
   const heart = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
@@ -62,6 +62,12 @@ export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen
   };
   const report = (why: string) => { setMenu(null); void run(async () => { await communityApi.report(post.id, why); confirm(); snack.show('Thank you. Our team will look at this.'); }); };
   const block = () => { setMenu(null); void run(async () => { await communityApi.block(post.id); confirm(); snack.show("You won't see posts from this member again."); if (full) onRemoved?.(); await act.refresh(); }); };
+
+  const remove = () => { setMenu(null); void run(async () => {
+    try { await communityApi.remove(post.id); }
+    catch (e) { if (statusOf(e) !== 405) throw e; warn(); snack.show('Deleting is not switched on at the clinic yet. Your post is still up.'); return; }
+    confirm(); snack.show('Deleted.'); if (full) onRemoved?.(); act.drop(post.id); await act.refresh();
+  }); };
 
   const total = post.poll?.reduce((n, o) => n + o.votes, 0) ?? 0;
   const voted = post.myVote !== null && post.myVote !== undefined;
@@ -76,7 +82,7 @@ export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen
           <Text variant="label" weight="bold" numberOfLines={1}>{post.displayName}{post.isMine ? <Text variant="label" weight="medium" color="inkMuted"> (you)</Text> : null}</Text>
           <Text variant="bodySm" color="inkMuted">{ago(post.createdAt)}</Text>
         </View>
-        {post.isMine ? null : <View style={{ marginRight: -12 }}><IconButton icon={MoreVertical} size={20} color={c.inkMuted} label="Report or block" onPress={() => setMenu('options')} /></View>}
+        <View style={{ marginRight: -12 }}><IconButton icon={MoreVertical} size={20} color={c.inkMuted} label={post.isMine ? 'Delete' : 'Report or block'} onPress={() => setMenu(post.isMine ? 'delete' : 'options')} /></View>
       </View>
 
       <Text variant={post.type === 'poll' ? 'bodyLg' : full ? 'bodyLg' : 'body'} weight={post.type === 'poll' ? 'bold' : undefined} numberOfLines={full ? undefined : 8} selectable={full} asIs>{post.text}</Text>
@@ -103,9 +109,14 @@ export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen
         ) : null}
       </View>
 
-      <Sheet visible={!!menu} onClose={() => setMenu(null)} title={menu === 'report' ? 'What is wrong with it?' : menu === 'block' ? 'Block this member?' : 'This post'}>
+      <Sheet visible={!!menu} onClose={() => setMenu(null)} title={menu === 'report' ? 'What is wrong with it?' : menu === 'block' ? 'Block this member?' : menu === 'delete' ? 'Delete this?' : 'This post'}>
         {menu === 'report' ? (
           <Group>{REASONS.map((r, i) => <LinkRow key={r} title={r} onPress={() => report(r)} last={i === REASONS.length - 1} />)}</Group>
+        ) : menu === 'delete' ? (
+          <View style={{ gap: 10 }}>
+            <Text variant="body" color="inkMuted">It goes for everyone, with the replies under it. If someone reported it, our team keeps a copy.</Text>
+            <Button label="Delete" variant="dangerSoft" onPress={remove} /><Button label="Cancel" variant="text" size="md" onPress={() => setMenu(null)} />
+          </View>
         ) : menu === 'block' ? (
           <View style={{ gap: 10 }}>
             <Text variant="body" color="inkMuted">You will not see anything they post, even anonymously. They are not told.</Text>

@@ -972,6 +972,12 @@ export const KN_SCREENS: Record<string, string> = {
   'Notice your shoulders and your jaw. Stay here as long as you like.': 'ನಿಮ್ಮ ಭುಜ ಮತ್ತು ದವಡೆಯನ್ನು ಗಮನಿಸಿ. ಬೇಕಾದಷ್ಟು ಹೊತ್ತು ಇಲ್ಲೇ ಇರಿ.',
   'Once more': 'ಮತ್ತೊಮ್ಮೆ',
   'Your place is saved': 'ನಿಮ್ಮ ಜಾಗ ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ',
+  'Your visits couldn\'t load.': 'ನಿಮ್ಮ ಭೇಟಿಗಳನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ.',
+  'Your medicines couldn\'t load. Take them as usual.': 'ನಿಮ್ಮ ಔಷಧಿಗಳನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ. ಎಂದಿನಂತೆ ತೆಗೆದುಕೊಳ್ಳಿ.',
+  'Delete this?': 'ಇದನ್ನು ಅಳಿಸಬೇಕೇ?',
+  'Deleted.': 'ಅಳಿಸಲಾಗಿದೆ.',
+  'It goes for everyone, with the replies under it. If someone reported it, our team keeps a copy.': 'ಇದು ಮತ್ತು ಇದರ ಕೆಳಗಿನ ಉತ್ತರಗಳು ಎಲ್ಲರಿಗೂ ಅಳಿಸಿಹೋಗುತ್ತವೆ. ಯಾರಾದರೂ ದೂರು ನೀಡಿದ್ದರೆ, ನಮ್ಮ ತಂಡ ಒಂದು ಪ್ರತಿಯನ್ನು ಇಟ್ಟುಕೊಳ್ಳುತ್ತದೆ.',
+  'Deleting is not switched on at the clinic yet. Your post is still up.': 'ಅಳಿಸುವ ಸೌಲಭ್ಯ ಕ್ಲಿನಿಕ್‌ನಲ್ಲಿ ಇನ್ನೂ ಆರಂಭವಾಗಿಲ್ಲ. ನಿಮ್ಮ ಪೋಸ್ಟ್ ಇನ್ನೂ ಇದೆ.',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */
@@ -1127,4 +1133,5 @@ export const KN_SCREEN_PATTERNS: [RegExp, string][] = [
   // When something could not be loaded
   [/^([\d,.]+) of 4 shared · opened once$/, '4ರಲ್ಲಿ {1} ಹಂಚಲಾಗಿದೆ · ಒಮ್ಮೆ ತೆರೆಯಲಾಗಿದೆ'],
   [/^([\d,.]+) of ([\d,.]+)$/, '{2} ರಲ್ಲಿ {1}'],
+  [/^(.+) is not on your list\. Please add them again\.$/, '{1} ನಿಮ್ಮ ಪಟ್ಟಿಯಲ್ಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಸೇರಿಸಿ.'],
 ];
