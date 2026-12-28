@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Page, Section } from '@/ui/Page';
+import { Fold, Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Card } from '@/ui/Surface';
 import { Chip, Field, Segmented } from '@/ui/Controls';
@@ -11,12 +11,12 @@ import { useSnackbar } from '@/ui/Snackbar';
 import { PhotoAvatar } from '@/features/profile/PhotoAvatar';
 import { bmiBand, bmiOf, PICKS } from '@/features/profile/fields';
 import { useApp } from '@/store/app';
-import { useWho } from '@/lib/who';
+import { whoOf } from '@/lib/who';
 import { draftDob } from '@/store/onboarding';
-import { ageFromDob } from '@/lib/dates';
+import { fmt } from '@/lib/dates';
 import { isDialable } from '@/lib/phone';
 import { PickError, pickPhoto } from '@/lib/pickFile';
-import { stageLabel, stagesFor, type Gender } from '@/lib/lifeStage';
+import { fittingStage, stageLabel, stagesFor, type Gender, type Stage } from '@/lib/lifeStage';
 import { confirm } from '@/lib/haptics';
 import type { Profile } from '@/services/endpoints';
 
@@ -30,7 +30,7 @@ function Pick({ label, options, value, onChange }: { label: string; options: rea
     <View style={{ gap: 8 }}>
       <Text variant="label" weight="bold">{label}</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {options.map((o) => <Chip key={o} label={o} selected={value === o} onPress={() => onChange(value === o ? undefined : o)} />)}
+        {options.map((o) => <Chip key={o} role="radio" label={o} selected={value === o} onPress={() => onChange(value === o ? undefined : o)} />)}
       </View>
     </View>
   );
@@ -41,7 +41,6 @@ export default function ProfileScreen() {
   const router = useRouter();
   const snack = useSnackbar();
   const app = useApp();
-  const who = useWho();
   const [p, setP] = useState<Profile>(app.profile);
   const [name, setName] = useState(app.user.name ?? '');
   const [raw, setRaw] = useState(() => { const [y = '', m = '', d = ''] = (app.user.dob ?? '').split('-'); return { d, m, y }; });
@@ -51,6 +50,13 @@ export default function ProfileScreen() {
   const [weight, setWeight] = useState(p.weightKg ? String(p.weightKg) : '');
   const [sleep, setSleep] = useState(p.sleepHours != null ? String(p.sleepHours) : '');
   const [tried, setTried] = useState(false);
+  const [open, setOpen] = useState<string[]>([]);
+  const fold = (id: string) => ({ open: open.includes(id), onToggle: () => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id])) });
+  const [birth, setBirth] = useState(!app.user.dob);
+  const [picked, setPicked] = useState<Stage | null>(app.prefs.stage);
+  // Who this page describes as it stands, before it is saved.
+  const now = whoOf(p, dob ?? app.user.dob, picked);
+  const stage = fittingStage(picked, now);
   const set = (x: Partial<Profile>) => setP((v) => ({ ...v, ...x }));
 
   const h = num(height); const w = num(weight); const sl = num(sleep);
@@ -74,23 +80,27 @@ export default function ProfileScreen() {
 
   const save = () => {
     setTried(true);
-    if (bad) { snack.show('A few details need another look.'); return; }
+    if (bad) {
+      // A mistake inside a closed part would be impossible to find.
+      setOpen((o) => [...new Set([...o, ...(err.email ? ['contact'] : []), ...(err.ephone ? ['emergency'] : []), ...(err.sleep ? ['habits'] : [])])]);
+      if (err.dob) setBirth(true);
+      snack.show('A few details need another look.'); return;
+    }
     app.patchUser({ name: name.trim(), dob });
-    app.patchProfile({ ...p, heightCm: h, weightKg: w, sleepHours: sl });
+    // One save for all of it. A stage that cannot apply after this change is replaced, so Home never shows the wrong care.
+    app.patchProfile({ ...p, heightCm: h, weightKg: w, sleepHours: sl, stage });
     if (blood !== app.health.bloodGroup) app.patchHealth({ bloodGroup: blood ?? null });
-    // A stage that cannot apply after this change is replaced, so Home never shows the wrong care.
-    const cycles = p.gender === 'male' ? false : p.gender === 'other' ? p.periods === 'yes' || p.periods === 'stopped' : true;
-    const ok = stagesFor(p.gender, ageFromDob(dob), cycles);
-    if (app.prefs.stage && !ok.some((s) => s.id === app.prefs.stage)) { app.patchPrefs({ stage: ok[0].id }); app.patchProfile({ stage: ok[0].id }); }
-    if (!cycles) app.patchSettings({ pregnancyMode: false, conceiveMode: false });
+    if (stage !== app.prefs.stage) app.patchPrefs({ stage });
+    if (!now.cycles) app.patchSettings({ pregnancyMode: false, conceiveMode: false });
+    else if (stage !== app.prefs.stage) app.patchSettings({ pregnancyMode: stage === 'pregnancy' });
     confirm();
     snack.show('Profile saved.');
     router.back();
   };
 
-  const stages = stagesFor(p.gender, ageFromDob(dob), who.cycles);
+  const stages = stagesFor(p.gender, now.age, now.cycles);
   return (
-    <Page title="Your profile" intro="Only you, and doctors you share with, see this. Everything past your name and birth date is optional." gap={28} footer={<Button label="Save" onPress={save} />}>
+    <Page title="Your profile" intro="Only you, and doctors you share with, see this." gap={24} footer={<Button label="Save" onPress={save} />}>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Change photo" onPress={photo}>
           {p.photo === app.profile.photo ? <PhotoAvatar size={96} /> : <Preview uri={p.photo} />}
@@ -103,7 +113,7 @@ export default function ProfileScreen() {
 
       <Section title="About you">
         <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" error={show(err.name)} />
-        <View style={{ gap: 8 }}><Text variant="label" weight="bold">Date of birth</Text><BirthDate raw={raw} onRaw={setRaw} /></View>
+        <View style={{ gap: 8 }}><Text variant="label" weight="bold">Date of birth</Text>{birth ? <BirthDate raw={raw} onRaw={setRaw} /> : <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text variant="bodyLg">{dob ? `${fmt(dob, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}</Text><Button label="Change" accessibilityLabel="Change date of birth" variant="text" size="sm" onPress={() => setBirth(true)} /></View>}</View>
         {show(err.dob) ? <Text variant="bodySm" color="alert">{err.dob}</Text> : null}
         <View style={{ gap: 8 }}>
           <Text variant="label" weight="bold">Gender</Text>
@@ -118,10 +128,9 @@ export default function ProfileScreen() {
         <View style={{ gap: 8 }}>
           <Text variant="label" weight="bold">Life stage</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {stages.map((s) => <Chip key={s.id} label={stageLabel(s.id)} selected={app.prefs.stage === s.id} onPress={() => { app.patchPrefs({ stage: s.id }); app.patchProfile({ stage: s.id }); set({ stage: s.id }); app.patchSettings({ pregnancyMode: s.id === 'pregnancy' }); }} />)}
+            {stages.map((s) => <Chip key={s.id} label={stageLabel(s.id)} role="radio" selected={stage === s.id} onPress={() => setPicked(s.id)} />)}
           </View>
         </View>
-        <Pick label="Marital status" options={PICKS.maritalStatus} value={p.maritalStatus} onChange={(maritalStatus) => set({ maritalStatus })} />
       </Section>
 
       <Section title="Body">
@@ -132,13 +141,15 @@ export default function ProfileScreen() {
         {bmi ? (
           <Card padded={14}>
             <Text variant="body" weight="bold">{`BMI ${bmi}`}</Text>
-            <Text variant="bodySm" color="inkMuted">{`${bmiBand(bmi)} for Indian adults. It is one number, not a verdict: muscle, pregnancy and age all change it.`}</Text>
+            <Text variant="bodySm" color="inkMuted">{`${bmiBand(bmi)} for Indian adults. It is one number, not a verdict: ${now.cycles ? 'muscle, pregnancy and age' : 'muscle and age'} change it.`}</Text>
           </Card>
         ) : null}
         <Pick label="Blood group" options={PICKS.bloodGroup} value={blood ?? undefined} onChange={(b) => setBlood(b ?? null)} />
       </Section>
 
-      <Section title="Contact">
+      <Text variant="bodySm" color="inkMuted">The rest is optional. Add what you like, when you like.</Text>
+      <View style={{ gap: 12, marginTop: -10 }}>
+      <Fold title="Contact" line="Email and address" {...fold('contact')}>
         <Field label="Email" value={p.email ?? ''} onChangeText={(email) => set({ email: email.trim() })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" error={p.email && tried ? err.email : null} />
         <Field label="Address" value={p.address ?? ''} onChangeText={(address) => set({ address })} multiline />
         <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -146,21 +157,20 @@ export default function ProfileScreen() {
           <View style={{ flex: 1 }}><Field label="State" value={p.state ?? ''} onChangeText={(state) => set({ state })} autoCapitalize="words" /></View>
         </View>
         <Field label="Country" value={p.country ?? ''} onChangeText={(country) => set({ country })} autoCapitalize="words" placeholder="India" />
-      </Section>
-
-      <Section title="Emergency contact" hint="Doctors see this if they need to reach someone. SOS alerts have their own list.">
+      </Fold>
+      <Fold title="Emergency contact" line="Who a doctor should call" {...fold('emergency')}>
+        <Text variant="bodySm" color="inkMuted">Doctors see this if they need to reach someone. SOS alerts have their own list.</Text>
         <Field label="Name" value={p.emergencyName ?? ''} onChangeText={(emergencyName) => set({ emergencyName })} autoCapitalize="words" />
         <Field label="Mobile number" value={p.emergencyPhone ?? ''} onChangeText={(emergencyPhone) => set({ emergencyPhone })} keyboardType="phone-pad" error={p.emergencyPhone && tried ? err.ephone : null} />
         <Pick label="Who are they to you?" options={PICKS.relation} value={p.emergencyRelation} onChange={(emergencyRelation) => set({ emergencyRelation })} />
-      </Section>
-
-      <Section title="Work and study">
+      </Fold>
+      <Fold title="Work and study" line="Occupation, marital status" {...fold('work')}>
+        <Pick label="Marital status" options={PICKS.maritalStatus} value={p.maritalStatus} onChange={(maritalStatus) => set({ maritalStatus })} />
         <Field label="Occupation" value={p.occupation ?? ''} onChangeText={(occupation) => set({ occupation })} />
         <Chip label="I am a student" selected={!!p.student} onPress={() => set({ student: !p.student })} />
         {p.student ? <Field label="School or college" value={p.institution ?? ''} onChangeText={(institution) => set({ institution })} /> : null}
-      </Section>
-
-      <Section title="Everyday habits">
+      </Fold>
+      <Fold title="Everyday habits" line="Food, sleep, activity, stress" {...fold('habits')}>
         <Pick label="Activity" options={PICKS.activity} value={p.activity} onChange={(activity) => set({ activity })} />
         <Pick label="Food" options={PICKS.diet} value={p.diet} onChange={(diet) => set({ diet })} />
         <Field label="Sleep on most nights (hours)" value={sleep} onChangeText={setSleep} keyboardType="decimal-pad" placeholder="7" error={sleep ? err.sleep : null} />
@@ -172,14 +182,14 @@ export default function ProfileScreen() {
           <View style={{ flexDirection: 'row', gap: 8 }}>{[1, 2, 3, 4, 5].map((n) => <Chip key={n} label={String(n)} selected={p.stress === n} onPress={() => set({ stress: p.stress === n ? undefined : n })} style={{ flex: 1 }} />)}</View>
         </View>
         <Pick label="Losing strength or muscle" options={PICKS.muscleLoss} value={p.muscleLoss} onChange={(muscleLoss) => set({ muscleLoss })} />
-      </Section>
-
-      <Section title="Medical background">
+      </Fold>
+      <Fold title="Medical background" line="Family illnesses, surgeries" {...fold('medical')}>
         <Field label="Illnesses in your family" value={p.familyHistory ?? ''} onChangeText={(familyHistory) => set({ familyHistory })} multiline placeholder="Diabetes, thyroid, heart, cancer" />
         <Field label="Surgeries" value={p.surgeries ?? ''} onChangeText={(surgeries) => set({ surgeries })} multiline placeholder="What and roughly when" />
         <Field label="Hospital stays" value={p.hospitalisations ?? ''} onChangeText={(hospitalisations) => set({ hospitalisations })} multiline />
         <Field label="Anything you depend on or want to cut down" value={p.addictions ?? ''} onChangeText={(addictions) => set({ addictions })} multiline hint="Tobacco, alcohol, tablets, screens. Only your doctor reads this." />
-      </Section>
+      </Fold>
+      </View>
     </Page>
   );
 }

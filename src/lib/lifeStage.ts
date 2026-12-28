@@ -27,6 +27,12 @@ export const STAGES: StageDef[] = [
 ];
 export const stageLabel = (s: Stage | null | undefined) => STAGES.find((x) => x.id === s)?.label ?? 'Everyday health';
 
+/** The saved stage, or the nearest one that can be true of this person. An account made on the web may hold one that cannot. */
+export function fittingStage(s: Stage | null | undefined, who: { gender?: Gender | null; age: number | null; cycles: boolean }): Stage {
+  const ok = stagesFor(who.gender, who.age, who.cycles);
+  return s && ok.some((x) => x.id === s) ? s : ok[0].id;
+}
+
 /** Only the stages that can apply to this person, so nobody reads past ones that cannot. */
 export function stagesFor(gender: Gender | null | undefined, age: number | null, cycles: boolean): StageDef[] {
   const a = age ?? 30;

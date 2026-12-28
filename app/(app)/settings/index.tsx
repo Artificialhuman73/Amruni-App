@@ -17,7 +17,8 @@ import { hasScreenLock } from '@/lib/lock';
 import { Bell, ClipboardList, Info, Landmark, Lock, MessageCircle, Pill, Receipt, ShieldCheck, Star, Users } from '@/ui/icons';
 import { useApp } from '@/store/app';
 import { useCareEvents, useSubscription } from '@/features/queries';
-import { stageLabel } from '@/lib/lifeStage';
+import { fittingStage, stageLabel } from '@/lib/lifeStage';
+import { useWho } from '@/lib/who';
 import { prettyPhone } from '@/lib/phone';
 import { applyReminders } from '@/lib/reminders';
 import { planName } from '@/data/plans';
@@ -30,6 +31,7 @@ export default function You() {
   const care = useCareEvents();
   const plan = useSubscription();
   const [leaving, setLeaving] = useState(false);
+  const who = useWho();
   const done = completeness(profile, user);
 
   const lock = async (on: boolean) => {
@@ -47,7 +49,7 @@ export default function You() {
           <View style={{ flex: 1 }}>
             <Text variant="title" numberOfLines={1}>{user.name || 'Add your name'}</Text>
             <Text variant="bodySm" color="inkMuted">{phone ? prettyPhone(phone) : ''}</Text>
-            <Text variant="bodySm" color="inkMuted">{stageLabel(prefs.stage)}</Text>
+            <Text variant="bodySm" color="inkMuted">{stageLabel(fittingStage(prefs.stage, who))}</Text>
           </View>
         </View>
         {done < 1 ? (

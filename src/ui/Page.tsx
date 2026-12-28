@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import { RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, View } from 'react-native';
 import { useState } from 'react';
 import { Screen, AppBar } from './Screen';
 import { Text } from './Text';
+import { ChevronDown, ChevronUp } from './icons';
+import { tap } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** The pushed screen: back, a serif title, one line of help, then content in an even rhythm. */
@@ -38,6 +40,25 @@ export function Section({ title, action, children, hint }: { title?: string; act
       ) : null}
       {hint ? <Text variant="bodySm" color="inkMuted" style={{ marginTop: -4 }}>{hint}</Text> : null}
       {children}
+    </View>
+  );
+}
+
+/** A part most people do not need every time: its title and a line about what is inside, opened by a tap. */
+export function Fold({ title, line, open, onToggle, children }: { title: string; line?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const { c } = useTheme();
+  const Icon = open ? ChevronUp : ChevronDown;
+  return (
+    <View style={{ borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: open ? 'transparent' : c.surface, overflow: 'hidden' }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => { tap(); onToggle(); }} android_ripple={{ color: c.brandWash }}
+        style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="titleSm">{title}</Text>
+          {line && !open ? <Text variant="bodySm" color="inkMuted">{line}</Text> : null}
+        </View>
+        <Icon size={18} color={c.inkSubtle} />
+      </Pressable>
+      {open ? <View style={{ gap: 14, paddingHorizontal: 16, paddingBottom: 18, paddingTop: 4 }}>{children}</View> : null}
     </View>
   );
 }
