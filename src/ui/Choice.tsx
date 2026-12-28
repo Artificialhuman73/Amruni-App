@@ -1,13 +1,11 @@
 import { View } from 'react-native';
 import type { ReactNode } from 'react';
-import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useTr } from '@/lib/i18n';
 import { tap } from '@/lib/haptics';
 import { Press } from './Press';
-import { Radio } from './Controls';
+import { Checkbox, Radio } from './Controls';
 import { Text } from './Text';
-import { Check } from './icons';
 
 /** One answer in a list. `single` draws a radio, `multi` a tick. The whole row is the target. */
 export function ChoiceRow({ label, desc, selected, onPress, kind = 'single', trailing }: {
@@ -33,11 +31,7 @@ export function ChoiceRow({ label, desc, selected, onPress, kind = 'single', tra
   );
 }
 
+/** The same box as everywhere else, so a ticked answer looks one way in the whole app. */
 export function Tick({ on }: { on: boolean }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: on ? c.brand : c.borderStrong, overflow: 'hidden' }}>
-      {on ? <Animated.View entering={ZoomIn.duration(180)} exiting={FadeOut.duration(100)} style={{ flex: 1, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}><Check size={13} color={c.onBrand} strokeWidth={3} /></Animated.View> : null}
-    </View>
-  );
+  return <Checkbox checked={on} />;
 }

@@ -32,7 +32,7 @@ export function FieldView({ f, value, onChange, error, bilingual }: { f: FieldDe
   const label = kn && bilingual && f.sub ? f.sub : f.label;
 
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 10 }} accessibilityRole={f.kind === 'choice' || f.kind === 'bool' || f.kind === 'scale' ? 'radiogroup' : undefined} accessibilityLabel={inline ? undefined : label}>
       {!inline ? (
         <View style={{ gap: 2 }}>
           <Text variant="body" weight="bold">{label}</Text>
@@ -48,10 +48,10 @@ export function FieldView({ f, value, onChange, error, bilingual }: { f: FieldDe
       {f.kind === 'choice' || f.kind === 'multi' ? (
         opts.some((o) => o.length > 34) ? (
           <View style={{ gap: 8 }}>{opts.map((o) => <ChoiceRow key={o} kind={f.kind === 'multi' ? 'multi' : 'single'} label={shown(o)} selected={f.kind === 'multi' ? list.includes(o) : value === o} onPress={() => (f.kind === 'multi' ? toggle(o) : pick(o))} />)}</View>
-        ) : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{opts.map((o) => <Chip key={o} label={shown(o)} selected={f.kind === 'multi' ? list.includes(o) : value === o} onPress={() => (f.kind === 'multi' ? toggle(o) : pick(o))} />)}</View>
+        ) : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{opts.map((o) => <Chip key={o} role={f.kind === 'multi' ? 'checkbox' : 'radio'} label={shown(o)} selected={f.kind === 'multi' ? list.includes(o) : value === o} onPress={() => (f.kind === 'multi' ? toggle(o) : pick(o))} />)}</View>
       ) : null}
 
-      {f.kind === 'bool' ? <View style={{ flexDirection: 'row', gap: 8 }}>{[true, false].map((v) => <Chip key={String(v)} label={v ? 'Yes' : 'No'} selected={value === v} onPress={() => onChange(value === v ? undefined : v)} style={{ flex: 1, maxWidth: 160 }} />)}</View> : null}
+      {f.kind === 'bool' ? <View style={{ flexDirection: 'row', gap: 8 }}>{[true, false].map((v) => <Chip key={String(v)} role="radio" label={v ? 'Yes' : 'No'} selected={value === v} onPress={() => onChange(value === v ? undefined : v)} style={{ flex: 1, maxWidth: 160 }} />)}</View> : null}
       {f.kind === 'scale' ? <Scale f={f} value={value as number | undefined} onChange={onChange} /> : null}
       {f.kind === 'date' ? <DateFields value={String(value ?? '')} onChange={(v) => onChange(v || undefined)} maxToday /> : null}
       {f.kind === 'dates' ? <Dates value={list} onChange={onChange} max={f.max ?? 6} /> : null}
@@ -69,7 +69,7 @@ function Scale({ f, value, onChange }: { f: FieldDef; value?: number; onChange: 
   const rows = n.length > 6 ? [n.slice(0, 6), n.slice(6)] : [n];
   return (
     <View style={{ gap: 8 }}>
-      {rows.map((r) => <View key={r[0]} style={{ flexDirection: 'row', gap: 6 }}>{r.map((x) => <Chip key={x} label={String(x)} selected={value === x} onPress={() => onChange(value === x ? undefined : x)} style={{ flex: 1, minWidth: 0, paddingHorizontal: 0 }} />)}{r.length < rows[0].length ? <View style={{ flex: rows[0].length - r.length }} /> : null}</View>)}
+      {rows.map((r) => <View key={r[0]} style={{ flexDirection: 'row', gap: 6 }}>{r.map((x) => <Chip key={x} role="radio" label={String(x)} selected={value === x} onPress={() => onChange(value === x ? undefined : x)} style={{ flex: 1, minWidth: 0, paddingHorizontal: 0 }} />)}{r.length < rows[0].length ? <View style={{ flex: rows[0].length - r.length }} /> : null}</View>)}
       {f.ends ? <Text variant="bodySm" color="inkMuted">{`${min} is “${f.ends[0].toLowerCase()}”, ${max} is “${f.ends[1].toLowerCase()}”`}</Text> : null}
     </View>
   );

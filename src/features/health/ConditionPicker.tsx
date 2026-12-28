@@ -48,7 +48,7 @@ export function ConditionPicker({ value, onChange, cycles }: { value: string[]; 
       {results ? (
         results.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {results.map((r) => <Chip key={r.id} label={r.label} selected={value.includes(r.id)} onPress={() => toggle(r.id)} />)}
+            {results.map((r) => <Chip key={r.id} role="checkbox" label={r.label} selected={value.includes(r.id)} onPress={() => toggle(r.id)} />)}
           </View>
         ) : <Text variant="body" color="inkMuted">Nothing matches “{q}”. You can add it in your health record later.</Text>
       ) : (
@@ -56,7 +56,7 @@ export function ConditionPicker({ value, onChange, cycles }: { value: string[]; 
           <View style={{ gap: 8 }}>
             <Text variant="overline" color="inkSubtle">Common</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {common.map((r) => <Chip key={r.id} label={r.label} selected={value.includes(r.id)} onPress={() => toggle(r.id)} />)}
+              {common.map((r) => <Chip key={r.id} role="checkbox" label={r.label} selected={value.includes(r.id)} onPress={() => toggle(r.id)} />)}
             </View>
           </View>
           <View style={{ gap: 8 }}>
@@ -80,7 +80,7 @@ export function ConditionPicker({ value, onChange, cycles }: { value: string[]; 
                     </Pressable>
                     {isOpen ? (
                       <Animated.View entering={FadeIn.duration(180)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 14, paddingBottom: 14 }}>
-                        {g.items.map((r) => <Chip key={r.id} label={r.label} selected={value.includes(r.id)} onPress={() => toggle(r.id)} />)}
+                        {g.items.map((r) => <Chip key={r.id} role="checkbox" label={r.label} selected={value.includes(r.id)} onPress={() => toggle(r.id)} />)}
                       </Animated.View>
                     ) : null}
                   </Card>

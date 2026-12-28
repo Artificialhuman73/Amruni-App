@@ -40,7 +40,10 @@ function Option({ label, share, voted, mine, disabled, onPress }: { label: strin
   );
 }
 
-/** One post, the same in the feed and in its thread. `onOpen` makes the whole card a way in. */
+/**
+ * One post, the same in the feed and in its thread. `onOpen` makes the whole card a way in.
+ * The card itself is not one item to a screen reader: on iPhone that hides every button inside it.
+ */
 export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen?: () => void; onRemoved?: () => void; full?: boolean }) {
   const { c } = useTheme();
   const snack = useSnackbar();
@@ -63,7 +66,7 @@ export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen
   const total = post.poll?.reduce((n, o) => n + o.votes, 0) ?? 0;
   const voted = post.myVote !== null && post.myVote !== undefined;
   const Wrap = onOpen ? Press : View;
-  const wrapProps = onOpen ? { onPress: onOpen, accessibilityRole: 'button' as const, accessibilityHint: 'Opens the thread', android_ripple: { color: c.brandWash } } : {};
+  const wrapProps = onOpen ? { onPress: onOpen, accessible: false, android_ripple: { color: c.brandWash } } : {};
 
   return (
     <Wrap {...wrapProps} style={{ backgroundColor: c.surface, borderRadius: 20, borderWidth: 1, borderColor: c.border, paddingTop: 14, paddingHorizontal: 16, paddingBottom: 6, gap: 12, overflow: 'hidden' }}>
@@ -94,9 +97,9 @@ export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen
           <Text variant="label" color={post.likedByMe ? 'brand' : 'inkMuted'}>{post.likeCount}</Text>
         </Pressable>
         {onOpen ? (
-          <View accessible accessibilityLabel={`${post.replyCount} ${post.replyCount === 1 ? 'reply' : 'replies'}`} style={{ height: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${post.replyCount} ${post.replyCount === 1 ? 'reply' : 'replies'}. Open the post`} onPress={onOpen} android_ripple={{ color: c.brandWash, borderless: true, radius: 32 }} style={{ height: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
             <MessageCircle size={20} color={c.inkMuted} /><Text variant="label" color="inkMuted">{post.replyCount}</Text>
-          </View>
+          </Pressable>
         ) : null}
       </View>
 

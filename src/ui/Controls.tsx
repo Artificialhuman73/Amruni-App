@@ -15,6 +15,7 @@ import { Check } from './icons';
 /** Material 3 switch, 52 × 32, brand-coloured. Used for every consent and setting. */
 export function Switch({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   const { c } = useTheme();
+  const tr = useTr();
   const p = useSharedValue(value ? 1 : 0);
   useEffect(() => { p.value = withTiming(value ? 1 : 0, { duration: motion.base, easing: motion.expo }); }, [value, p]);
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], [c.borderStrong, c.brand]) }));
@@ -22,7 +23,7 @@ export function Switch({ value, onChange, label, disabled }: { value: boolean; o
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityLabel={label}
+      accessibilityLabel={tr(label)}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       hitSlop={8}
@@ -50,10 +51,13 @@ type ChipProps = {
   fg?: string;
   selectedFg?: string;
   style?: StyleProp<ViewStyle>;
+  /** What it is to a screen reader: one of a set, one of many, or a plain button. */
+  role?: 'button' | 'radio' | 'checkbox';
 };
 
-export function Chip({ label, selected, onPress, kind = 'choice', icon: Icon, selectedBg, idleBg, fg, selectedFg, style }: ChipProps) {
+export function Chip({ label, selected, onPress, kind = 'choice', icon: Icon, selectedBg, idleBg, fg, selectedFg, style, role = 'button' }: ChipProps) {
   const { c } = useTheme();
+  const tr = useTr();
   const on = kind === 'filter' ? c.ink : kind === 'choice' ? c.brand : selectedBg ?? c.brand;
   const onText = kind === 'filter' ? c.bg : kind === 'choice' ? c.onBrand : selectedFg ?? '#FFFFFF';
   const idle = idleBg ?? c.surface;
@@ -61,9 +65,9 @@ export function Chip({ label, selected, onPress, kind = 'choice', icon: Icon, se
   const border = selected ? on : kind === 'mood' ? 'transparent' : c.borderStrong;
   return (
     <Press to={0.96}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: !!selected }}
+      accessibilityRole={role}
+      accessibilityLabel={tr(label)}
+      accessibilityState={role === 'button' ? { selected: !!selected } : { checked: !!selected }}
       onPress={() => { tap(); onPress?.(); }}
       android_ripple={{ color: c.brandWash }}
       style={[styles.chip, { backgroundColor: selected ? on : idle, borderColor: border }, style]}
@@ -188,12 +192,17 @@ export function Radio({ selected }: { selected: boolean }) {
   );
 }
 
+/**
+ * The colour is painted by the box itself and the border keeps its width, so the
+ * fill always reaches the rounded corners. A separate layer that grows into place
+ * left a pale gap at the edge, and could stop part of the way.
+ */
 export function Checkbox({ checked, color }: { checked: boolean; color?: string }) {
   const { c } = useTheme();
   const on = color ?? c.brand;
   return (
-    <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: checked ? 0 : 2, borderColor: c.borderStrong, backgroundColor: checked ? on : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-      {checked ? <Check size={14} color={color ? '#FFFFFF' : c.onBrand} strokeWidth={3} /> : null}
+    <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: checked ? on : c.borderStrong, backgroundColor: checked ? on : c.surface, alignItems: 'center', justifyContent: 'center' }}>
+      {checked ? <Check size={16} color={color ? '#FFFFFF' : c.onBrand} strokeWidth={3} /> : null}
     </View>
   );
 }
