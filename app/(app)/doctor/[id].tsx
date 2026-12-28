@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Screen, AppBar } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { Card, Avatar, SectionLabel } from '@/ui/Surface';
@@ -11,10 +12,11 @@ import { EmptyState, Loading } from '@/ui/Feedback';
 import { Check, AlertTriangle, WifiOff } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { doctorApi, type Slot } from '@/services/endpoints';
+import { statusOf } from '@/services/http';
 import { fmt } from '@/lib/dates';
 import { rupees, specLabel } from '@/lib/specialty';
 import { SlotPicker, useOpenSlots } from '@/features/consult/SlotPicker';
-import { GUTTER } from '@/theme/tokens';
+import { GUTTER, motion } from '@/theme/tokens';
 
 export default function DoctorProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,11 +25,14 @@ export default function DoctorProfile() {
   const doc = useQuery({ queryKey: ['doctor', id], queryFn: () => doctorApi.get(id) });
   const slots = useOpenSlots(id);
   const [mode, setMode] = useState<'video' | 'chat'>('video');
-  const [chosen, setChosen] = useState<Slot | null>(null);
+  const [picked, setChosen] = useState<Slot | null>(null);
+  // A time that somebody else takes while this page is open is let go.
+  const chosen = slots.open.find((s) => s.id === picked?.id) ?? null;
 
   const d = doc.data;
   if (doc.isLoading) return <Screen><AppBar /><Loading /></Screen>;
-  if (!d) return <Screen><AppBar /><EmptyState icon={WifiOff} tone="error" title="Doctor not found" body="This profile couldn't load. Check your connection." action="Back to doctors" onAction={() => router.back()} /></Screen>;
+  if (!d && statusOf(doc.error) !== 404) return <Screen><AppBar /><EmptyState icon={WifiOff} tone="error" title="This profile couldn't load" body="Check your connection." action="Try again" onAction={() => void doc.refetch()} /></Screen>;
+  if (!d) return <Screen><AppBar /><EmptyState title="Doctor not found" body="This doctor is no longer listed here." action="Back to doctors" onAction={() => router.back()} /></Screen>;
 
   const licences = d.licences ?? [];
   const fee = mode === 'video' ? chosen?.price ?? d.videoFee : d.chatFee;
@@ -35,7 +40,12 @@ export default function DoctorProfile() {
   const go = () => router.push({ pathname: '/book/[id]', params: { id: String(d.id), mode, slotId: chosen?.id ?? '' } });
 
   return (
-    <Screen footer={<Button label={canContinue ? `Continue · ${rupees(fee)}` : 'Choose a time'} onPress={go} disabled={!canContinue} />}>
+    <Screen footer={(
+      <View style={{ gap: 6 }}>
+        {chosen && mode === 'video' ? <Animated.View key={chosen.id} entering={FadeInDown.duration(motion.base)}><Text variant="label" weight="semi" align="center" accessibilityLiveRegion="polite">{fmt(chosen.date, { weekday: 'long', day: 'numeric', month: 'long' })} · {chosen.time.toLowerCase()}</Text></Animated.View> : null}
+        <Button label={canContinue ? `Continue · ${rupees(fee)}` : 'Choose a time'} onPress={go} disabled={!canContinue} />
+      </View>
+    )}>
       <AppBar />
       <View style={{ gap: 18, paddingTop: 4 }}>
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>

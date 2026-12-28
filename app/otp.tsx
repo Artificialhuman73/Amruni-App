@@ -130,9 +130,7 @@ export default function Otp() {
         {left > 0 ? (
           <Text variant="body" color="inkSubtle">Didn't get it? Resend in <Text variant="body" weight="bold" style={{ fontVariant: ['tabular-nums'] }}>{m}:{s}</Text></Text>
         ) : (
-          <Pressable accessibilityRole="button" onPress={resend} style={{ minHeight: 48, justifyContent: 'center' }}>
-            <Text variant="label" weight="bold" color="brand">Resend code</Text>
-          </Pressable>
+          <View style={{ marginLeft: -20 }}><Button label="Resend code" variant="text" size="sm" onPress={resend} /></View>
         )}
       </View>
       {dev ? (

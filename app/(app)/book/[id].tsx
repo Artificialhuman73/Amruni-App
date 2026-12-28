@@ -24,7 +24,7 @@ import { useApp } from '@/store/app';
 import { useWho } from '@/lib/who';
 import { fmt } from '@/lib/dates';
 import { rupees, specLabel } from '@/lib/specialty';
-import { confirm, warn } from '@/lib/haptics';
+import { warn } from '@/lib/haptics';
 
 /**
  * Book and pay. The order matters:
@@ -77,7 +77,6 @@ export default function Book() {
     } else appt = await bookingApi.confirmPayment(payment.paymentId);
     await qc.invalidateQueries({ queryKey: qk.appointments });
     pending.current = null;
-    confirm();
     if (testing) snack.show('Test payment. No money was taken.');
     router.replace({ pathname: '/booked/[id]', params: { id: appt.appointmentId ?? appointmentId } });
   };
