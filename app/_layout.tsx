@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -12,7 +13,8 @@ import { SnackbarProvider } from '@/ui/Snackbar';
 import { applyReminders } from '@/lib/reminders';
 import { AppLock } from '@/ui/AppLock';
 import { loadReadCache } from '@/services/readCache';
-import { startOutbox } from '@/services/outbox';
+import { flushOutbox, startOutbox } from '@/services/outbox';
+import { onOnlineChange } from '@/lib/network';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -53,8 +55,14 @@ export default function RootLayout() {
     void (async () => {
       await loadReadCache();
       await useApp.getState().hydrate();
+      // What was logged without a signal goes out first, so the copy that comes back already has it.
       await startOutbox();
+      await useApp.getState().catchUp();
     })();
+    const back = () => { void flushOutbox().then(() => useApp.getState().catchUp()); };
+    const app = AppState.addEventListener('change', (s) => { if (s === 'active') back(); });
+    const net = onOnlineChange((on) => { if (on) back(); });
+    return () => { app.remove(); net(); };
   }, []);
 
   const ready = (fontsReady || fontError) && hydrated;
@@ -66,11 +74,12 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <SnackbarProvider>
-              <AppLock>
+            {/* The lock is outside the messages, so its cover is above them too. */}
+            <AppLock>
+              <SnackbarProvider>
                 <Routes />
-              </AppLock>
-            </SnackbarProvider>
+              </SnackbarProvider>
+            </AppLock>
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

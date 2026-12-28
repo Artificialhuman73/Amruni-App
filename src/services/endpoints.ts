@@ -99,7 +99,8 @@ export type Profile = {
 export const profileApi = {
   /** null = this server has no profile route yet, so the phone's copy stands. */
   get: () => orElse<Profile | null>(d<{ profile: Profile }>(api.get('/me/profile')).then((x) => x.profile), null),
-  put: (profile: Profile) => queueMutation<{ profile: Profile }>({ method: 'put', url: '/me/profile', body: { profile }, retryNotFound: true, optimistic: { profile } }),
+  /** Not queued: the store keeps it marked as unsent until the server really has it. */
+  put: (profile: Profile) => d<{ profile: Profile }>(api.put('/me/profile', { profile })),
   exportData: () => d<Record<string, unknown>>(api.get('/me/export')),
   closure: () => orElse(d<{ requestedAt: string | null }>(api.get('/me/closure')), { requestedAt: null }),
   requestClosure: (reason?: string) => d<unknown>(api.post('/me/closure', { reason: reason ?? null })),

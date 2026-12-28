@@ -24,12 +24,12 @@ import { warn } from '@/lib/haptics';
 export default function Checkout() {
   const router = useRouter();
   const q = useProducts();
-  const { items, set, load, clear } = useCart();
+  const { items, set, load } = useCart();
   const { user, phone, profile, patchProfile } = useApp();
   const [a, setA] = useState<Address>({ name: user.name ?? '', phone: phone ?? '', line: profile.address ?? '', city: profile.city ?? '', pin: '' });
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState<Purchase | null>(null);
-  const { pay, busy, sheet } = useCheckout(STORE_ORDER, (p) => { setDone(p); clear(); });
+  const { pay, busy, sheet } = useCheckout(STORE_ORDER, setDone, items);
   useEffect(() => { void load(); }, [load]);
   const lines = (q.data?.items ?? []).filter((p) => items[p.id]).map((p) => ({ p, qty: items[p.id] }));
   const total = lines.reduce((n, l) => n + l.p.price * l.qty, 0);

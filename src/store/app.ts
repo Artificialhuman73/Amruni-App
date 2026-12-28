@@ -74,6 +74,8 @@ type State = Data & {
   signIn: (phone: string, payload: MePayload & { token: string }) => Promise<void>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Sends what could not be sent before. Called whenever the app or the signal comes back. */
+  catchUp: () => Promise<void>;
 
   patchUser: (p: Partial<UserSlice>) => void;
   patchSettings: (p: Partial<SettingsSlice>) => void;
@@ -136,7 +138,7 @@ export const useApp = create<State>((set, get) => {
       try {
         await meApi.syncState(snapshotOf(s));
         set({ dirty: false });
-      } catch { /* retried on the next change or the next foreground */ }
+      } catch { /* tried again when the app or the signal comes back */ }
     }, 700);
   };
 
@@ -146,7 +148,7 @@ export const useApp = create<State>((set, get) => {
       const s = get();
       if (!s.token || !s.profileDirty) return;
       const sent = s.profile;
-      try { await profileApi.put(sent); if (get().profile === sent) set({ profileDirty: false }); } catch { /* tried again on the next refresh */ }
+      try { await profileApi.put(sent); if (get().profile === sent) set({ profileDirty: false }); } catch { /* tried again when the app or the signal comes back */ }
     }, 700);
   };
   /** An allergy that never reached the doctor is worse than a slow save, so it stays marked until the server has it. */
@@ -156,7 +158,7 @@ export const useApp = create<State>((set, get) => {
       const s = get();
       if (!s.token || !s.healthDirty) return;
       const sent = s.health;
-      try { await meApi.putHealth(sent); if (get().health === sent) set({ healthDirty: false }); } catch { /* tried again on the next refresh */ }
+      try { await meApi.putHealth(sent); if (get().health === sent) set({ healthDirty: false }); } catch { /* tried again when the app or the signal comes back */ }
     }, 300);
   };
   const pullProfile = async () => {
@@ -187,7 +189,6 @@ export const useApp = create<State>((set, get) => {
         token, hydrated: true,
       });
       setUnauthorizedHandler(() => { void get().signOut(); });
-      if (token) void get().refresh();
     },
 
     signIn: async (phone, payload) => {
@@ -226,6 +227,15 @@ export const useApp = create<State>((set, get) => {
       } catch { /* offline or 401 (handled): keep what we have */ }
     },
 
+    catchUp: async () => {
+      const s = get();
+      if (!s.token) return;
+      if (!s.serverSynced) { await s.refresh(); return; }
+      if (s.dirty) syncSoon();
+      if (s.healthDirty) syncHealthSoon();
+      if (s.profileDirty) syncProfileSoon();
+    },
+
     patchUser: (p) => mutate('user', { ...get().user, ...p }),
     patchSettings: (p) => mutate('settings', { ...get().settings, ...p }),
     patchCycle: (p) => mutate('cycle', { ...get().cycle, ...p }),
@@ -262,8 +272,8 @@ useApp.subscribe((s) => {
   if (!s.hydrated) return;
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const { phone, user, cycle, pregnancy, health, settings, prefs, profile, profileDirty, healthDirty } = s;
-    void writeJSON(STORE_KEY, { phone, user, cycle, pregnancy, health, settings, prefs, profile, profileDirty, healthDirty });
+    const { phone, user, cycle, pregnancy, health, settings, prefs, profile, dirty, profileDirty, healthDirty } = s;
+    void writeJSON(STORE_KEY, { phone, user, cycle, pregnancy, health, settings, prefs, profile, dirty, profileDirty, healthDirty });
   }, 400);
 });
 

@@ -19,6 +19,8 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
+/** The store keeps its own copy of these, with changes not sent yet. An older one from here must never replace it. */
+const OWN = ['/me', '/me/profile'];
 const isGet = (c?: InternalAxiosRequestConfig) => (c?.method ?? 'get').toLowerCase() === 'get';
 
 api.interceptors.response.use(
@@ -33,7 +35,7 @@ api.interceptors.response.use(
       onUnauthorized?.();
     }
     // The network is gone, not the server saying no: hand back what she saw last.
-    if (!err.response && err.config && isGet(err.config)) {
+    if (!err.response && err.config && isGet(err.config) && !OWN.includes(err.config.url ?? '')) {
       const hit = cachedRead(api.getUri(err.config));
       if (hit) {
         return Promise.resolve({

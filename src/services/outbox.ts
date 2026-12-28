@@ -1,6 +1,5 @@
-import { AppState } from 'react-native';
 import { readJSON, writeJSON } from '@/lib/storage';
-import { isOnline, onOnlineChange } from '@/lib/network';
+import { isOnline } from '@/lib/network';
 import { api } from './http';
 
 /**
@@ -67,14 +66,17 @@ export async function flushOutbox() {
   if (flushing || !isOnline() || !queue.length) return;
   flushing = true;
   try {
-    while (queue.length) {
-      const [next, ...rest] = queue;
+    // In the order they were made. One that this server cannot take yet keeps its place without holding up the rest.
+    for (const next of [...queue]) {
+      if (!queue.includes(next)) continue;
       try {
         await api.request({ method: next.method, url: next.url, data: next.body });
       } catch (err) {
-        if (!isClientRejection(err, next.retryNotFound)) break; // still offline (or route not live yet): keep it, try later
+        const status = (err as { response?: { status?: number } }).response?.status;
+        if (next.retryNotFound && (status === 404 || status === 405)) continue;
+        if (!isClientRejection(err, next.retryNotFound)) break; // still offline: keep it, try later
       }
-      queue = rest;
+      queue = queue.filter((x) => x !== next);
       persist();
       notify();
     }
@@ -89,14 +91,13 @@ export async function clearOutbox() {
   notify();
 }
 
-/** Call once at launch. */
+/** Call once at launch. Resolves when what was waiting has been sent, or could not be. */
 export async function startOutbox() {
   if (!loaded) {
-    queue = await readJSON<Entry[]>(KEY, []);
+    // The profile used to wait here too. An old copy sent late would undo newer changes.
+    queue = (await readJSON<Entry[]>(KEY, [])).filter((x) => x.url !== '/me/profile');
     loaded = true;
     notify();
   }
-  onOnlineChange((on) => { if (on) void flushOutbox(); });
-  AppState.addEventListener('change', (s) => { if (s === 'active') void flushOutbox(); });
-  void flushOutbox();
+  await flushOutbox();
 }

@@ -1,12 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, BackHandler, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, BackHandler, View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useApp } from '@/store/app';
-import { hasScreenLock, LockedContext } from '@/lib/lock';
-import { useTheme } from '@/theme/ThemeProvider';
-import { Text } from './Text';
-import { Button } from './Button';
-import { Fingerprint } from './icons';
+import { LockCover } from './LockCover';
+import { hasScreenLock, LockContext } from '@/lib/lock';
 
 /** Someone can leave and come back within this window without being asked again. */
 const GRACE_MS = 30_000;
@@ -18,7 +15,6 @@ const GRACE_MS = 30_000;
  * The system credential is the fallback, never an Amruni-specific PIN.
  */
 export function AppLock({ children }: { children: ReactNode }) {
-  const { c } = useTheme();
   const enabled = useApp((s) => s.prefs.appLock && Boolean(s.token));
   const [locked, setLocked] = useState(enabled);
   const [busy, setBusy] = useState(false);
@@ -64,25 +60,14 @@ export function AppLock({ children }: { children: ReactNode }) {
     return () => h.remove();
   }, [shut]);
 
+  const lock = useMemo(() => ({ locked: shut, busy, unlock: () => void unlock() }), [shut, busy, unlock]);
   return (
     <View style={{ flex: 1 }}>
-      <LockedContext.Provider value={shut}>
+      <LockContext.Provider value={lock}>
         {/* Covered for the eyes is not covered for a screen reader, so the page underneath is taken away from that too. */}
         <View style={{ flex: 1 }} importantForAccessibility={shut ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={shut}>{children}</View>
-      </LockedContext.Provider>
-      {shut ? (
-        <View style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: c.bgSoft }]} accessibilityViewIsModal>
-          <View style={[styles.badge, { backgroundColor: c.brandSoft }]}><Fingerprint size={36} color={c.brand} strokeWidth={1.6} /></View>
-          <Text variant="headline" align="center" style={{ marginTop: 20 }}>Amruni is locked</Text>
-          <Text variant="body" color="inkMuted" align="center" style={{ marginTop: 8, maxWidth: 260 }}>Use your fingerprint or screen lock to continue.</Text>
-          <View style={{ marginTop: 28, alignSelf: 'stretch', paddingHorizontal: 40 }}><Button label="Unlock" onPress={unlock} loading={busy} /></View>
-        </View>
-      ) : null}
+      {shut ? <LockCover /> : null}
+      </LockContext.Provider>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  cover: { alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 24 },
-  badge: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center' },
-});

@@ -16,6 +16,7 @@ import { doctorName } from '@/lib/appointments';
 import { sharePdf, table } from '@/lib/pdf';
 import { useSnackbar } from '@/ui/Snackbar';
 import { useApp } from '@/store/app';
+import { useOpenPayments } from '@/lib/unfinished';
 import { rupees } from '@/lib/specialty';
 import { fmt } from '@/lib/dates';
 
@@ -29,6 +30,7 @@ export default function Billing() {
   const plan = useSubscription(); const bought = usePurchases(); const visits = useAppointments();
   const [open, setOpen] = useState<Purchase | null>(null);
   const [busy, setBusy] = useState(false);
+  const unsettled = useOpenPayments();
   const consults = (visits.data ?? []).filter((a) => a.status !== 'pending_payment' && a.amount > 0);
   const loading = bought.isLoading || visits.isLoading;
   const failed = (bought.isError && !bought.data) || (visits.isError && !visits.data);
@@ -49,6 +51,14 @@ export default function Billing() {
         {plan.data?.endsOn ? <Text variant="body" color="inkMuted" style={{ marginTop: 2 }}>{`Until ${long(plan.data.endsOn)}. It does not renew by itself.`}</Text> : null}
         <View style={{ marginTop: 14 }}><Button label={plan.data?.planId === 'free' || !plan.data ? 'See plans' : 'Change plan'} variant="tonal" size="md" onPress={() => router.push('/plans')} /></View>
       </Card>
+      {unsettled.list.map((u) => (
+        <Card key={u.payment.paymentId} padded={16}>
+          <Text variant="titleSm">{u.stuck ? 'A payment needs the clinic' : 'A payment is still being confirmed'}</Text>
+          <Text variant="body" color="inkMuted" style={{ marginTop: 4 }}>{u.stuck ? `${rupees(u.payment.amount)} was taken for ${u.what}, but it could not be matched. Give the clinic this number.` : `${rupees(u.payment.amount)} for ${u.what}. We try again whenever there is a signal.`}</Text>
+          <Text variant="body" weight="bold" selectable style={{ marginTop: 8 }}>{u.settled.providerPaymentId}</Text>
+          {u.stuck ? <View style={{ gap: 6, marginTop: 14 }}><Button label="Write to the clinic" size="md" onPress={() => router.push('/settings/support')} /><Button label="This has been sorted out" variant="text" size="sm" onPress={() => void unsettled.sorted(u.payment.paymentId)} /></View> : null}
+        </Card>
+      ))}
       {loading ? <Skeleton h={140} r={18} /> : failed ? <EmptyState icon={WifiOff} tone="error" title={bought.data || visits.data ? 'Some payments couldn\'t load' : 'Payments couldn\'t load'} body="Check your connection." action="Try again" onAction={() => { void bought.refetch(); void visits.refetch(); }} /> : null}
       {none ? <EmptyState icon={Receipt} title="Nothing paid yet" body="Consultations, orders and programs show up here with their receipts." /> : null}
       {bought.data?.length ? (

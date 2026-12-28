@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocked } from '@/lib/lock';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View, type ViewProps } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Modal, Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius, shadow, spring } from '@/theme/tokens';
 import { SnackbarProvider, useSnackbar } from './Snackbar';
+import { LockCover } from './LockCover';
 import { Text } from './Text';
 import { useLayout } from './layout';
 
@@ -105,11 +106,12 @@ export function Sheet({ visible, onClose, title, children, max = 0.9, bg, scroll
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }], opacity: reduce ? shade.value : 1 }));
   const dim = useAnimatedStyle(() => ({ opacity: shade.value * (1 - Math.min(0.6, Math.max(0, y.value / panelH.value) * 0.6)) }));
 
-  if (!mounted || locked) return null;
+  if (!mounted) return null;
   const pad = { paddingHorizontal: 20 };
   return (
-    <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+    <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={() => { if (locked) BackHandler.exitApp(); else onClose(); }} supportedOrientations={['portrait', 'landscape']}>
       <GestureHandlerRootView style={StyleSheet.absoluteFill}>
+        <View style={StyleSheet.absoluteFill} importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={locked}>
         <SnackbarProvider active={visible}>
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }, dim]}>
             <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" />
@@ -140,6 +142,8 @@ export function Sheet({ visible, onClose, title, children, max = 0.9, bg, scroll
             </GestureDetector>
           </KeyboardAvoidingView>
         </SnackbarProvider>
+        </View>
+        {locked ? <LockCover /> : null}
       </GestureHandlerRootView>
     </Modal>
   );

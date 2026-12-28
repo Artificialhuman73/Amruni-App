@@ -37,7 +37,7 @@ import { motion } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const DRAFT = 'amruni_journal_draft';
-type Draft = { text: string; tags: string[]; prompt: string | null };
+type Draft = { text: string; tags: string[]; prompt: string | null; /** Picked on this page and not saved with an entry yet. */ made?: MoodLog | null };
 const SHOWN = 3;
 
 /** What an older version stored was only the text. */
@@ -86,6 +86,8 @@ export default function Write() {
   const [now] = useState(() => today());
   const date = entry?.date ?? now;
 
+  const made = useRef<MoodLog | null>(null);
+
   /* ───────── what the page starts with ───────── */
   useEffect(() => {
     if (ready) return;
@@ -99,7 +101,7 @@ export default function Write() {
     let live = true;
     void readDraft().then((d) => {
       if (!live) return;
-      if (d) { setText(d.text); setTags(d.tags ?? []); setPrompt(d.prompt ?? null); }
+      if (d) { setText(d.text); setTags(d.tags ?? []); setPrompt(d.prompt ?? null); if (d.made) { made.current = d.made; setMood(d.made); } }
       setReady(true);
     });
     return () => { live = false; };
@@ -118,15 +120,15 @@ export default function Write() {
     if (m && Date.now() - new Date(m.loggedAt).getTime() < 3 * 3_600_000) setMood((x) => x ?? m);
   }, [id, moods.data, moments]);
 
-  const made = useRef<MoodLog['id'] | null>(null);
   // The mood picker hands its answer back when it closes.
   useFocusEffect(useCallback(() => {
     const { done, set } = useMoodHandoff.getState();
     if (!done) return;
     // Two picks in a row on one page are one mood. The one already saved with the page stays until the page is saved again.
-    if (made.current) void moodApi.remove(made.current).catch(() => undefined);
-    made.current = done.id; setMood(done); setTouched(true); set({ done: null });
-  }, []));
+    if (made.current) void moodApi.remove(made.current.id).catch(() => undefined);
+    made.current = done; setMood(done); setTouched(true); set({ done: null });
+    if (!id) void readDraft().then((d) => writeJSON(DRAFT, { ...(d ?? { text: '', tags: [], prompt: null }), made: done }));
+  }, [id]));
 
   const context = useMemo(() => captureContext(now, who.cycles), [now, who.cycles]);
   const prompts = useMemo(() => promptsFor({ moments, day, context, insights: insights.data, stage: lifeStage }), [moments, day, context, insights.data, lifeStage]);
@@ -135,7 +137,7 @@ export default function Write() {
   const offering = open || (!prompt && !text.trim());
 
   /* ───────── changing things ───────── */
-  const keep = (d: Partial<Draft>) => { setTouched(true); if (!id) void writeJSON(DRAFT, { text, tags, prompt, ...d }); };
+  const keep = (d: Partial<Draft>) => { setTouched(true); if (!id) void writeJSON(DRAFT, { text, tags, prompt, made: made.current, ...d }); };
   const type = (t: string) => { setText(t); keep({ text: t }); };
   const choose = (p: string | null) => { tap(); setPrompt(p); setOpen(false); keep({ prompt: p }); if (p) input.current?.focus(); };
   const toggle = (t: string) => { const n = tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]; setTags(n); keep({ tags: n }); };
@@ -274,7 +276,7 @@ export default function Write() {
         <View style={{ gap: 10 }}>
           <Text variant="body" color="inkMuted">Your changes to this entry will be lost.</Text>
           <Button label="Keep writing" onPress={() => setLeave(null)} />
-          <Button label="Leave" variant="outlined" size="md" onPress={() => { if (made.current) void moodApi.remove(made.current).then(() => qc.invalidateQueries({ queryKey: ['moods'] })).catch(() => undefined); leave?.(); }} />
+          <Button label="Leave" variant="outlined" size="md" onPress={() => { if (made.current) void moodApi.remove(made.current.id).then(() => qc.invalidateQueries({ queryKey: ['moods'] })).catch(() => undefined); leave?.(); }} />
         </View>
       </Sheet>
     </Screen>
