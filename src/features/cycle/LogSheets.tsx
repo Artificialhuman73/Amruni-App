@@ -28,7 +28,7 @@ export function LogDaySheet({ date, started, onClose }: { date: string | null; s
   const [seen, setSeen] = useState<string | null>(null);
   if (date !== seen) {
     setSeen(date);
-    if (date) { const cur = cycle.loggedDays[date]; setFlow(cur?.flow ?? (started ? '' : 'none')); setSyms(cur?.symptoms ?? []); }
+    if (date) { const cur = cycle.loggedDays[date]; setFlow(started ? (cur?.flow && cur.flow !== 'none' ? cur.flow : '') : cur?.flow ?? 'none'); setSyms(cur?.symptoms ?? []); }
   }
 
   const save = async () => {
