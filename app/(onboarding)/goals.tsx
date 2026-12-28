@@ -15,7 +15,7 @@ export default function Goals() {
   const d = useDraft();
   const dob = draftDob(d);
   const cycles = draftCycles(d);
-  const options = goalsFor(cycles, ageFromDob(dob), d.stage ?? suggestStage(dob, cycles));
+  const options = goalsFor(cycles, ageFromDob(dob), d.stage ?? suggestStage(dob, cycles), d.student);
   const chosen = d.goals.filter((g) => options.some((o) => o.id === g));
   const toggle = (id: GoalId) => d.set({ goals: chosen.includes(id) ? chosen.filter((g) => g !== id) : [...chosen, id] });
   return (

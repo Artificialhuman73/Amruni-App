@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,6 +22,7 @@ import { qk } from '@/features/queries';
 import { SlotPicker, useOpenSlots } from '@/features/consult/SlotPicker';
 import { BeforeVisit } from '@/features/consult/BeforeVisit';
 import { useTr } from '@/lib/i18n';
+import { confirm } from '@/lib/haptics';
 
 const LATE = 120;
 const inWords = (m: number) => (m < 60 ? `in ${m} minute${m === 1 ? '' : 's'}` : m < 1440 ? `in ${Math.round(m / 60)} hour${Math.round(m / 60) === 1 ? '' : 's'}` : `in ${Math.round(m / 1440)} day${Math.round(m / 1440) === 1 ? '' : 's'}`);
@@ -64,6 +65,11 @@ export default function Waiting() {
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15_000); return () => clearInterval(t); }, []);
 
   const a = appt.data;
+  // One gentle signal when the door opens, for someone who is waiting with the page in front of them.
+  const until = a && a.status !== 'cancelled' && a.consultMode !== 'chat' ? minutesUntil(a, now) : null;
+  const door = until == null || until < -LATE ? null : until <= 10;
+  const was = useRef<boolean | null>(null);
+  useEffect(() => { if (door && was.current === false) confirm(); was.current = door; }, [door]);
   const list = () => router.replace('/(app)/(tabs)/consult');
   if (appt.isLoading) return <Screen><AppBar /><Loading /></Screen>;
   if (!a) return <Screen><AppBar />{appt.isError ? <EmptyState icon={WifiOff} tone="error" title="This didn't load" body="Check your connection and try again." action="Try again" onAction={() => void appt.refetch()} /> : <EmptyState icon={CircleAlert} title="No appointment found" body="It may have been cancelled." action="Back to Consult" onAction={list} />}</Screen>;
@@ -88,7 +94,7 @@ export default function Waiting() {
   const settle = async () => { await Promise.all([qc.invalidateQueries({ queryKey: qk.appointments }), qc.invalidateQueries({ queryKey: ['appointment', id] })]); };
   const cancel = async () => {
     setBusy(true);
-    try { await bookingApi.cancel(a.appointmentId); await settle(); setSheet(null); }
+    try { await bookingApi.cancel(a.appointmentId); await settle(); setSheet(null); confirm(); }
     catch (e) { snack.show(apiError(e)); }
     finally { setBusy(false); }
   };
@@ -131,7 +137,7 @@ export default function Waiting() {
           <Button label="Cancel appointment" variant="text" onPress={() => setSheet('cancel')} />
         </View>
       </View>
-      {sheet === 'move' ? <Move a={a} onClose={() => setSheet(null)} onMoved={() => { setSheet(null); void settle(); snack.show('Your appointment has been moved.'); }} /> : null}
+      {sheet === 'move' ? <Move a={a} onClose={() => setSheet(null)} onMoved={() => { setSheet(null); void settle(); confirm(); snack.show('Your appointment has been moved.'); }} /> : null}
       <Sheet visible={sheet === 'cancel'} onClose={() => setSheet(null)} title="Cancel this appointment?" footer={<View style={{ gap: 8 }}>{!chat && mins != null && mins > 0 ? <Button label="Change the time instead" variant="outlined" size="md" onPress={() => setSheet('move')} /> : null}<Button label="Cancel appointment" variant="danger" size="md" onPress={cancel} loading={busy} /></View>}>
         <View style={{ gap: 12 }}>
           {late && !chat ? <Note tone="warning">It starts in less than 2 hours, so nobody else may be able to use this time.</Note> : null}

@@ -46,3 +46,11 @@ test('community spaces and posts for men', () => {
   assert.deepEqual(tagsFor(tags, false).map((t) => t.id), ['mental-health', 'random']); assert.equal(tagsFor(tags, true).length, 5);
   assert.equal(postFits({ tags: ['menstruation'] }, false), false); assert.equal(postFits({ tags: ['menstruation'] }, true), true); assert.equal(postFits({ tags: ['menstruation'], isMine: true }, false), true);
 });
+test('help with studies is offered to students and to anyone under 18', () => {
+  const has = (age: number | null, student: boolean) => goalsFor(true, age, 'adult', student).some((g) => g.id === 'student');
+  assert.equal(has(24, false), false);
+  assert.equal(has(24, true), true);
+  assert.equal(has(16, false), true);
+  assert.equal(has(50, true), false);
+  assert.equal(has(null, false), false);
+});

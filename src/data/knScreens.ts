@@ -940,6 +940,10 @@ export const KN_SCREENS: Record<string, string> = {
   'We couldn\'t check your latest choices. What you see here is what this phone remembers.': 'ನಿಮ್ಮ ಇತ್ತೀಚಿನ ಆಯ್ಕೆಗಳನ್ನು ನೋಡಲು ಆಗಲಿಲ್ಲ. ಇಲ್ಲಿ ಕಾಣುವುದು ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿದಿರುವುದು.',
   'The details are in Consult.': 'ವಿವರಗಳು ವೈದ್ಯರ ಪುಟದಲ್ಲಿವೆ.',
   'Getting your contacts. You can still call 112.': 'ನಿಮ್ಮ ಸಂಪರ್ಕಗಳನ್ನು ತೆರೆಯುತ್ತಿದ್ದೇವೆ. 112 ಗೆ ಈಗಲೂ ಕರೆ ಮಾಡಬಹುದು.',
+  'Your appointments couldn\'t load': 'ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು ತೆರೆಯಲಿಲ್ಲ',
+  'Anything you booked is still booked. Check your connection.': 'ನೀವು ಕಾಯ್ದಿರಿಸಿದ್ದು ಹಾಗೆಯೇ ಇದೆ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ.',
+  'This profile couldn\'t load': 'ಈ ಪರಿಚಯ ಪುಟ ತೆರೆಯಲಿಲ್ಲ',
+  'This doctor is no longer listed here.': 'ಈ ವೈದ್ಯರು ಈಗ ಇಲ್ಲಿ ಇಲ್ಲ.',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */

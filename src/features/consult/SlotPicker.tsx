@@ -1,11 +1,13 @@
 import { Press } from '@/ui/Press';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { ScrollView, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Text } from '@/ui/Text';
 import { EmptyState, Loading } from '@/ui/Feedback';
 import { WifiOff } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
+import { motion, spring } from '@/theme/tokens';
 import { doctorApi, type Slot } from '@/services/endpoints';
 import { fmt } from '@/lib/dates';
 import { indiaToday, minutesOf, startOf } from '@/lib/appointments';
@@ -21,6 +23,18 @@ export function useOpenSlots(doctorId: string) {
     return (q.data ?? []).filter((s) => s.status === 'open' && (startOf(s)?.getTime() ?? 0) > now).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   }, [q.data, q.dataUpdatedAt]);
   return { ...q, open };
+}
+
+/** The time that was picked swells once and settles, so the eye finds it. */
+function Pop({ on, children }: { on: boolean; children: ReactNode }) {
+  const s = useSharedValue(1);
+  const was = useRef(on);
+  useEffect(() => {
+    if (on && !was.current) s.value = withSequence(withTiming(1.07, { duration: 110 }), withSpring(1, spring.settle));
+    was.current = on;
+  }, [on, s]);
+  const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  return <Animated.View style={[{ width: '31.4%', maxWidth: 150 }, a]}>{children}</Animated.View>;
 }
 
 /** A strip of days, then that day's times. Used to book and to move a booking. */
@@ -51,20 +65,20 @@ export function SlotPicker({ slots, value, onChange, bleed = 0 }: { slots: Retur
       {PARTS.map(([name, from, to]) => {
         const items = now.filter((s) => { const m = minutesOf(s.time) ?? 0; return m >= from && m < to; });
         return items.length ? (
-          <View key={name} style={{ gap: 8 }}>
+          <Animated.View key={`${day}${name}`} entering={FadeIn.duration(motion.base)} style={{ gap: 8 }}>
             <Text variant="label" weight="semi" color="inkMuted">{name}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {items.map((s) => {
                 const on = s.id === value;
                 return (
-                  <Press key={s.id} accessibilityRole="button" accessibilityLabel={`${s.time} on ${fmt(s.date, { weekday: 'long', day: 'numeric', month: 'long' })}`} accessibilityState={{ selected: on }} onPress={() => { tap(); onChange(on ? null : s); }}
-                    style={{ width: '31.4%', maxWidth: 150, minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderColor: on ? c.brand : c.borderStrong, backgroundColor: on ? c.brandSoft : c.surface, alignItems: 'center', justifyContent: 'center' }}>
+                  <Pop key={s.id} on={on}><Press accessibilityRole="button" accessibilityLabel={`${s.time} on ${fmt(s.date, { weekday: 'long', day: 'numeric', month: 'long' })}`} accessibilityState={{ selected: on }} onPress={() => { tap(); onChange(on ? null : s); }}
+                    style={{ minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderColor: on ? c.brand : c.borderStrong, backgroundColor: on ? c.brandSoft : c.surface, alignItems: 'center', justifyContent: 'center' }}>
                     <Text variant="label" weight={on ? 'bold' : 'semi'} color={on ? 'onBrandSoft' : 'ink'}>{s.time.toLowerCase()}</Text>
-                  </Press>
+                  </Press></Pop>
                 );
               })}
             </View>
-          </View>
+          </Animated.View>
         ) : null;
       })}
     </View>

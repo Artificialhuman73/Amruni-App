@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { Screen } from '@/ui/Screen';
 import { Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
@@ -20,6 +21,7 @@ import { fmt } from '@/lib/dates';
 import { ALLOPATHY, CYCLE_SPECS, SYSTEMS, isCentre, matches, rupees, specLabel, systemOf, type System } from '@/lib/specialty';
 import { useWho } from '@/lib/who';
 import { useLayout } from '@/ui/layout';
+import { motion } from '@/theme/tokens';
 import type { Doctor } from '@/services/endpoints';
 import { useTr } from '@/lib/i18n';
 
@@ -104,6 +106,7 @@ export default function Consult() {
           {!term ? <Group><LinkRow icon={HeartPulse} tone="brand" title="Not sure who to see?" value="Tell us what is troubling you" onPress={() => router.push('/triage')} last /></Group> : null}
         </View>
 
+        {appts.isError && !appts.data && !term ? <EmptyState icon={WifiOff} tone="error" title="Your appointments couldn't load" body="Anything you booked is still booked. Check your connection." action="Try again" onAction={() => void appts.refetch()} /> : null}
         {mine.length && !term ? (
           <Section title="Your appointments">
             {past.length ? <Segmented value={tab} onChange={(t) => { setTab(t); setMore(false); }} label="Your appointments" options={[{ id: 'upcoming', label: `Upcoming${upcoming.length ? ` (${upcoming.length})` : ''}` }, { id: 'past', label: 'Past' }]} /> : null}
@@ -132,7 +135,7 @@ export default function Consult() {
             : !doctors.data ? <EmptyState icon={WifiOff} tone="error" title="Doctors couldn't load" body="Check your connection and try again." action="Try again" onAction={() => void doctors.refetch()} />
               : shown.length ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                  {shown.map((d) => <View key={d.id} style={{ width: wide ? '48.5%' : '100%' }}><DoctorCard d={d} onPress={() => (isCentre(d) ? router.push('/samadhana') : router.push({ pathname: '/doctor/[id]', params: { id: d.id } }))} /></View>)}
+                  {shown.map((d) => <Animated.View key={d.id} entering={FadeIn.duration(motion.base)} layout={LinearTransition.duration(motion.base).easing(motion.expo)} style={{ width: wide ? '48.5%' : '100%' }}><DoctorCard d={d} onPress={() => (isCentre(d) ? router.push('/samadhana') : router.push({ pathname: '/doctor/[id]', params: { id: d.id } }))} /></Animated.View>)}
                 </View>
               ) : spec && !count(spec) && !term ? <EmptyState icon={Stethoscope} title={tr('No {who} doctor yet', { who: tr(specLabel(spec)).toLowerCase() })} body="We are still adding one. Tell us what is troubling you, and we will show who can help today." action="Find who can help" onAction={() => router.push('/triage')} />
                 : <EmptyState icon={Stethoscope} title="No one matches" body="Try another word, or clear the filters." action="Clear" onAction={() => { setQ(''); setSpec(null); setLang(null); }} />}
