@@ -51,9 +51,9 @@ export function orderedWords(band: number, opts: { pregnancy?: boolean; usage?: 
   return [...used, ...canonical.filter((w) => !seen.has(w))];
 }
 
-export function orderedFactorGroups(opts: { pregnancy?: boolean; usage?: Usage['factors']; extra?: string[] } = {}): FactorGroup[] {
+export function orderedFactorGroups(opts: { pregnancy?: boolean; cycles?: boolean; usage?: Usage['factors']; extra?: string[] } = {}): FactorGroup[] {
   const usage = opts.usage ?? {};
-  const groups = opts.pregnancy ? PREGNANCY_FACTOR_GROUPS : FACTOR_GROUPS;
+  const groups = opts.pregnancy ? PREGNANCY_FACTOR_GROUPS : opts.cycles === false ? FACTOR_GROUPS.map((g) => ({ ...g, items: g.items.filter((x) => x !== 'Cycle') })) : FACTOR_GROUPS;
   const known = new Set(groups.flatMap((g) => g.items));
   const ordered = groups.map((g) => {
     const used = g.items.filter((f) => usage[f] > 0).sort(byCount(usage));

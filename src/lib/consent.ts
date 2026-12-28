@@ -30,6 +30,7 @@ export const CONSENTS: ConsentDef[] = [
 export const consentDef = (p: ConsentPurpose) => CONSENTS.find((c) => c.purpose === p)!;
 
 /** What Amruni keeps, said plainly. Every line was checked against the server schema. */
+/** Named in full before gender is known, because a consent has to say everything. */
 export const COLLECTED = [
   { title: 'Who you are', body: 'Your phone number, name and date of birth.' },
   { title: 'Your body', body: 'Period dates and symptoms, weight, and pregnancy details if you add them.' },
@@ -37,3 +38,5 @@ export const COLLECTED = [
   { title: 'Your care', body: 'Conditions, allergies, medicines, appointments, forms, uploaded documents, and your doctors’ notes and prescriptions.' },
   { title: 'Your safety', body: 'Emergency contacts, and your location inside an SOS alert you send. If you add the weather to a journal entry, your rough area is sent to a weather service, and we do not keep it.' },
 ];
+/** The same list for someone these details do not apply to. */
+export const collectedFor = (cycles: boolean) => (cycles ? COLLECTED : COLLECTED.map((x) => (x.title === 'Your body' ? { ...x, body: 'Your weight, if you add it.' } : x)));
