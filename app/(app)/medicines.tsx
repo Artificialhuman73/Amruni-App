@@ -40,13 +40,18 @@ function MedSheet({ med, open, onClose }: { med: Medication | null; open: boolea
   const addOwn = () => { if (!parsed) return; const t = `${parsed[1].padStart(2, '0')}:${parsed[2]}`; if (!times.includes(t)) toggle(t); setOwn(''); };
   const fromDoctor = med?.source === 'prescription' || !!med?.doctorName;
   const save = async () => {
+    // A time still sitting in the box counts: nobody should lose a dose for not tapping Add.
+    if (own.trim() && !parsed) { snack.show('Write the other time like 22:30, or clear it.'); return; }
+    const mine = parsed ? `${parsed[1].padStart(2, '0')}:${parsed[2]}` : null;
+    const all = mine && !times.includes(mine) ? [...times, mine].sort() : times;
     setBusy(true);
-    const body = { name: name.trim(), dose: dose.trim() || undefined, frequency: note.trim() || undefined, times };
+    // The server replaces the whole record, so the dates go back with it.
+    const body = { name: name.trim(), dose: dose.trim() || null, frequency: note.trim() || null, times: all, startedOn: med?.startedOn ?? undefined, endsOn: med?.endsOn ?? null };
     try {
       if (med) await medsApi.edit(med.id, body); else await medsApi.add(body);
       await qc.invalidateQueries({ queryKey: qk.meds }); confirm();
-      if (times.length && notify) await askForReminders();
-      snack.show(times.length && notify ? 'Saved. We will remind you.' : 'Saved.'); onClose();
+      const on = all.length > 0 && notify && (await askForReminders());
+      snack.show(on ? 'Saved. We will remind you.' : all.length && notify ? 'Saved. Turn on notifications for Amruni if you want reminders.' : 'Saved.'); onClose();
     } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); }
   };
   const stop = async () => { setBusy(true); try { await medsApi.stop(med!.id); await qc.invalidateQueries({ queryKey: qk.meds }); snack.show(`${med!.name} moved to past medicines.`); onClose(); } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); } };

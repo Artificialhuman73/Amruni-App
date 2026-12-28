@@ -53,7 +53,7 @@ export default function Track() {
   if (!who.cycles) {
     return (
       <Screen tabbed>
-        <View style={{ marginHorizontal: -20, marginTop: -8 }}><OfflineBanner /></View>
+        <View style={{ marginHorizontal: -20, marginTop: -8 }}><OfflineBanner kept /></View>
         <View style={{ gap: 28, paddingTop: 12 }}>
           <Text variant="headline" accessibilityRole="header">Track</Text>
           <MoodLogSection />
@@ -78,7 +78,7 @@ export default function Track() {
 
   return (
     <Screen tabbed>
-      <View style={{ marginHorizontal: -20, marginTop: -8 }}><OfflineBanner /></View>
+      <View style={{ marginHorizontal: -20, marginTop: -8 }}><OfflineBanner kept /></View>
       <View style={{ gap: 14, paddingTop: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text variant="headline">{active === 'conceive' ? 'Trying to conceive' : active === 'weight' ? 'Weight' : 'Your cycle'}</Text>

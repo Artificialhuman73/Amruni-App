@@ -5,8 +5,9 @@ import type { MoodLog } from '@/services/endpoints';
  * Lets another screen borrow the mood picker. The journal opens it with the
  * answer to start from, and takes the saved mood back when it closes.
  */
-export const useMoodHandoff = create<{ start: MoodLog | null; done: MoodLog | null; set: (p: { start?: MoodLog | null; done?: MoodLog | null }) => void }>((set) => ({
-  start: null, done: null, set: (p) => set(p),
+type Handoff = { start: MoodLog | null; done: MoodLog | null; /** Set when the page being changed is from another day. */ when: { date: string; loggedAt: string } | null; set: (p: Partial<Omit<Handoff, 'set'>>) => void };
+export const useMoodHandoff = create<Handoff>((set) => ({
+  start: null, done: null, when: null, set: (p) => set(p),
 }));
 
 /** Newest first, by the moment itself: logs can carry a time zone or not. */

@@ -53,6 +53,7 @@ export default function MoodPicker() {
   const pregnancy = useApp((s) => s.settings.pregnancyMode);
   const vocab = useQuery({ queryKey: ['mood-vocab'], queryFn: moodApi.vocabulary, staleTime: 5 * 60_000 });
 
+  const [when] = useState(() => (journal ? useMoodHandoff.getState().when : null));
   const [step, setStep] = useState(0);
   const [band, setBand] = useState(Math.round(v0));
   const [finalValue, setFinalValue] = useState(v0);
@@ -123,13 +124,12 @@ export default function MoodPicker() {
     setSaving(true);
     try {
       const made = await moodApi.create({
-        date: today(), loggedAt: new Date().toISOString(), scope, source: journal ? 'journal' : 'checkin',
+        // A mood changed on last week's page still belongs to last week.
+        date: when?.date ?? today(), loggedAt: when?.loggedAt ?? new Date().toISOString(), scope, source: journal ? 'journal' : 'checkin',
         valence: Math.round(finalValue), intensity: finalValue, words: picked, factors,
       });
       if (journal) {
-        // Changing the mood on a page replaces the one made there; it is not a second moment.
-        if (start?.source === 'journal') await moodApi.remove(start.id).catch(() => undefined);
-        useMoodHandoff.getState().set({ start: null, done: made });
+        useMoodHandoff.getState().set({ start: null, done: made, when: null });
       }
       confirm();
       await Promise.all([qc.invalidateQueries({ queryKey: ['moods'] }), qc.invalidateQueries({ queryKey: ['mood-vocab'] })]);

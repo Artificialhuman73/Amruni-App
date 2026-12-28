@@ -17,6 +17,7 @@ import { useHistory, useInsurance, qk } from '@/features/queries';
 import { bookingApi, doctorApi, type Payment, type ShareChoice } from '@/services/endpoints';
 import { apiError, statusOf } from '@/services/http';
 import { prettyPhone } from '@/lib/phone';
+import { dropUnfinished, keepUnfinished, type Settled } from '@/lib/unfinished';
 import { useApp } from '@/store/app';
 import { fmt } from '@/lib/dates';
 import { rupees, specLabel } from '@/lib/specialty';
@@ -50,7 +51,7 @@ export default function Book() {
   const [anonymous, setAnonymous] = useState(useApp.getState().settings.anonymousMode);
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState<Payment | null>(null);
-  const pending = useRef<{ appointmentId: string; payment: Payment } | null>(null);
+  const pending = useRef<{ appointmentId: string; payment: Payment; settled?: Settled } | null>(null);
 
   const d = doc.data;
   if (!d) return <Screen><AppBar /><Loading /></Screen>;
@@ -63,9 +64,13 @@ export default function Book() {
 
   const finish = async (appointmentId: string, details?: { providerPaymentId?: string; signature?: string }, paymentId?: string) => {
     const testing = pending.current?.payment.provider === 'mock' && amount > 0;
+    // Written down first: if the signal drops now, the app finishes this by itself later.
+    const paidFor = pending.current;
+    if (paidFor?.settled) await keepUnfinished({ kind: 'visit', what: `your appointment with ${d.name}`, payment: paidFor.payment, settled: paidFor.settled });
     const appt = await bookingApi.confirmPayment(paymentId ?? pending.current!.payment.paymentId, details);
     await qc.invalidateQueries({ queryKey: qk.appointments });
     pending.current = null;
+    if (paidFor?.settled) await dropUnfinished(paidFor.payment.paymentId);
     confirm();
     if (testing) snack.show('Test payment. No money was taken.');
     router.replace({ pathname: '/booked/[id]', params: { id: appt.appointmentId ?? appointmentId } });
@@ -83,13 +88,14 @@ export default function Book() {
         });
         pending.current = { appointmentId: res.appointmentId, payment: res.payment };
       }
-      const { appointmentId, payment } = pending.current;
+      const { appointmentId, payment, settled } = pending.current;
+      if (settled) { await finish(appointmentId, settled); return; }
       if (payment.provider === 'razorpay') { setPaying(payment); setBusy(false); return; }
       await finish(appointmentId);
     } catch (e) {
       warn();
       if (statusOf(e) === 409) { pending.current = null; snack.show(apiError(e, 'That slot was just taken. Please pick another.')); router.back(); }
-      else snack.show(apiError(e, 'We could not complete the booking. You have not been charged.'));
+      else snack.show(apiError(e, pending.current?.settled ? 'We have your payment, but could not confirm yet. We will keep trying, and you will not pay twice.' : 'We could not complete the booking. You have not been charged.'));
       setBusy(false);
     }
   };
@@ -148,7 +154,7 @@ export default function Book() {
         payment={paying}
         name={user.name ?? ''}
         phone={phone ?? ''}
-        onPaid={async (r) => { const p = paying!; setPaying(null); setBusy(true); try { await finish(p.appointmentId, r, p.paymentId); } catch (e) { snack.show(apiError(e, 'Payment received, but we could not confirm the booking. Please check your appointments.')); setBusy(false); } }}
+        onPaid={async (r) => { const p = paying!; setPaying(null); setBusy(true); if (pending.current) pending.current.settled = r; try { await finish(p.appointmentId, r, p.paymentId); } catch (e) { snack.show(apiError(e, 'We have your payment, but could not confirm yet. We will keep trying, and you will not pay twice.')); setBusy(false); } }}
         onClose={(why) => { setPaying(null); if (why) snack.show(why); }}
       />
       {gate.sheet}

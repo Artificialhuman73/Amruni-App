@@ -24,7 +24,7 @@ import { newestFirst, useMoodHandoff } from '@/features/mood/handoff';
 import { captureContext } from '@/features/journal/context';
 import { promptsFor } from '@/features/journal/prompts';
 import { PROSE } from '@/features/journal/type';
-import { askWeather, weatherIfAllowed, weatherLine } from '@/features/journal/weather';
+import { askWeather, weatherLine } from '@/features/journal/weather';
 import { tagLabel } from '@/features/community/tags';
 import { fmt, timeLabel, today } from '@/lib/dates';
 import { useTr } from '@/lib/i18n';
@@ -105,13 +105,6 @@ export default function Write() {
     return () => { live = false; };
   }, [id, entry, ready]);
 
-  useEffect(() => {
-    if (id) return;
-    let live = true;
-    void weatherIfAllowed().then((w) => { if (live && w) setWeather((x) => x ?? w); });
-    return () => { live = false; };
-  }, [id]);
-
   const todays = useMemo(() => (moods.data ?? []).filter((m) => m.date === now).sort(newestFirst), [moods.data, now]);
   const day = todays.find((m) => m.scope === 'day') ?? null;
   const moments = useMemo(() => todays.filter((m) => m.scope === 'moment'), [todays]);
@@ -125,10 +118,14 @@ export default function Write() {
     if (m && Date.now() - new Date(m.loggedAt).getTime() < 3 * 3_600_000) setMood((x) => x ?? m);
   }, [id, moods.data, moments]);
 
+  const made = useRef<MoodLog['id'] | null>(null);
   // The mood picker hands its answer back when it closes.
   useFocusEffect(useCallback(() => {
     const { done, set } = useMoodHandoff.getState();
-    if (done) { setMood(done); setTouched(true); set({ done: null }); }
+    if (!done) return;
+    // Two picks in a row on one page are one mood. The one already saved with the page stays until the page is saved again.
+    if (made.current) void moodApi.remove(made.current).catch(() => undefined);
+    made.current = done.id; setMood(done); setTouched(true); set({ done: null });
   }, []));
 
   const context = useMemo(() => captureContext(now, who.cycles), [now, who.cycles]);
@@ -142,7 +139,7 @@ export default function Write() {
   const type = (t: string) => { setText(t); keep({ text: t }); };
   const choose = (p: string | null) => { tap(); setPrompt(p); setOpen(false); keep({ prompt: p }); if (p) input.current?.focus(); };
   const toggle = (t: string) => { const n = tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]; setTags(n); keep({ tags: n }); };
-  const pickMood = () => { useMoodHandoff.getState().set({ start: mood, done: null }); router.push({ pathname: '/mood', params: { scope: 'moment', from: 'journal' } }); };
+  const pickMood = () => { useMoodHandoff.getState().set({ start: mood, done: null, when: entry && entry.date !== now ? { date: entry.date, loggedAt: entry.mood?.loggedAt ?? entry.createdAt ?? `${entry.date}T12:00:00` } : null }); router.push({ pathname: '/mood', params: { scope: 'moment', from: 'journal' } }); };
   const addWeather = async () => {
     setAsking(true);
     const r = await askWeather();
@@ -160,6 +157,8 @@ export default function Write() {
     try {
       const saved = id ? await journalApi.update(id, body) : await journalApi.create(body);
       if (!id) await removeKey(DRAFT);
+      if (made.current && entry?.mood?.source === 'journal') await moodApi.remove(entry.mood.id).catch(() => undefined);
+      made.current = null;
       await qc.invalidateQueries({ queryKey: qk.journal });
       void qc.invalidateQueries({ queryKey: ['moods'] });
       confirm();
@@ -170,7 +169,7 @@ export default function Write() {
 
   /* ───────── leaving ───────── */
   const back = useCallback(() => { if (step === 1) { setStep(0); return true; } return false; }, [step]);
-  useEffect(() => { const s = BackHandler.addEventListener('hardwareBackPress', back); return () => s.remove(); }, [back]);
+  useFocusEffect(useCallback(() => { const s = BackHandler.addEventListener('hardwareBackPress', back); return () => s.remove(); }, [back]));
   const [leave, setLeave] = useState<(() => void) | null>(null);
   const [guard, setGuard] = useState(true);
   // A new page is already kept as a draft; only changes to a saved one can be lost.
@@ -275,7 +274,7 @@ export default function Write() {
         <View style={{ gap: 10 }}>
           <Text variant="body" color="inkMuted">Your changes to this entry will be lost.</Text>
           <Button label="Keep writing" onPress={() => setLeave(null)} />
-          <Button label="Leave" variant="outlined" size="md" onPress={() => leave?.()} />
+          <Button label="Leave" variant="outlined" size="md" onPress={() => { if (made.current) void moodApi.remove(made.current).then(() => qc.invalidateQueries({ queryKey: ['moods'] })).catch(() => undefined); leave?.(); }} />
         </View>
       </Sheet>
     </Screen>

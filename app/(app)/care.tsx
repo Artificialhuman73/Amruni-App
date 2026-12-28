@@ -51,8 +51,9 @@ export default function Care() {
   }, [unread, qc]);
 
   const send = (s: CareShare) => Share.share({ message: `You can help with my care on Amruni here: ${careUrl(s.token)}\nPlease keep this link private.` });
+  // Agree first, then the form: two pop-ups cannot be open at once on an iPhone.
+  const add = async () => { if (await gate.ensure()) setMaking(true); };
   const create = async () => {
-    if (!(await gate.ensure())) return;
     setBusy(true);
     try {
       const s = await careApi.create({ label: name.trim(), scopes, expiresInDays: days });
@@ -67,9 +68,9 @@ export default function Care() {
       {shares.isLoading ? <Skeleton h={140} r={18} /> : live.length ? (
         <Section title="Who can help">
           <Group>{live.map((s, i) => <LinkRow key={s.token} icon={Users} tone="sky" title={s.label || 'Someone I trust'} value={`${s.scopes.length} of 4 shared · ${s.viewCount ? `opened ${s.viewCount} times` : 'not opened yet'}`} onPress={() => setOpen(s)} last={i === live.length - 1} />)}</Group>
-          <Button label="Add someone" variant="tonal" size="md" onPress={() => setMaking(true)} />
+          <Button label="Add someone" variant="tonal" size="md" onPress={() => void add()} />
         </Section>
-      ) : <EmptyState icon={Users} title="No one yet" body="A daughter booking for her mother, a partner checking the medicines. They need only a link, not the app." action="Add someone" onAction={() => setMaking(true)} />}
+      ) : <EmptyState icon={Users} title="No one yet" body="A daughter booking for her mother, a partner checking the medicines. They need only a link, not the app." action="Add someone" onAction={() => void add()} />}
 
       {care.events.length ? (
         <Section title="What has happened">

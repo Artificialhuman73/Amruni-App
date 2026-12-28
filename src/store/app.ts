@@ -66,6 +66,7 @@ type State = Data & {
   /** Local edits not yet pushed. A refresh must not overwrite them. */
   dirty: boolean;
   profileDirty: boolean;
+  healthDirty: boolean;
   /** Where to go once Home first appears (the first action picked at the end of onboarding). */
   intent: 'mood' | null;
 
@@ -116,6 +117,7 @@ const snapshotOf = (s: State) => ({
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let profileTimer: ReturnType<typeof setTimeout> | null = null;
+let healthTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Steps out of the signed-in screens before the account is cleared: taking them away while they are open sends the router round in circles. */
 let leave: () => Promise<void> = async () => undefined;
@@ -147,6 +149,16 @@ export const useApp = create<State>((set, get) => {
       try { await profileApi.put(sent); if (get().profile === sent) set({ profileDirty: false }); } catch { /* tried again on the next refresh */ }
     }, 700);
   };
+  /** An allergy that never reached the doctor is worse than a slow save, so it stays marked until the server has it. */
+  const syncHealthSoon = () => {
+    if (healthTimer) clearTimeout(healthTimer);
+    healthTimer = setTimeout(async () => {
+      const s = get();
+      if (!s.token || !s.healthDirty) return;
+      const sent = s.health;
+      try { await meApi.putHealth(sent); if (get().health === sent) set({ healthDirty: false }); } catch { /* tried again on the next refresh */ }
+    }, 300);
+  };
   const pullProfile = async () => {
     if (get().profileDirty) { syncProfileSoon(); return; }
     try {
@@ -164,7 +176,7 @@ export const useApp = create<State>((set, get) => {
 
   return {
     phone: null, user: emptyUser, cycle: emptyCycle, pregnancy: emptyPreg, health: emptyHealth, settings: defaultSettings,
-    prefs: defaultPrefs, profile: {}, hydrated: false, token: null, serverSynced: false, dirty: false, profileDirty: false, intent: null,
+    prefs: defaultPrefs, profile: {}, hydrated: false, token: null, serverSynced: false, dirty: false, profileDirty: false, healthDirty: false, intent: null,
 
     hydrate: async () => {
       const [saved, token] = await Promise.all([readJSON<Partial<Data> | null>(STORE_KEY, null), loadToken()]);
@@ -182,7 +194,7 @@ export const useApp = create<State>((set, get) => {
       setAuthToken(payload.token);
       await saveToken(payload.token);
       const prev = get();
-      set({ ...fromServer(payload, phone, { ...prev, prefs: { ...prev.prefs, stage: null } }), token: payload.token, serverSynced: true, dirty: false });
+      set({ ...fromServer(payload, phone, { ...prev, prefs: { ...prev.prefs, stage: null } }), token: payload.token, serverSynced: true, dirty: false, healthDirty: false });
       await pullProfile();
     },
 
@@ -193,7 +205,7 @@ export const useApp = create<State>((set, get) => {
       await Promise.all([saveToken(null), removeKey(STORE_KEY), clearOutbox(), clearReadCache(), ...DEVICE_KEYS.map(removeKey)]);
       set({
         phone: null, user: emptyUser, cycle: emptyCycle, pregnancy: emptyPreg, health: emptyHealth, settings: defaultSettings,
-        prefs: { ...defaultPrefs, theme: get().prefs.theme, language: get().prefs.language, bloomSeen: true }, profile: {}, token: null, serverSynced: false, dirty: false, profileDirty: false, intent: null,
+        prefs: { ...defaultPrefs, theme: get().prefs.theme, language: get().prefs.language, bloomSeen: true }, profile: {}, token: null, serverSynced: false, dirty: false, profileDirty: false, healthDirty: false, intent: null,
       });
     },
 
@@ -201,6 +213,7 @@ export const useApp = create<State>((set, get) => {
       try {
         const payload = await meApi.get();
         const s = get();
+        if (s.healthDirty) { payload.health = s.health; syncHealthSoon(); }
         if (s.dirty) {
           // Her local edits are newer than anything the server holds: keep
           // them, take only what she cannot have changed, and push.
@@ -223,9 +236,8 @@ export const useApp = create<State>((set, get) => {
     },
     patchPregnancy: (p) => mutate('pregnancy', { ...get().pregnancy, ...p }),
     patchHealth: (p) => {
-      const next = { ...get().health, ...p };
-      set({ health: next });
-      void meApi.putHealth(next).catch(() => undefined);
+      set({ health: { ...get().health, ...p }, healthDirty: true });
+      syncHealthSoon();
     },
     patchPrefs: (p) => set({ prefs: { ...get().prefs, ...p } }),
     patchProfile: (p) => { set({ profile: { ...get().profile, ...p }, profileDirty: true }); syncProfileSoon(); },
@@ -250,8 +262,8 @@ useApp.subscribe((s) => {
   if (!s.hydrated) return;
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const { phone, user, cycle, pregnancy, health, settings, prefs, profile, profileDirty } = s;
-    void writeJSON(STORE_KEY, { phone, user, cycle, pregnancy, health, settings, prefs, profile, profileDirty });
+    const { phone, user, cycle, pregnancy, health, settings, prefs, profile, profileDirty, healthDirty } = s;
+    void writeJSON(STORE_KEY, { phone, user, cycle, pregnancy, health, settings, prefs, profile, profileDirty, healthDirty });
   }, 400);
 });
 

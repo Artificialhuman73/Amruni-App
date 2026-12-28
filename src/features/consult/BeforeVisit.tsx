@@ -16,7 +16,7 @@ export function BeforeVisit({ a }: { a: Appointment }) {
   const router = useRouter();
   const snack = useSnackbar();
   const form = formForSpecialty(a.doctor?.specialty);
-  const sent = useQuery({ queryKey: ['intake'], queryFn: intakeApi.list, retry: 0 });
+  const sent = useQuery({ queryKey: ['intakes'], queryFn: intakeApi.list, retry: 0 });
   const on = useQuery({ queryKey: ['reminders-allowed'], queryFn: remindersAllowed });
   const done = (sent.data ?? []).some((x) => x.appointmentId === a.appointmentId);
   const timed = !!startOf(a);
@@ -26,7 +26,7 @@ export function BeforeVisit({ a }: { a: Appointment }) {
       <Group>
         <LinkRow icon={ClipboardList} tone={done ? 'success' : 'brand'} title={done ? 'Health form sent' : 'Fill your health form'} value={done ? 'You can still change it' : `About ${form.minutes} minutes. It saves time on the call.`}
           onPress={() => router.push({ pathname: '/intake/[form]', params: { form: form.id, appointmentId: a.appointmentId } })} />
-        {!a.anonymous ? <LinkRow icon={ShieldCheck} tone="sky" title="What the doctor will see" value="Review or change it" onPress={() => router.push({ pathname: '/record/share', params: { appointmentId: a.appointmentId, doctor: doctorName(a) } })} last={!timed} /> : null}
+        {!a.anonymous ? <LinkRow icon={ShieldCheck} tone="sky" title="What the doctor will see" value="Review or change it" onPress={() => router.push({ pathname: '/record/visit', params: { appointmentId: a.appointmentId, doctor: doctorName(a) } })} last={!timed} /> : null}
         {timed && on.data === false ? <LinkRow icon={Bell} tone="warning" title="Remind me" value="It never says what the visit is about" onPress={() => void remind()} /> : null}
         {timed ? <LinkRow icon={Calendar} tone="mauve" title="Add to my calendar" value="Saved as “Amruni appointment”" onPress={() => void addToCalendar(a).then((ok) => { if (!ok) snack.show('Could not open your calendar.'); })} last /> : null}
       </Group>

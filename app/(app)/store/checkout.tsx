@@ -11,6 +11,7 @@ import { Pair } from '@/ui/Rows';
 import { Package, ShoppingBag } from '@/ui/icons';
 import { Qty } from '@/features/shop/Qty';
 import { KitArt } from '@/features/shop/look';
+import { STORE_ORDER } from '@/lib/unfinished';
 import { useCheckout } from '@/features/shop/useCheckout';
 import { useProducts } from '@/features/queries';
 import { shopApi, type Address, type Purchase } from '@/services/endpoints';
@@ -28,7 +29,7 @@ export default function Checkout() {
   const [a, setA] = useState<Address>({ name: user.name ?? '', phone: phone ?? '', line: profile.address ?? '', city: profile.city ?? '', pin: '' });
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState<Purchase | null>(null);
-  const { pay, busy, sheet } = useCheckout('Wellness store order', (p) => { setDone(p); clear(); });
+  const { pay, busy, sheet } = useCheckout(STORE_ORDER, (p) => { setDone(p); clear(); });
   useEffect(() => { void load(); }, [load]);
   const lines = (q.data?.items ?? []).filter((p) => items[p.id]).map((p) => ({ p, qty: items[p.id] }));
   const total = lines.reduce((n, l) => n + l.p.price * l.qty, 0);

@@ -9,7 +9,7 @@ import { Button } from '@/ui/Button';
 import { ChoiceRow } from '@/ui/Choice';
 import { EmptyState, Loading, ProgressBar } from '@/ui/Feedback';
 import { IconTile, Note } from '@/ui/Rows';
-import { Bed, BookOpen, CircleCheck, ClipboardList, Dumbbell, NotebookPen, Utensils, Wind } from '@/ui/icons';
+import { Bed, BookOpen, CircleCheck, ClipboardList, Dumbbell, NotebookPen, Utensils, WifiOff, Wind } from '@/ui/icons';
 import { Bloom } from '@/ui/bloom/Bloom';
 import { dayOf, programById, type Task } from '@/data/programs';
 import { planCovers } from '@/data/plans';
@@ -34,6 +34,7 @@ export default function ProgramPage() {
   if (!p) return <Page title="Program"><EmptyState icon={ClipboardList} title="This program is not here" action="See programs" onAction={() => router.replace('/programs')} /></Page>;
   if (mine.isLoading || !d.ready) return <Page title={p.name}><Loading /></Page>;
 
+  if (mine.isError && !mine.data) return <Page title={p.name}><EmptyState icon={WifiOff} tone="error" title="This program couldn't load" body="Your progress is safe. Check your connection." action="Try again" onAction={() => void mine.refetch()} /></Page>;
   if (!mine.data?.some((m) => m.programId === id)) {
     const free = !p.price || planCovers(plan.data?.planId, id);
     return (

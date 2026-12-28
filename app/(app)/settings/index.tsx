@@ -13,6 +13,7 @@ import { ProgressBar } from '@/ui/Feedback';
 import { useSnackbar } from '@/ui/Snackbar';
 import { PhotoAvatar } from '@/features/profile/PhotoAvatar';
 import { completeness } from '@/features/profile/fields';
+import { hasScreenLock } from '@/lib/lock';
 import { Bell, ClipboardList, Info, Landmark, Lock, MessageCircle, Pill, Receipt, ShieldCheck, Star, Users } from '@/ui/icons';
 import { useApp } from '@/store/app';
 import { useCareEvents, useSubscription } from '@/features/queries';
@@ -32,8 +33,8 @@ export default function You() {
   const done = completeness(profile, user);
 
   const lock = async (on: boolean) => {
-    if (!on) { const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Turn off app lock' }); if (r.success) patchPrefs({ appLock: false }); return; }
-    if (!(await LocalAuthentication.isEnrolledAsync())) { snack.show('Set a screen lock on this phone first.'); return; }
+    if (!on) { if (!(await hasScreenLock())) { patchPrefs({ appLock: false }); return; } const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Turn off app lock' }); if (r.success) patchPrefs({ appLock: false }); return; }
+    if (!(await hasScreenLock())) { snack.show('Set a screen lock on this phone first.'); return; }
     const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Turn on app lock' });
     if (r.success) { patchPrefs({ appLock: true }); snack.show('App lock is on.'); }
   };

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import { create } from 'zustand';
 import * as Notifications from 'expo-notifications';
 import { useRouter, type Href } from 'expo-router';
 import { useApp } from '@/store/app';
@@ -34,14 +35,18 @@ async function channel() {
   });
 }
 
+/** Goes up whenever the schedule should be worked out again: permission was just given, or the app came back from the phone's settings. */
+const useAgain = create<{ n: number }>(() => ({ n: 0 }));
+const again = () => useAgain.setState((s) => ({ n: s.n + 1 }));
+
 /** Asked at the moment a reminder would help, never at launch. */
 export async function askForReminders(): Promise<boolean> {
   try {
     await channel();
     const now = await Notifications.getPermissionsAsync();
-    if (now.granted) return true;
-    if (!now.canAskAgain) return false;
-    return (await Notifications.requestPermissionsAsync()).granted;
+    const ok = now.granted || (now.canAskAgain && (await Notifications.requestPermissionsAsync()).granted);
+    if (ok) again();
+    return ok;
   } catch { return false; }
 }
 export const remindersAllowed = async () => { try { return (await Notifications.getPermissionsAsync()).granted; } catch { return false; } };
@@ -76,6 +81,8 @@ export function useReminderSync() {
   const meds = useMeds().data;
   const camps = useCamps().data;
   const mine = useMyCamps().data;
+  const n = useAgain((s) => s.n);
+  useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') again(); }); return () => sub.remove(); }, []);
 
   useEffect(() => {
     if (!appts || !meds) return;
@@ -107,12 +114,7 @@ export function useReminderSync() {
       at(`camp-${x.id}`, new Date(y, mo - 1, d, 18), 'Something you signed up for is tomorrow.', `/camps/${x.id}`);
     }
     void applyReminders(want);
-  }, [appts, meds, camps, mine, notify, lang, cycle, pregnant, predictions]);
-}
-
-/** Signing out takes the signed-in area away, and its reminders with it. */
-export function useClearRemindersOnSignOut() {
-  useEffect(() => () => { if (!useApp.getState().token) void applyReminders([]); }, []);
+  }, [appts, meds, camps, mine, notify, lang, cycle, pregnant, predictions, n]);
 }
 
 /** A tapped reminder opens the thing it was about, once. */

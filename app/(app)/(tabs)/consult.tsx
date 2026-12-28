@@ -15,7 +15,7 @@ import { LinkRow } from '@/ui/Rows';
 import { Check, ChevronDown, HeartPulse, Search, Stethoscope, WifiOff } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAppointments, useDoctors } from '@/features/queries';
-import { doctorName, isPast, isUpcoming, minutesOf, startOf, whenLabel } from '@/lib/appointments';
+import { doctorName, isPast, isUpcoming, slotOrder, startOf, whenLabel } from '@/lib/appointments';
 import { fmt } from '@/lib/dates';
 import { ALLOPATHY, CYCLE_SPECS, SYSTEMS, isCentre, matches, rupees, specLabel, systemOf, type System } from '@/lib/specialty';
 import { useWho } from '@/lib/who';
@@ -25,9 +25,8 @@ import type { Doctor } from '@/services/endpoints';
 type Sort = 'usual' | 'soon' | 'fee' | 'years';
 const SORTS: { id: Sort; label: string }[] = [{ id: 'usual', label: 'As listed' }, { id: 'soon', label: 'Earliest time' }, { id: 'fee', label: 'Lowest fee' }, { id: 'years', label: 'Most experience' }];
 const years = (d: Doctor) => Number(/\d+/.exec(d.exp)?.[0] ?? 0);
-/** "Tomorrow, 10:30 AM" from the server, as something that sorts. */
-const soon = (d: Doctor) => { const s = d.nextSlot ?? ''; if (!s) return Infinity; const [day, ...rest] = s.split(', '); return (/^today/i.test(day) ? 0 : /^tomorrow/i.test(day) ? 1 : 2) * 1440 + (minutesOf(rest.join(', ')) ?? 0); };
-const by: Record<Sort, (a: Doctor, b: Doctor) => number> = { usual: () => 0, soon: (a, b) => soon(a) - soon(b), fee: (a, b) => a.videoFee - b.videoFee, years: (a, b) => years(b) - years(a) };
+const soon = (d: Doctor) => slotOrder(d.nextSlot);
+const by: Record<Sort, (a: Doctor, b: Doctor) => number> = { usual: () => 0, soon: (a, b) => { const x = soon(a); const y = soon(b); return x === y ? 0 : x < y ? -1 : 1; }, fee: (a, b) => a.videoFee - b.videoFee, years: (a, b) => years(b) - years(a) };
 
 /** "Registration checked" shows only when the server holds a current licence. Nothing is claimed that cannot be pointed to. */
 function DoctorCard({ d, onPress }: { d: Doctor; onPress: () => void }) {

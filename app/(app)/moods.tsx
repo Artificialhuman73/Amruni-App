@@ -11,7 +11,7 @@ import { Card, Group } from '@/ui/Surface';
 import { IconTile, LinkRow, Note } from '@/ui/Rows';
 import { Segmented } from '@/ui/Controls';
 import { EmptyState, OfflineBanner, Skeleton } from '@/ui/Feedback';
-import { ChevronLeft, ChevronRight, HandHeart, NotebookPen, Smile, Users } from '@/ui/icons';
+import { ChevronLeft, ChevronRight, HandHeart, NotebookPen, Smile, Users, WifiOff } from '@/ui/icons';
 import { Bloom } from '@/ui/bloom/Bloom';
 import { MoodMark } from '@/ui/bloom/MoodMark';
 import { labelOf } from '@/ui/bloom/bloomMath';
@@ -56,6 +56,7 @@ export default function Moods() {
   const swap = (s: Span) => { setSpan(s); setBack(0); setPicked(null); };
   const go = (n: number) => { setBack(back + n); setPicked(null); };
 
+  if (q.isError && !logs.length) return <Page title="Your moods"><OfflineBanner /><EmptyState icon={WifiOff} tone="error" title="Your moods couldn't load" body="They are safe. Check your connection." action="Try again" onAction={() => void q.refetch()} /></Page>;
   if (!q.isLoading && !logs.length) {
     return <Page title="Your moods"><OfflineBanner /><EmptyState icon={Smile} title="Your first flower starts it" body="Log how you feel, once or many times a day. Your week and month build up here, along with what tends to lift you." action="Log how I feel" onAction={() => router.push({ pathname: '/mood', params: { scope: 'moment' } })} /></Page>;
   }

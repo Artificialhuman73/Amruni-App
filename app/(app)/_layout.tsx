@@ -1,10 +1,11 @@
 import { Stack } from 'expo-router';
-import { useClearRemindersOnSignOut, useReminderSync, useReminderTaps } from '@/lib/reminders';
+import { useFinishPayments } from '@/lib/unfinished';
+import { useReminderSync, useReminderTaps } from '@/lib/reminders';
 
 export default function AppLayout() {
   useReminderSync();
   useReminderTaps();
-  useClearRemindersOnSignOut();
+  useFinishPayments();
   return (
     <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />

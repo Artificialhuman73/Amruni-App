@@ -45,11 +45,7 @@ async function read(): Promise<Weather | null> {
   } catch { return last(); }
 }
 
-/** Only if location is already allowed. Never prompts. */
-export async function weatherIfAllowed(): Promise<Weather | null> {
-  try { return (await Location.getForegroundPermissionsAsync()).granted ? await read() : null; } catch { return null; }
-}
-/** She asked for it, so the system may ask her. */
+/** Only ever on a tap: the rough place goes to a weather service, and nobody should find that out afterwards. */
 export async function askWeather(): Promise<{ weather: Weather } | { why: string }> {
   try {
     const p = await Location.requestForegroundPermissionsAsync();

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocked } from '@/lib/lock';
 import { Modal, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
@@ -68,6 +69,7 @@ function ItemSheet({ kind, item, onClose }: { kind: Kind | null; item: HistoryIt
 
 /** Everything a doctor could need, owned by the person: read it, change it, decide who sees it. */
 export default function Record() {
+  const locked = useLocked();
   usePrivateScreen();
   const router = useRouter();
   const { c } = useTheme();
@@ -175,7 +177,7 @@ export default function Record() {
           {!doc?.uploadedBy || doc.uploadedBy === 'patient' ? <Button label="Remove" icon={Trash2} variant="dangerSoft" size="md" onPress={removeDoc} disabled={busy} /> : <Text variant="bodySm" color="inkMuted">Your doctor added this, so it stays with your consultation.</Text>}
         </View>
       </Sheet>
-      <Modal visible={!!view} transparent animationType="fade" onRequestClose={() => setView(null)} statusBarTranslucent navigationBarTranslucent>
+      <Modal visible={!!view && !locked} transparent animationType="fade" onRequestClose={() => setView(null)} statusBarTranslucent navigationBarTranslucent>
         <Pressable accessibilityRole="button" accessibilityLabel="Close picture" onPress={() => setView(null)} style={{ flex: 1, backgroundColor: 'rgba(12,6,9,0.94)', padding: 12, justifyContent: 'center' }}>
           {view ? <Image source={{ uri: view }} style={{ flex: 1 }} contentFit="contain" accessibilityLabel="Your document" /> : null}
         </Pressable>

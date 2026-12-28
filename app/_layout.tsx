@@ -9,13 +9,15 @@ import { fontMap } from '@/lib/fonts';
 import { setLeave, useApp } from '@/store/app';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { SnackbarProvider } from '@/ui/Snackbar';
+import { applyReminders } from '@/lib/reminders';
 import { AppLock } from '@/ui/AppLock';
 import { loadReadCache } from '@/services/readCache';
 import { startOutbox } from '@/services/outbox';
 
 void SplashScreen.preventAutoHideAsync();
 
-setLeave(async () => { router.replace('/bye'); await new Promise((r) => setTimeout(r, 450)); });
+// The signed-in screens are gone by then, so nothing puts the reminders back on a phone someone else may pick up.
+setLeave(async () => { router.replace('/bye'); await new Promise((r) => setTimeout(r, 450)); await applyReminders([]); });
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnReconnect: true, networkMode: 'always' } },

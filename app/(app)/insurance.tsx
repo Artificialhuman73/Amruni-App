@@ -7,7 +7,8 @@ import { Card } from '@/ui/Surface';
 import { Chip, Field } from '@/ui/Controls';
 import { ChoiceRow } from '@/ui/Choice';
 import { Button } from '@/ui/Button';
-import { Loading } from '@/ui/Feedback';
+import { EmptyState, Loading } from '@/ui/Feedback';
+import { WifiOff } from '@/ui/icons';
 import { Note, Pair } from '@/ui/Rows';
 import { DateFields } from '@/ui/DateFields';
 import { useSnackbar } from '@/ui/Snackbar';
@@ -31,6 +32,7 @@ export default function Insurance() {
   const q = useInsurance();
   const [editing, setEditing] = useState(false);
   if (q.isLoading) return <Page title="Insurance"><Loading /></Page>;
+  if (q.isError && !q.data) return <Page title="Insurance"><EmptyState icon={WifiOff} tone="error" title="Your insurance couldn't load" body="Nothing has changed. Check your connection." action="Try again" onAction={() => void q.refetch()} /></Page>;
   if (q.data && !editing) return <Saved policy={q.data} onEdit={() => setEditing(true)} />;
   return <Editor key={q.data?.policyNumber ?? 'new'} policy={q.data ?? null} onDone={() => setEditing(false)} />;
 }

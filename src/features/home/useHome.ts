@@ -18,7 +18,7 @@ export function useHome() {
   const { next, isLoading } = useNextAppointment();
   const all = useAppointments().data; const requests = useHistoryRequests().data; const meds = useMeds(); const care = useCareEvents();
   const camps = useCamps().data; const mine = useMyCamps().data; const programs = useMyPrograms().data; const days = useProgramDays(''); const checks = useScreenings().data;
-  const forms = useQuery({ queryKey: ['intake'], queryFn: intakeApi.list, retry: 0 }).data;
+  const forms = useQuery({ queryKey: ['intakes'], queryFn: intakeApi.list, retry: 0 }).data;
   const read = useNotesRead();
   const date = today();
   const cv = cycleView(cycle); const pv = pregnancyView(pregnancy);

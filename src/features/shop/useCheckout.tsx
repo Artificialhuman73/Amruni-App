@@ -6,8 +6,8 @@ import { shopApi, type Payment, type Purchase } from '@/services/endpoints';
 import { apiError, statusOf } from '@/services/http';
 import { confirm, warn } from '@/lib/haptics';
 import { useApp } from '@/store/app';
+import { dropUnfinished, findUnfinished, keepUnfinished, refused, type Settled } from '@/lib/unfinished';
 
-type Settled = { providerPaymentId: string; signature: string };
 
 /**
  * One way to pay for a plan, a program or an order. If money was taken but the
@@ -25,8 +25,10 @@ export function useCheckout(what: string, onDone: (p: Purchase) => void) {
 
   const finish = async () => {
     const { payment, settled } = open.current!;
-    const bought = await shopApi.confirm(payment.paymentId, settled);
+    if (settled) await keepUnfinished({ kind: 'shop', what, payment, settled });
+    const bought = await shopApi.confirm(payment.paymentId, settled).catch(async (e) => { if (settled && refused(e)) { open.current = null; await dropUnfinished(payment.paymentId); } throw e; });
     open.current = null;
+    if (settled) await dropUnfinished(payment.paymentId);
     await Promise.all(['subscription', 'purchases', 'programs', 'products'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
     confirm();
     // Until the clinic switches Razorpay on, the server settles by itself. Say so.
@@ -37,6 +39,7 @@ export function useCheckout(what: string, onDone: (p: Purchase) => void) {
     if (busy) return;
     setBusy(true);
     try {
+      open.current ??= await findUnfinished('shop', what);
       if (!open.current?.settled) {
         const payment = await start();
         open.current = { payment };
@@ -53,7 +56,7 @@ export function useCheckout(what: string, onDone: (p: Purchase) => void) {
       onPaid={async (settled) => {
         setPaying(null); setBusy(true);
         if (open.current) open.current.settled = settled;
-        try { await finish(); } catch { warn(); snack.show('We have your payment but could not finish. Tap again and we will pick up from there.'); } finally { setBusy(false); }
+        try { await finish(); } catch (e) { warn(); snack.show(refused(e) ? apiError(e) : 'We have your payment but could not finish. We will keep trying, and you will not pay twice.'); } finally { setBusy(false); }
       }}
       onClose={(why) => { setPaying(null); if (why) snack.show(why); }} />
   );

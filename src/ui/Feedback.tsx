@@ -51,15 +51,15 @@ export function EmptyState({ icon: Icon, title, body, action, onAction, tone = '
   );
 }
 
-/** "No signal" banner: reassures that her writes are kept, not lost. */
-export function OfflineBanner() {
+/** "No signal" banner. `kept` only where a change really waits in the outbox: nothing is promised that would be lost. */
+export function OfflineBanner({ kept = false }: { kept?: boolean }) {
   const { c } = useTheme();
   const online = useOnline();
   if (online) return null;
   return (
     <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: c.toast }}>
       <WifiOff size={18} color={c.onToast} />
-      <Text variant="bodySm" style={{ flex: 1, color: c.onToast }}>No signal. What you add is kept on this phone.</Text>
+      <Text variant="bodySm" style={{ flex: 1, color: c.onToast }}>{kept ? 'No signal. What you log is kept and sent later.' : 'No signal. This is what loaded last.'}</Text>
     </View>
   );
 }

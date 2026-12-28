@@ -92,6 +92,8 @@ export type Profile = {
   heightCm?: number; weightKg?: number; maritalStatus?: string; familyHistory?: string; smoking?: string; alcohol?: string;
   activity?: string; diet?: string; sleepHours?: number; snoring?: string; stress?: number; muscleLoss?: string; surgeries?: string;
   stage?: string; goals?: string[];
+  /** Program id → the dates ticked off, so a program carries on after signing in on another phone. */
+  programDays?: Record<string, string[]>;
   hospitalisations?: string; addictions?: string; photo?: string; channels?: { sms: boolean; whatsapp: boolean; email: boolean };
 };
 export const profileApi = {
@@ -233,7 +235,8 @@ export const historyApi = {
   addItem: (category: string, data: Record<string, unknown>) => d<unknown>(api.post('/me/history/items', { category, data })),
   updateItem: (id: number | string, category: string, data: Record<string, unknown>) => d<unknown>(api.put(`/me/history/items/${id}`, { category, data })),
   removeItem: (id: number | string) => d<unknown>(api.delete(`/me/history/items/${id}`)),
-  uploadDocument: (doc: { title: string; kind: string; data: string }) => d<unknown>(api.post('/me/documents', doc)),
+  /** A 3 MB file on a weak signal needs minutes, not the usual 15 seconds. */
+  uploadDocument: (doc: { title: string; kind: string; data: string }, onProgress?: (part: number) => void) => d<unknown>(api.post('/me/documents', doc, { timeout: 5 * 60_000, onUploadProgress: (e) => { if (e.total) onProgress?.(e.loaded / e.total); } })),
   getDocument: (id: number | string) => d<{ id: number | string; title: string; kind: string; data: string }>(api.get(`/me/documents/${id}`)),
   removeDocument: (id: number | string) => d<unknown>(api.delete(`/me/documents/${id}`)),
   requests: () => d<HistoryRequest[]>(api.get('/me/history-requests')),
@@ -246,6 +249,7 @@ export type Medication = {
   id: string; name: string; dose?: string | null; frequency?: string | null; times?: string[]; startedOn?: string | null; endsOn?: string | null;
   source?: string; doctorName?: string | null; active?: boolean; todayTaken?: string[];
 };
+export type MedBody = { name?: string; dose?: string | null; frequency?: string | null; times?: string[]; startedOn?: string; endsOn?: string | null };
 /** One dose due today: a medicine and the time it is due. */
 export type MedsToday = { id: string; name: string; dose?: string | null; slot: string; taken: boolean };
 export type MedsPayload = { medications: Medication[]; past: Medication[]; today: MedsToday[]; dueCount: number };
@@ -266,8 +270,8 @@ const toMeds = (r: RawMeds): MedsPayload => {
 export const medsApi = {
   list: () => d<RawMeds>(api.get('/me/medications')).then(toMeds),
   adherence: (days = 14) => d<Adherence>(api.get('/me/medications/adherence', { params: { days } })),
-  add: (m: { name: string; dose?: string; frequency?: string; times?: string[] }) => d<Medication>(api.post('/me/medications', m)),
-  edit: (id: string, m: { name?: string; dose?: string; frequency?: string; times?: string[] }) => d<Medication>(api.patch(`/me/medications/${id}`, m)),
+  add: (m: MedBody & { name: string }) => d<Medication>(api.post('/me/medications', m)),
+  edit: (id: string, m: MedBody) => d<Medication>(api.patch(`/me/medications/${id}`, m)),
   stop: (id: number | string) => queueMutation({ method: 'post', url: `/me/medications/${id}/stop`, optimistic: { success: true } }),
   take: (id: number | string, date: string, slot: string) =>
     queueMutation({ method: 'post', url: `/me/medications/${id}/doses`, body: { date, slot }, optimistic: { success: true } }),

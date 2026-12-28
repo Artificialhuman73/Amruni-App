@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/ui/Text';
 import { Chip, Field } from '@/ui/Controls';
@@ -93,6 +93,8 @@ function Dates({ value, onChange, max }: { value: string[]; onChange: (v: unknow
 function Bmi({ value, onChange }: { value?: { heightCm?: string; weightKg?: string }; onChange: (v: unknown) => void }) {
   const p = useApp((s) => s.profile);
   const h = value?.heightCm ?? (p.heightCm ? String(p.heightCm) : ''); const w = value?.weightKg ?? (p.weightKg ? String(p.weightKg) : '');
+  // What the boxes show is what the doctor gets: filled in from the profile, it still has to be part of the answers.
+  useEffect(() => { if (!value && (h || w)) onChange({ heightCm: h, weightKg: w }); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the question appears
   const bmi = bmiOf(Number(h), Number(w));
   const clean = (t: string) => t.replace(/[^\d.]/g, '').slice(0, 5);
   return (

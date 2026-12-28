@@ -31,7 +31,7 @@ export default function Billing() {
   const [busy, setBusy] = useState(false);
   const consults = (visits.data ?? []).filter((a) => a.status !== 'pending_payment' && a.amount > 0);
   const loading = bought.isLoading || visits.isLoading;
-  const failed = bought.isError && visits.isError && !bought.data && !visits.data;
+  const failed = (bought.isError && !bought.data) || (visits.isError && !visits.data);
   const none = !loading && !failed && !bought.data?.length && !consults.length;
   const invoice = async (p: Purchase) => {
     setBusy(true);
@@ -49,7 +49,7 @@ export default function Billing() {
         {plan.data?.endsOn ? <Text variant="body" color="inkMuted" style={{ marginTop: 2 }}>{`Until ${long(plan.data.endsOn)}. It does not renew by itself.`}</Text> : null}
         <View style={{ marginTop: 14 }}><Button label={plan.data?.planId === 'free' || !plan.data ? 'See plans' : 'Change plan'} variant="tonal" size="md" onPress={() => router.push('/plans')} /></View>
       </Card>
-      {loading ? <Skeleton h={140} r={18} /> : failed ? <EmptyState icon={WifiOff} tone="error" title="Payments couldn't load" body="Check your connection." action="Try again" onAction={() => { void bought.refetch(); void visits.refetch(); }} /> : null}
+      {loading ? <Skeleton h={140} r={18} /> : failed ? <EmptyState icon={WifiOff} tone="error" title={bought.data || visits.data ? 'Some payments couldn\'t load' : 'Payments couldn\'t load'} body="Check your connection." action="Try again" onAction={() => { void bought.refetch(); void visits.refetch(); }} /> : null}
       {none ? <EmptyState icon={Receipt} title="Nothing paid yet" body="Consultations, orders and programs show up here with their receipts." /> : null}
       {bought.data?.length ? (
         <Section title="Orders and programs"><Group>{bought.data.map((p, i) => <LinkRow key={p.id} icon={p.kind === 'order' ? Package : p.kind === 'plan' ? Sparkles : ClipboardList} title={p.title} value={`${long(p.paidAt ?? p.createdAt)} · ${rupees(p.amount)}${p.fulfilment ? ` · ${STATE[p.fulfilment] ?? p.fulfilment}` : ''}`} onPress={() => setOpen(p)} last={i === bought.data!.length - 1} />)}</Group></Section>

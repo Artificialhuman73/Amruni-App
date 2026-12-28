@@ -6,6 +6,7 @@ import { Text } from '@/ui/Text';
 import { Chip, Field } from '@/ui/Controls';
 import { Button } from '@/ui/Button';
 import { Camera, FileText, ImageIcon } from '@/ui/icons';
+import { ProgressBar } from '@/ui/Feedback';
 import { useSnackbar } from '@/ui/Snackbar';
 import { DOC_KINDS } from '@/data/history';
 import { historyApi } from '@/services/endpoints';
@@ -22,14 +23,15 @@ export function AddDocument({ visible, onClose }: { visible: boolean; onClose: (
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState('prescription');
   const [busy, setBusy] = useState(false);
+  const [part, setPart] = useState(0);
   const done = () => { setFile(null); setTitle(''); setKind('prescription'); onClose(); };
   const choose = (fn: () => Promise<Picked | null>) => async () => {
     try { const f = await fn(); if (f) { setFile(f); if (f.mime === 'application/pdf') setTitle(f.name.replace(/\.pdf$/i, '').slice(0, 80)); } }
     catch (e) { snack.show(e instanceof PickError ? e.message : 'That file could not be opened.'); }
   };
   const save = async () => {
-    setBusy(true);
-    try { await historyApi.uploadDocument({ title: title.trim(), kind, data: file!.data }); await qc.invalidateQueries({ queryKey: qk.history }); confirm(); snack.show('Added to your record.'); done(); }
+    setBusy(true); setPart(0);
+    try { await historyApi.uploadDocument({ title: title.trim(), kind, data: file!.data }, setPart); await qc.invalidateQueries({ queryKey: qk.history }); confirm(); snack.show('Added to your record.'); done(); }
     catch (e) { snack.show(apiError(e, 'That did not upload. Your file is still selected.')); } finally { setBusy(false); }
   };
   return (
@@ -48,7 +50,8 @@ export function AddDocument({ visible, onClose }: { visible: boolean; onClose: (
             <Text variant="label" weight="bold">What is it?</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{DOC_KINDS.map((k) => <Chip key={k.id} label={k.one} selected={kind === k.id} onPress={() => setKind(k.id)} />)}</View>
           </View>
-          <Button label="Choose a different file" variant="text" size="sm" onPress={() => setFile(null)} />
+          {busy ? <View style={{ gap: 6 }}><View style={{ flexDirection: 'row' }}><ProgressBar value={part} /></View><Text variant="bodySm" color="inkMuted">{part < 1 ? `Sending, ${Math.round(part * 100)}%` : 'Almost there'}</Text></View>
+            : <Button label="Choose a different file" variant="text" size="sm" onPress={() => setFile(null)} />}
         </View>
       )}
     </Sheet>

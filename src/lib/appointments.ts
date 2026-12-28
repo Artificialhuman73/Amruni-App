@@ -53,3 +53,20 @@ export function minutesUntil(a: Pick<Appointment, 'date' | 'time'>, now = Date.n
 }
 
 export const doctorName = (a: Appointment) => a.doctor?.name ?? 'Your doctor';
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** The server's "Today, 4:00 PM" or "Sat, 02 Jan, 9:00 AM" as something that sorts. It leaves the year out, so a month already gone is next year's. */
+export function slotOrder(label: string | null | undefined, now = new Date()): number {
+  if (!label) return Infinity;
+  const parts = label.split(', ');
+  const mins = minutesOf(parts[parts.length - 1]) ?? 0;
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (/^tomorrow/i.test(label)) day.setDate(day.getDate() + 1);
+  else if (!/^today/i.test(label)) {
+    const m = /(\d{1,2}) ([a-z]{3})/i.exec(label); const month = m ? MONTHS.indexOf(m[2].toLowerCase()) : -1;
+    if (!m || month < 0) return Number.MAX_SAFE_INTEGER;
+    day.setMonth(month, Number(m[1]));
+    if (day.getTime() < now.getTime() - 864e5) day.setFullYear(day.getFullYear() + 1);
+  }
+  return day.getTime() + mins * 60_000;
+}

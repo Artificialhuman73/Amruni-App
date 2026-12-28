@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Linking, View, type ScrollViewInstance } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Screen, AppBar } from '@/ui/Screen';
@@ -80,7 +80,8 @@ export default function Intake() {
   const back = () => { if (alarm) { setAlarm(false); return true; } if (changing) { goTo(sections.length); return true; } if (step >= 0 && !sent) { goTo(step - 1); return true; } return false; };
   const backRef = useRef(back);
   useEffect(() => { backRef.current = back; });
-  useEffect(() => { const h = BackHandler.addEventListener('hardwareBackPress', () => backRef.current()); return () => h.remove(); }, []);
+  // Only while this screen is in front: SOS can be open on top of it.
+  useFocusEffect(useCallback(() => { const h = BackHandler.addEventListener('hardwareBackPress', () => backRef.current()); return () => h.remove(); }, []));
 
   if (!form) return <Page title="Form"><EmptyState icon={FileText} title="This form is not here" action="See all forms" onAction={() => router.replace('/forms')} /></Page>;
 
