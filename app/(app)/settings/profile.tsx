@@ -104,7 +104,7 @@ export default function ProfileScreen() {
       <Section title="About you">
         <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" error={show(err.name)} />
         <View style={{ gap: 8 }}><Text variant="label" weight="bold">Date of birth</Text><BirthDate raw={raw} onRaw={setRaw} /></View>
-        {show(err.dob) ? <Text variant="bodySm" color="emergency">{err.dob}</Text> : null}
+        {show(err.dob) ? <Text variant="bodySm" color="alert">{err.dob}</Text> : null}
         <View style={{ gap: 8 }}>
           <Text variant="label" weight="bold">Gender</Text>
           <Segmented<Gender> label="Gender" value={p.gender ?? null} onChange={(gender) => set({ gender, periods: gender === 'male' ? 'never' : p.periods === 'never' ? undefined : p.periods })} options={[{ id: 'female', label: 'Female' }, { id: 'male', label: 'Male' }, { id: 'other', label: 'Other' }]} />

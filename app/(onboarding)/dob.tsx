@@ -32,7 +32,7 @@ export default function Dob() {
     <Frame step={3} title={tr('When were you born, {name}?', { name: first })} sub="Your age sets which care and consent rules apply. Other people never see it."
       onNext={() => router.push('/(onboarding)/stage')} nextDisabled={!ok}>
       <BirthDate raw={{ d: d.day, m: d.month, y: d.year }} onRaw={(r) => d.set({ day: r.d, month: r.m, year: r.y, stage: null })} />
-      {error ? <Text variant="bodySm" color="emergency" style={{ marginTop: 10 }} accessibilityLiveRegion="polite">{error}</Text> : null}
+      {error ? <Text variant="bodySm" color="alert" style={{ marginTop: 10 }} accessibilityLiveRegion="polite">{error}</Text> : null}
       {inRange ? (
         <Animated.View entering={FadeIn.duration(220)} style={{ marginTop: 16, gap: 8 }}>
           {minor ? <ChoiceRow kind="multi" label="A parent or guardian knows I use Amruni" desc="Needed if you are under 18. They should agree to it too." selected={d.guardianOk} onPress={() => d.set({ guardianOk: !d.guardianOk })} /> : null}

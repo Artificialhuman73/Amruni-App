@@ -43,7 +43,7 @@ export function ConceivePane({ onSetup }: { onSetup: () => void }) {
     );
   }
 
-  const tone = (tier: Day['tier']) => tier === 'ovulation' ? { bg: c.fertile, fg: '#FFFFFF' } : tier === 'peak' ? { bg: c.fertile, fg: '#FFFFFF' } : tier === 'high' ? { bg: c.fertileSoft, fg: c.fertile } : { bg: c.surface2, fg: c.fertile };
+  const tone = (tier: Day['tier']) => tier === 'ovulation' ? { bg: c.fertile, fg: c.onTone } : tier === 'peak' ? { bg: c.fertile, fg: c.onTone } : tier === 'high' ? { bg: c.fertileSoft, fg: c.fertile } : { bg: c.surface2, fg: c.fertile };
 
   return (
     <View style={{ gap: 14 }}>

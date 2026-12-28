@@ -183,7 +183,7 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
               {entry.sharedAsPostId
                 ? <Button label="See your shared post" variant="outlined" size="md" bg={mood ? 'rgba(255,255,255,0.6)' : undefined} fg={mood ? ink : undefined} onPress={() => router.push({ pathname: '/community/[id]', params: { id: entry.sharedAsPostId! } })} />
                 : <Button label="Share to community" variant="outlined" size="md" bg={mood ? 'rgba(255,255,255,0.6)' : undefined} fg={mood ? ink : undefined} onPress={() => { setAnonymous(true); setShare(true); }} />}
-              <Button label="Delete entry" variant="text" size="md" fg={mood ? ink : c.emergency} onPress={() => setRemove(true)} />
+              <Button label="Delete entry" variant="text" size="md" fg={mood ? ink : c.alert} onPress={() => setRemove(true)} />
             </View>
           </View>
         </LinearGradient>

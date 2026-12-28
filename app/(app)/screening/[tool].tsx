@@ -200,7 +200,7 @@ function Safety({ ground, onContinue, more, contacts, onCounsellor }: { ground: 
         <Text variant="headline" align="center">Thank you for telling us.</Text>
         <Text variant="bodyLg" color="inkMuted" align="center" style={{ maxWidth: 300 }}>What you're feeling matters, and you don't have to carry it alone. Talking to someone today can help.</Text>
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 14 }}>
-          <Button label="Call Tele-MANAS 14416" icon={Phone} bg={c.mauve} fg="#FFFFFF" onPress={() => Linking.openURL('tel:14416')} />
+          <Button label="Call Tele-MANAS 14416" icon={Phone} bg={c.mauve} fg={c.onTone} onPress={() => Linking.openURL('tel:14416')} />
           <Button label="Talk to an Amruni counsellor" variant="outlined" onPress={onCounsellor} />
           {first ? <Button label={`Message ${first.name.split(' ')[0]}`} variant="outlined" onPress={messagePerson} /> : null}
         </View>

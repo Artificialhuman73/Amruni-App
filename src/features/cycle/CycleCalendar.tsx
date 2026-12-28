@@ -62,7 +62,7 @@ export function CycleCalendar({ cycle, view, ml, onDay }: { cycle: CycleState; v
           const future = date > t;
           const symptoms = cycle.loggedDays[date]?.symptoms?.length;
           const bg = isPeriod ? c.brand : isOv ? c.fertile : isFertile ? c.fertileSoft : 'transparent';
-          const fg = isPeriod ? c.onBrand : isOv ? '#FFFFFF' : isFertile ? c.fertile : future ? c.ink : c.inkSubtle;
+          const fg = isPeriod ? c.onBrand : isOv ? c.onTone : isFertile ? c.fertile : future ? c.ink : c.inkSubtle;
           const d = Number(date.slice(8));
           const status = isPeriod ? 'period' : isOv ? 'ovulation' : isFertile ? 'fertile window' : isPred ? 'predicted period' : '';
           return (

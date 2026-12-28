@@ -36,6 +36,7 @@ export type Palette = {
   emergencyPress: string;
   emergencySoft: string;
   emergencyInk: string;
+  alert: string;       // error words and destructive labels, on any ground
 
   success: string;
   successSoft: string;
@@ -51,6 +52,7 @@ export type Palette = {
   mauveSoft: string;
   fertile: string;
   fertileSoft: string;
+  onTone: string;      // words on a solid mauve or fertile fill
 
   scrim: string;
   toast: string;
@@ -88,8 +90,9 @@ export const lightColors: Palette = {
   emergencyPress: '#A51E24',
   emergencySoft: '#FDECEC',
   emergencyInk: '#6E1418',
+  alert: '#C0262D',
 
-  success: '#2F7A55',
+  success: '#2D7652',
   successSoft: '#E6F2EC',
   successInk: '#24613F',
   warning: '#8A5A00',
@@ -101,8 +104,9 @@ export const lightColors: Palette = {
   skySoft: '#E3EEF7',
   mauve: '#7A3A80',
   mauveSoft: '#F0E4F1',
-  fertile: '#1F7A86',
+  fertile: '#1C727E',
   fertileSoft: '#E3F1F2',
+  onTone: '#FFFFFF',
 
   scrim: 'rgba(38,18,28,0.42)',
   toast: '#2E2228',
@@ -140,6 +144,7 @@ export const darkColors: Palette = {
   emergencyPress: '#E24D54',
   emergencySoft: '#3A1519',
   emergencyInk: '#F6C9CB',
+  alert: '#FF9296',
 
   success: '#7CC9A0',
   successSoft: '#15291F',
@@ -155,6 +160,7 @@ export const darkColors: Palette = {
   mauveSoft: '#2E1B33',
   fertile: '#7CC9D3',
   fertileSoft: '#15292C',
+  onTone: '#1B0E15',
 
   scrim: 'rgba(0,0,0,0.6)',
   toast: '#F2E6EB',

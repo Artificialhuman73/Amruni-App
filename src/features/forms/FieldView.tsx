@@ -57,7 +57,7 @@ export function FieldView({ f, value, onChange, error, bilingual }: { f: FieldDe
       {f.kind === 'dates' ? <Dates value={list} onChange={onChange} max={f.max ?? 6} /> : null}
       {f.kind === 'bmi' ? <Bmi value={value as { heightCm?: string; weightKg?: string } | undefined} onChange={onChange} /> : null}
       {f.kind === 'files' ? <Files /> : null}
-      {error && !inline ? <Text variant="bodySm" color="emergency" accessibilityLiveRegion="polite">{error}</Text> : null}
+      {error && !inline ? <Text variant="bodySm" color="alert" accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>
   );
 }

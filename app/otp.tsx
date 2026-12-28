@@ -104,7 +104,7 @@ export default function Otp() {
         accessibilityLabel="One-time code, six digits"
       />
 
-      {error ? <Text variant="bodySm" color="emergency" style={{ marginTop: 14 }} accessibilityLiveRegion="polite">{error}</Text> : null}
+      {error ? <Text variant="bodySm" color="alert" style={{ marginTop: 14 }} accessibilityLiveRegion="polite">{error}</Text> : null}
       <Text variant="body" color="inkMuted" style={{ marginTop: 20 }}>
         Your keyboard may offer the code from your SMS above the keys.
       </Text>

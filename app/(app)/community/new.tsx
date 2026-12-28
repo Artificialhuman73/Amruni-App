@@ -70,7 +70,7 @@ export default function NewPost() {
           accessibilityLabel={tr(type === 'poll' ? 'Your question' : "What's on your mind?")} placeholder={tr(type === 'poll' ? 'Ask your question' : "What's on your mind?")} placeholderTextColor={c.inkSubtle}
           style={{ fontFamily: fam.sans, fontSize: 18, lineHeight: 27, color: c.ink, minHeight: type === 'poll' ? 72 : 132, padding: 0 }}
         />
-        {text.length > MAX - 200 ? <Text variant="bodySm" color={text.length >= MAX ? 'emergency' : 'inkMuted'} align="right">{`${MAX - text.length} left`}</Text> : null}
+        {text.length > MAX - 200 ? <Text variant="bodySm" color={text.length >= MAX ? 'alert' : 'inkMuted'} align="right">{`${MAX - text.length} left`}</Text> : null}
       </View>
       {type === 'poll' ? (
         <View style={{ gap: 10 }}>
@@ -80,7 +80,7 @@ export default function NewPost() {
               {options.length > 2 ? <IconButton icon={X} size={18} color={c.inkMuted} label={`Remove option ${i + 1}`} onPress={() => setOptions(options.filter((_, k) => k !== i))} /> : null}
             </View>
           ))}
-          {twice ? <Text variant="bodySm" color="emergency">Two options are the same.</Text> : null}
+          {twice ? <Text variant="bodySm" color="alert">Two options are the same.</Text> : null}
           {options.length < 4 ? <Button label="Add an option" icon={Plus} variant="text" size="sm" style={{ alignSelf: 'flex-start', marginLeft: -12 }} onPress={() => setOptions([...options, ''])} /> : null}
         </View>
       ) : null}

@@ -128,7 +128,7 @@ export function Field({ label, hint, error, prefix, suffix, multiline, height, s
         />
         {suffix}
       </View>
-      {error ? <Text variant="bodySm" color="emergency" accessibilityLiveRegion="polite">{error}</Text> : hint ? <Text variant="labelSm" color="inkSubtle" weight="regular">{hint}</Text> : null}
+      {error ? <Text variant="bodySm" color="alert" accessibilityLiveRegion="polite">{error}</Text> : hint ? <Text variant="labelSm" color="inkSubtle" weight="regular">{hint}</Text> : null}
     </View>
   );
 }
@@ -189,7 +189,7 @@ export function Checkbox({ checked, color }: { checked: boolean; color?: string 
   const on = color ?? c.brand;
   return (
     <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: checked ? 0 : 2, borderColor: c.borderStrong, backgroundColor: checked ? on : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-      {checked ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+      {checked ? <Check size={14} color={color ? '#FFFFFF' : c.onBrand} strokeWidth={3} /> : null}
     </View>
   );
 }
@@ -203,7 +203,7 @@ export function ListRow({ title, value, trailing, onPress, last, destructive, le
     <View style={[styles.row, { minHeight, borderBottomColor: c.divider, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth * 2 }]}>
       {leading}
       <View style={{ flex: 1 }}>
-        <Text variant="body" weight="semi" color={destructive ? 'emergency' : 'ink'}>{title}</Text>
+        <Text variant="body" weight="semi" color={destructive ? 'alert' : 'ink'}>{title}</Text>
         {value ? <Text variant="bodySm" color="inkSubtle">{value}</Text> : null}
       </View>
       {trailing}

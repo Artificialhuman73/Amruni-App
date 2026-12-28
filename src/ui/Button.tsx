@@ -44,7 +44,7 @@ export function Button({ label, onPress, variant = 'filled', size = 'lg', icon: 
     outlined: { bg: c.surface, fg: c.ink, border: c.borderStrong, ripple: c.brandWash, fx: null },
     text: { bg: 'transparent', fg: c.brand, border: 'transparent', ripple: c.brandWash, fx: null },
     danger: { bg: c.emergency, fg: '#FFFFFF', border: 'transparent', ripple: 'rgba(255,255,255,0.2)', fx: null },
-    dangerSoft: { bg: c.emergencySoft, fg: c.emergency, border: c.emergency, ripple: c.emergencySoft, fx: null },
+    dangerSoft: { bg: c.emergencySoft, fg: c.alert, border: c.emergency, ripple: c.emergencySoft, fx: null },
   }[variant];
 
   const isOff = disabled || loading;
