@@ -22,5 +22,5 @@ export function useProgramDays(id: string) {
     const s = useApp.getState();
     s.patchProfile({ programDays: { ...s.profile.programDays, [id]: next } });
   }, [id]);
-  return { ready: true, all, done, doneToday: done[done.length - 1] === today(), tick: () => write([...done, today()]), undo: () => write(done.slice(0, -1)), restart: () => write([]) };
+  return { ready: true, all, done, doneToday: done[done.length - 1] === today(), tick: () => write([...done, today()]), undo: () => write(done.slice(0, -1)), restart: () => write([]), restore: write };
 }

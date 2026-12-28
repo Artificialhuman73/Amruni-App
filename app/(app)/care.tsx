@@ -60,14 +60,14 @@ export default function Care() {
       await qc.invalidateQueries({ queryKey: qk.careShares }); confirm(); setMaking(false); setName(''); setOpen(s);
     } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); }
   };
-  const revoke = async () => { setBusy(true); try { await careApi.revoke(open!.token); await qc.invalidateQueries({ queryKey: qk.careShares }); setOpen(null); snack.show('Link switched off. It no longer opens.'); } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); } };
+  const revoke = async () => { setBusy(true); try { await careApi.revoke(open!.token); await qc.invalidateQueries({ queryKey: qk.careShares }); setOpen(null); confirm(); snack.show('Link switched off. It no longer opens.'); } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); } };
 
   return (
     <Page title="Family and carers" intro="Give one person a private link so they can help. You choose what it shows and when it ends." gap={28} onRefresh={() => qc.invalidateQueries()}>
       <OfflineBanner />
       {shares.isLoading ? <Skeleton h={140} r={18} /> : live.length ? (
         <Section title="Who can help">
-          <Group>{live.map((s, i) => <LinkRow key={s.token} icon={Users} tone="sky" title={s.label || 'Someone I trust'} value={`${s.scopes.length} of 4 shared · ${s.viewCount ? `opened ${s.viewCount} times` : 'not opened yet'}`} onPress={() => setOpen(s)} last={i === live.length - 1} />)}</Group>
+          <Group>{live.map((s, i) => <LinkRow key={s.token} icon={Users} tone="sky" title={s.label || 'Someone I trust'} value={`${s.scopes.length} of 4 shared · ${s.viewCount === 1 ? 'opened once' : s.viewCount ? `opened ${s.viewCount} times` : 'not opened yet'}`} onPress={() => setOpen(s)} last={i === live.length - 1} />)}</Group>
           <Button label="Add someone" variant="tonal" size="md" onPress={() => void add()} />
         </Section>
       ) : shares.isError && !shares.data ? <EmptyState icon={WifiOff} tone="error" title="We couldn't check who has a link" body="Links you shared still work. Check your connection." action="Try again" onAction={() => void shares.refetch()} /> : <EmptyState icon={Users} title="No one yet" body="A daughter booking for her mother, a partner checking the medicines. They need only a link, not the app." action="Add someone" onAction={() => void add()} />}

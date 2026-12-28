@@ -130,7 +130,7 @@ export default function Book() {
           {slot ? <Text variant="label" weight="semi" style={{ marginTop: 12 }}>{fmt(slot.date, { weekday: 'long', day: 'numeric', month: 'long' })} · {slot.time.toLowerCase()}</Text> : null}
         </Card>
 
-        <Field label="Reason for visit" value={reason} onChangeText={setReason} multiline placeholder={who.cycles ? 'e.g. general check-up, menstrual cramps, bloating…' : 'e.g. general check-up, poor sleep, stomach trouble…'} hint="A sentence is enough. Only your doctor sees this." />
+        <Field label="Reason for visit" value={reason} onChangeText={setReason} multiline placeholder={mental ? 'e.g. trouble sleeping, worry, low mood…' : who.cycles ? 'e.g. general check-up, menstrual cramps, bloating…' : 'e.g. general check-up, poor sleep, stomach trouble…'} hint="A sentence is enough. Only your doctor sees this." />
 
         {mental ? (
           <Card padded={14}>

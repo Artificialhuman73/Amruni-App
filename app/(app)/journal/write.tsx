@@ -12,8 +12,8 @@ import { Chip } from '@/ui/Controls';
 import { Group } from '@/ui/Surface';
 import { SwitchRow } from '@/ui/Rows';
 import { Section } from '@/ui/Page';
-import { Loading } from '@/ui/Feedback';
-import { ChevronRight, CloudRain } from '@/ui/icons';
+import { EmptyState, Loading } from '@/ui/Feedback';
+import { ChevronRight, CloudRain, WifiOff } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
 import { Bloom } from '@/ui/bloom/Bloom';
 import { labelOf } from '@/ui/bloom/bloomMath';
@@ -188,6 +188,7 @@ export default function Write() {
   // A new page is already kept as a draft; only changes to a saved one can be lost.
   usePreventRemove(guard && !!id && touched && !busy, ({ data }) => setLeave(() => () => { setGuard(false); requestAnimationFrame(() => nav.dispatch(data.action)); }));
 
+  if (!ready && id && list.isError && !list.data) return <Screen scroll={false}><AppBar /><EmptyState icon={WifiOff} tone="error" title="This entry couldn't load" body="Your entries are safe. Check your connection and try again." action="Try again" onAction={() => void list.refetch()} /></Screen>;
   if (!ready) return <Screen scroll={false}><AppBar /><Loading /></Screen>;
 
   const serif = [PROSE, { color: c.ink }];
@@ -261,7 +262,7 @@ export default function Write() {
           {allTags.data?.length ? (
             <Section title="Tags">
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {tagsFor(allTags.data, who.cycles).map((t) => <Chip key={t.id} role="checkbox" label={tagLabel(t.id, t.label)} selected={tags.includes(t.id)} onPress={() => { tap(); toggle(t.id); }} />)}
+                {tagsFor(allTags.data, who.cycles).map((t) => <Chip key={t.id} role="checkbox" label={tagLabel(t.id, t.label)} selected={tags.includes(t.id)} onPress={() => toggle(t.id)} />)}
               </View>
             </Section>
           ) : null}

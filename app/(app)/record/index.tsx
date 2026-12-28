@@ -88,7 +88,9 @@ export default function Record() {
   const [conds, setConds] = useState<string[] | null>(null);
   const [allergy, setAllergy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [doc, setDoc] = useState<HistoryDoc | null>(null);
+  const [doc, setOpenDoc] = useState<HistoryDoc | null>(null);
+  const [sure, setSure] = useState(false);
+  const setDoc = (d: HistoryDoc | null) => { setOpenDoc(d); setSure(false); };
   const [view, setView] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const pending = (requests.data ?? []).filter((r) => !r.status || r.status === 'pending');
@@ -177,7 +179,7 @@ export default function Record() {
         <View style={{ gap: 10 }}>
           <Text variant="bodySm" color="inkMuted">{doc ? `${DOC_KIND_BY_ID[doc.kind]?.one ?? 'Document'} · ${fmt(dayFrom(doc.createdAt), { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}</Text>
           <Button label="Open" loading={busy} onPress={openDoc} />
-          {!doc?.uploadedBy || doc.uploadedBy === 'patient' ? <Button label="Remove" icon={Trash2} variant="dangerSoft" size="md" onPress={removeDoc} disabled={busy} /> : <Text variant="bodySm" color="inkMuted">Your doctor added this, so it stays with your consultation.</Text>}
+          {!doc?.uploadedBy || doc.uploadedBy === 'patient' ? <>{sure ? <Text variant="bodySm" color="inkMuted" accessibilityLiveRegion="polite">This cannot be undone. Keep a copy elsewhere if you may need it.</Text> : null}<Button key={String(sure)} label={sure ? 'Remove it for good' : 'Remove'} icon={Trash2} variant={sure ? 'danger' : 'dangerSoft'} size="md" onPress={() => (sure ? void removeDoc() : setSure(true))} disabled={busy} /></> : <Text variant="bodySm" color="inkMuted">Your doctor added this, so it stays with your consultation.</Text>}
         </View>
       </Sheet>
       <Modal visible={!!view && !locked} transparent animationType="fade" onRequestClose={() => setView(null)} statusBarTranslucent navigationBarTranslucent>

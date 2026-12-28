@@ -955,6 +955,22 @@ export const KN_SCREENS: Record<string, string> = {
   'Notice your shoulders and your jaw. Stay here as long as you like.': 'ನಿಮ್ಮ ಭುಜ ಮತ್ತು ದವಡೆಯನ್ನು ಗಮನಿಸಿ. ಬೇಕಾದಷ್ಟು ಹೊತ್ತು ಇಲ್ಲೇ ಇರಿ.',
   'Once more': 'ಮತ್ತೊಮ್ಮೆ',
   'Your place is saved': 'ನಿಮ್ಮ ಜಾಗ ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ',
+  'e.g. trouble sleeping, worry, low mood…': 'ಉದಾ. ನಿದ್ರೆ ಬಾರದಿರುವುದು, ಚಿಂತೆ, ಮನಸ್ಸು ಕುಗ್ಗಿರುವುದು…',
+  'That is everything for today.': 'ಇವತ್ತಿನ ಎಲ್ಲವೂ ಆಯಿತು.',
+  'Take this again': 'ಇದನ್ನು ಮತ್ತೆ ತೆಗೆದುಕೊಳ್ಳಿ',
+  'Back to day one.': 'ಮೊದಲ ದಿನಕ್ಕೆ ಮರಳಿದೆ.',
+  'It opens a little more with every day you do.': 'ನೀವು ಮಾಡುವ ಪ್ರತಿ ದಿನವೂ ಇದು ಇನ್ನಷ್ಟು ಅರಳುತ್ತದೆ.',
+  'This request couldn\'t load': 'ಈ ವಿನಂತಿ ತೆರೆಯಲಿಲ್ಲ',
+  'Nothing has been shared. Check your connection.': 'ಏನನ್ನೂ ಹಂಚಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ.',
+  'Remove it for good': 'ಶಾಶ್ವತವಾಗಿ ತೆಗೆದುಹಾಕಿ',
+  'This cannot be undone. Keep a copy elsewhere if you may need it.': 'ಇದನ್ನು ಮರಳಿ ಪಡೆಯಲು ಆಗುವುದಿಲ್ಲ. ಮುಂದೆ ಬೇಕಾಗಬಹುದಾದರೆ ಒಂದು ಪ್ರತಿ ಬೇರೆಡೆ ಇಟ್ಟುಕೊಳ್ಳಿ.',
+  'This entry couldn\'t load': 'ಈ ಬರಹ ತೆರೆಯಲಿಲ್ಲ',
+  'We couldn\'t check': 'ನೋಡಲು ಆಗಲಿಲ್ಲ',
+  'We couldn\'t check your plan. If you have paid, it is safe.': 'ನಿಮ್ಮ ಯೋಜನೆ ನೋಡಲು ಆಗಲಿಲ್ಲ. ನೀವು ಹಣ ಪಾವತಿಸಿದ್ದರೆ ಅದು ಸುರಕ್ಷಿತವಾಗಿದೆ.',
+  'Your changes to this page will be lost.': 'ಈ ಪುಟದಲ್ಲಿ ಮಾಡಿದ ಬದಲಾವಣೆಗಳು ಉಳಿಯುವುದಿಲ್ಲ.',
+  'Keep editing': 'ತಿದ್ದುವುದನ್ನು ಮುಂದುವರಿಸಿ',
+  'Your doctor wrote: {words}': 'ನಿಮ್ಮ ವೈದ್ಯರು ಬರೆದಿದ್ದು: {words}',
+  'Amruni guesses the times from the prescription, and can get them wrong. Always follow what your doctor wrote. To change a time, open the medicine below.': 'Amruni ಚೀಟಿಯಿಂದ ಸಮಯವನ್ನು ಅಂದಾಜು ಮಾಡುತ್ತದೆ, ಅದು ತಪ್ಪಾಗಬಹುದು. ಯಾವಾಗಲೂ ನಿಮ್ಮ ವೈದ್ಯರು ಬರೆದಂತೆ ತೆಗೆದುಕೊಳ್ಳಿ. ಸಮಯ ಬದಲಾಯಿಸಲು ಕೆಳಗಿನ ಔಷಧಿಯನ್ನು ತೆರೆಯಿರಿ.',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */
@@ -1108,4 +1124,5 @@ export const KN_SCREEN_PATTERNS: [RegExp, string][] = [
   [/^(.+) sees only what you choose here\.$/, 'ನೀವು ಇಲ್ಲಿ ಆರಿಸಿದ್ದು ಮಾತ್ರ {1} ಅವರಿಗೆ ಕಾಣುತ್ತದೆ.'],
   // Mood names, words and reasons
   // When something could not be loaded
+  [/^([\d,.]+) of 4 shared · opened once$/, '4ರಲ್ಲಿ {1} ಹಂಚಲಾಗಿದೆ · ಒಮ್ಮೆ ತೆರೆಯಲಾಗಿದೆ'],
 ];

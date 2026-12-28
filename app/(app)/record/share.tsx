@@ -8,7 +8,7 @@ import { Card } from '@/ui/Surface';
 import { ChoiceRow } from '@/ui/Choice';
 import { Button } from '@/ui/Button';
 import { EmptyState, Loading } from '@/ui/Feedback';
-import { CircleCheck } from '@/ui/icons';
+import { CircleCheck, WifiOff } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
 import { CATEGORY_BY_ID, countsFor } from '@/data/history';
 import { useHistory, useHistoryRequests, qk } from '@/features/queries';
@@ -32,6 +32,7 @@ export default function ShareRequest() {
   const [busy, setBusy] = useState<'yes' | 'no' | null>(null);
 
   if (reqs.isLoading) return <Page title="Sharing request"><Loading /></Page>;
+  if (reqs.isError && !reqs.data) return <Page title="Sharing request"><EmptyState icon={WifiOff} tone="error" title="This request couldn't load" body="Nothing has been shared. Check your connection." action="Try again" onAction={() => void reqs.refetch()} /></Page>;
   if (!r) return <Page title="Sharing request"><EmptyState icon={CircleCheck} title="Nothing waiting" body="You have answered every request." action="Back to my record" onAction={() => router.replace('/record')} /></Page>;
   const chosen = (r.categories ?? []).filter((x) => !off.includes(x));
   const answer = async (allow: boolean) => {
@@ -42,7 +43,7 @@ export default function ShareRequest() {
   return (
     <Page title={`${r.doctorName ?? 'Your doctor'} asks to see more`} intro="Choose what to share. Your appointment goes ahead either way."
       footer={<View style={{ gap: 8 }}><Button label={chosen.length === (r.categories ?? []).length ? 'Share all of this' : `Share ${chosen.length}`} onPress={() => answer(true)} loading={busy === 'yes'} disabled={!chosen.length || !!busy} /><Button label="Keep it private" variant="outlined" size="md" onPress={() => answer(false)} loading={busy === 'no'} disabled={!!busy} /></View>}>
-      {r.message ? <Card padded={16}><Text variant="bodyLg">{`“${r.message}”`}</Text></Card> : null}
+      {r.message ? <Card padded={16}><Text variant="bodyLg" asIs>{`“${r.message}”`}</Text></Card> : null}
       <View style={{ gap: 8 }}>
         {(r.categories ?? []).map((x) => <ChoiceRow key={x} kind="multi" label={CATEGORY_BY_ID[x]?.patient ?? x} desc={counts[x] ? `${counts[x]} saved` : CATEGORY_BY_ID[x]?.hint} selected={!off.includes(x)} onPress={() => setOff(off.includes(x) ? off.filter((y) => y !== x) : [...off, x])} />)}
       </View>

@@ -47,9 +47,9 @@ export default function Billing() {
     <Page title="Plan and payments" onRefresh={() => Promise.all([plan.refetch(), bought.refetch(), visits.refetch()])}>
       <Card padded={18}>
         <Text variant="bodySm" color="inkMuted">Your plan</Text>
-        <Text variant="title" style={{ marginTop: 2 }}>{planName(plan.data?.planId)}</Text>
+        {plan.data ? <Text variant="title" style={{ marginTop: 2 }}>{planName(plan.data.planId)}</Text> : plan.isError ? <Text variant="body" style={{ marginTop: 2 }}>We couldn't check your plan. If you have paid, it is safe.</Text> : <View style={{ marginTop: 6 }}><Skeleton h={24} r={8} /></View>}
         {plan.data?.endsOn ? <Text variant="body" color="inkMuted" style={{ marginTop: 2 }}>{`Until ${long(plan.data.endsOn)}. It does not renew by itself.`}</Text> : null}
-        <View style={{ marginTop: 14 }}><Button label={plan.data?.planId === 'free' || !plan.data ? 'See plans' : 'Change plan'} variant="tonal" size="md" onPress={() => router.push('/plans')} /></View>
+        <View style={{ marginTop: 14 }}>{!plan.data && plan.isError ? <Button label="Try again" variant="tonal" size="md" loading={plan.isFetching} onPress={() => void plan.refetch()} /> : <Button label={plan.data?.planId === 'free' || !plan.data ? 'See plans' : 'Change plan'} variant="tonal" size="md" onPress={() => router.push('/plans')} />}</View>
       </Card>
       {unsettled.list.map((u) => (
         <Card key={u.payment.paymentId} padded={16}>

@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -21,6 +22,10 @@ export default function Booked() {
   const router = useRouter();
   const { c } = useTheme();
   const { data: a, isError } = useQuery({ queryKey: ['appointment', id], queryFn: () => bookingApi.get(id) });
+
+  const qc = useQueryClient();
+  // The doctor's page is still open underneath, and must not offer this time again.
+  useEffect(() => { void qc.invalidateQueries({ queryKey: ['slots'] }); }, [qc]);
 
   return (
     <Screen bg={c.bgSoft} footer={(
