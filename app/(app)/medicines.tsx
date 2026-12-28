@@ -1,5 +1,5 @@
 import { Press } from '@/ui/Press';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
@@ -92,11 +92,14 @@ export default function Medicines() {
   const adherence = useQuery({ queryKey: ['adherence'], queryFn: () => medsApi.adherence(14), enabled: medications.some((m) => m.times?.length) });
   const [sheet, setSheet] = useState<{ med: Medication | null; again?: Medication } | null>(null);
   const taken = due.filter((d) => d.taken).length;
+  const sending = useRef(0);
   // The times come from the server reading the prescription, and it can misread one. The doctor's own words always stand beside them.
   const written = (id: string) => { const m = medications.find((x) => x.id === id); return m && prescribed(m) && m.frequency ? tr('Your doctor wrote: {words}', { words: m.frequency }) : null; };
 
   const mark = async (d: MedsToday) => {
-    tap();
+    tap(); sending.current += 1;
+    // A list asked for before this tap does not know about it. Arriving late, it would untick the dose, and it could be taken twice.
+    void qc.cancelQueries({ queryKey: qk.meds });
     const flip = (v: boolean) => qc.setQueryData(qk.meds, (o: ReturnType<typeof useMeds>['data']) => (o ? { ...o, today: o.today.map((x) => (x.id === d.id && x.slot === d.slot ? { ...x, taken: v } : x)) } : o));
     flip(!d.taken);
     try {
@@ -104,6 +107,8 @@ export default function Medicines() {
       if (!d.taken && taken + 1 === due.length) confirm();
       void qc.invalidateQueries({ queryKey: ['adherence'] });
     } catch (e) { flip(d.taken); snack.show(apiError(e)); }
+    // Only after the last of several quick taps: a list from in between would miss the others.
+    if (--sending.current === 0) void qc.invalidateQueries({ queryKey: qk.meds });
   };
 
   return (
