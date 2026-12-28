@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, RefreshControl, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import Animated, { FadeInDown, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
@@ -22,7 +22,7 @@ import { FOCUS } from '@/data/focus';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
 import { PHASES } from '@/lib/cycle';
-import { fmt, greeting, today } from '@/lib/dates';
+import { fmtRange, greeting, today } from '@/lib/dates';
 import { doctorName, whenLabel } from '@/lib/appointments';
 import { medsApi, type MedsToday } from '@/services/endpoints';
 import { apiError } from '@/services/http';
@@ -58,9 +58,9 @@ function Lead({ t, onTake }: { t: Thing; onTake: (d: MedsToday) => void }) {
   );
 }
 
-function Quick({ icon, label, tone, onPress }: { icon: typeof Stethoscope; label: string; tone: Tone; onPress: () => void }) {
+function Quick({ icon, label, tone, onPress, half }: { icon: typeof Stethoscope; label: string; tone: Tone; onPress: () => void; half: boolean }) {
   return (
-    <Press to={0.95} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 4 }}>
+    <Press to={0.95} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[{ alignItems: 'center', gap: 8, paddingVertical: 4 }, half ? { width: '48%' } : { flex: 1 }]}>
       <IconTile icon={icon} tone={tone} size={58} />
       <Text variant="labelSm" weight="semi" align="center">{label}</Text>
     </Press>
@@ -87,6 +87,9 @@ function HomeUsual() {
   const lead = h.list[0] && h.list[0].score >= LEAD ? h.list[0] : null;
   const also = h.list.filter((t) => t !== lead).slice(0, 2);
   const phase = !h.pregnant && h.who.predictions && h.cv.phase && !h.list.some((t) => t.kind === 'period') ? h.cv : null;
+  // The same range as Track, so the two never disagree.
+  const phaseLine = phase ? `Day ${phase.cycleDay}${h.range ? `, next period around ${fmtRange(h.range.start, h.range.end)}` : ''}` : '';
+  const large = useWindowDimensions().fontScale > 1.3;
   const steps = [
     { done: !!contacts.data?.length, title: 'Add an emergency contact', value: 'So SOS has someone to reach', icon: UserPlus, href: '/sos' as Href },
     { done: !!h.meds.medications.length, title: 'Add your medicines', value: 'We will remind you', icon: Pill, href: '/medicines' as Href },
@@ -113,16 +116,16 @@ function HomeUsual() {
         <Animated.View layout={LinearTransition.duration(260)} style={{ gap: 12 }}>
           {h.loading ? <Skeleton h={150} r={26} /> : lead ? <Lead t={lead} onTake={(d) => void take(d)} /> : null}
           <MoodCard />
-          {also.length ? <Group>{also.map((t, i) => <LinkRow key={t.kind} icon={ICON[t.kind]} tone={t.tone} title={t.title} value={t.body} onPress={() => go(t.href)} last={i === also.length - 1 && !phase} />)}{phase ? <LinkRow icon={Flower2} tone="success" title={PHASES[phase.phase!].name} value={`Day ${phase.cycleDay}${phase.nextPeriod ? `, next period around ${fmt(phase.nextPeriod)}` : ''}`} onPress={() => go('/(app)/(tabs)/track')} last /> : null}</Group>
-            : phase ? <Group><LinkRow icon={Flower2} tone="success" title={PHASES[phase.phase!].name} value={`Day ${phase.cycleDay}${phase.nextPeriod ? `, next period around ${fmt(phase.nextPeriod)}` : ''}`} onPress={() => go('/(app)/(tabs)/track')} last /></Group> : null}
+          {also.length ? <Group>{also.map((t, i) => <LinkRow key={t.kind} icon={ICON[t.kind]} tone={t.tone} title={t.title} value={t.body} onPress={() => go(t.href)} last={i === also.length - 1 && !phase} />)}{phase ? <LinkRow icon={Flower2} tone="success" title={PHASES[phase.phase!].name} value={phaseLine} onPress={() => go('/(app)/(tabs)/track')} last /> : null}</Group>
+            : phase ? <Group><LinkRow icon={Flower2} tone="success" title={PHASES[phase.phase!].name} value={phaseLine} onPress={() => go('/(app)/(tabs)/track')} last /></Group> : null}
           {h.pregnant && !h.pv.known ? <Group><LinkRow icon={Baby} title="Set your due date" value="To start your week-by-week guide" onPress={() => go('/(app)/(tabs)/track')} last /></Group> : null}
         </Animated.View>
 
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-          <Quick icon={Stethoscope} label="See a doctor" tone="sky" onPress={() => router.navigate('/(app)/(tabs)/consult')} />
-          <Quick icon={ClipboardList} label="Self-checks" tone="brand" onPress={() => go('/checks')} />
-          <Quick icon={MessageCircle} label="Free counselling" tone="mauve" onPress={() => go('/samadhana')} />
-          <Quick icon={Leaf} label="Yoga and reiki" tone="success" onPress={() => go('/therapies')} />
+        <View style={{ flexDirection: 'row', flexWrap: large ? 'wrap' : 'nowrap', justifyContent: 'space-between', columnGap: 4, rowGap: 14 }}>
+          <Quick half={large} icon={Stethoscope} label="See a doctor" tone="sky" onPress={() => router.navigate('/(app)/(tabs)/consult')} />
+          <Quick half={large} icon={ClipboardList} label="Self-checks" tone="brand" onPress={() => go('/checks')} />
+          <Quick half={large} icon={MessageCircle} label="Free counselling" tone="mauve" onPress={() => go('/samadhana')} />
+          <Quick half={large} icon={Leaf} label="Yoga and reiki" tone="success" onPress={() => go('/therapies')} />
         </View>
 
         {starting ? <Section title="A good start"><Group>{steps.filter((s) => !s.done).slice(0, 2).map((s, i, x) => <LinkRow key={s.title} icon={s.icon} tone="brand" title={s.title} value={s.value} onPress={() => go(s.href)} last={i === x.length - 1} />)}</Group></Section> : null}

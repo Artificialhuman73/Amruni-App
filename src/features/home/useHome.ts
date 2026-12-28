@@ -5,6 +5,7 @@ import { useProgramDays } from '@/features/programs/days';
 import { useNotesRead } from '@/features/consult/notesRead';
 import { dayOf, programById } from '@/data/programs';
 import { intakeApi } from '@/services/endpoints';
+import { nextWindow } from '@/features/cycle/CycleCalendar';
 import { cycleView, learnedCycle, pregnancyView } from '@/lib/cycle';
 import { addDays, diffDays, today } from '@/lib/dates';
 import { useWho } from '@/lib/who';
@@ -39,5 +40,5 @@ export function useHome() {
     program: running ? { id: running.id, name: running.name, day: done + 1, task: dayOf(running, done + 1).task.title } : null,
     unread: care.unread,
   };
-  return { list: things(facts), loading: isLoading, cv, pv, pregnant: pregnant && who.cycles, who, stage, meds, next, visits: all };
+  return { list: things(facts), loading: isLoading, cv, range: ml.isLoading ? null : nextWindow(cv, ml.data), pv, pregnant: pregnant && who.cycles, who, stage, meds, next, visits: all };
 }

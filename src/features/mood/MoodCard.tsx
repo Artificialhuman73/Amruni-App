@@ -1,4 +1,4 @@
-import { View , Pressable } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Card } from '@/ui/Surface';
@@ -21,6 +21,8 @@ import { useApp } from '@/store/app';
 export function MoodCard() {
   const router = useRouter();
   const { c } = useTheme();
+  // Side by side, the two actions run into the edges once the text is large.
+  const stacked = useWindowDimensions().fontScale > 1.3;
   const { data } = useMoods(2);
   const pregnancy = useApp((s) => s.settings.pregnancyMode);
   const date = today();
@@ -67,12 +69,12 @@ export function MoodCard() {
           </View>
           <ChevronRight size={18} color={c.inkSubtle} />
         </Pressable>
-        <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.border }}>
-          <Pressable accessibilityRole="button" onPress={() => open('moment')} android_ripple={{ color: c.brandWash }} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ flexDirection: stacked ? 'column' : 'row', borderTopWidth: 1, borderTopColor: c.border }}>
+          <Pressable accessibilityRole="button" onPress={() => open('moment')} android_ripple={{ color: c.brandWash }} style={{ flex: stacked ? undefined : 1, minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}>
             <Text variant="label" weight="bold" color="brand">Log this moment</Text>
           </Pressable>
           {day || moments.length ? (
-            <Pressable accessibilityRole="button" onPress={() => open('day')} android_ripple={{ color: c.brandWash }} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: c.border }}>
+            <Pressable accessibilityRole="button" onPress={() => open('day')} android_ripple={{ color: c.brandWash }} style={{ flex: stacked ? undefined : 1, minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderLeftWidth: stacked ? 0 : 1, borderTopWidth: stacked ? 1 : 0, borderColor: c.border }}>
               <Text variant="label" weight="bold" color="brand">{day ? 'Change today' : 'Sum up today'}</Text>
             </Pressable>
           ) : null}
