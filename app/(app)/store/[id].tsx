@@ -35,7 +35,7 @@ export default function ProductPage() {
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><Qty value={have} max={p.stock} name={p.name} onChange={(n) => set(p.id, n)} /><View style={{ flex: 1 }}><Button label="See basket" onPress={() => router.push('/store/checkout')} /></View></View>
         ) : <Button label={p.stock ? 'Add to basket' : 'Out of stock'} disabled={!p.stock} onPress={() => { set(p.id, 1); confirm(); }} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-        <KitArt category={p.category} size={128} />
+        <KitArt category={p.category} size={128} count={have} />
         <View style={{ flex: 1 }}><Text variant="headline">{rupees(p.price)}</Text><Text variant="body" color="inkMuted">{p.stock ? (p.stock < 6 ? `Only ${p.stock} left` : 'In stock') : 'Out of stock'}</Text></View>
       </View>
       <Section title="In the box"><View style={{ gap: 10 }}>{p.contents.map((x) => <View key={x} style={{ flexDirection: 'row', gap: 10 }}><Check size={16} color={c.success} strokeWidth={2.6} style={{ marginTop: 3 }} /><Text variant="body" style={{ flex: 1 }}>{x}</Text></View>)}</View></Section>

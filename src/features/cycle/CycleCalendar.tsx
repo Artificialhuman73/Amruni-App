@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeInLeft, FadeInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Card } from '@/ui/Surface';
 import { Text } from '@/ui/Text';
 import { useTr } from '@/lib/i18n';
@@ -10,9 +13,23 @@ import { addDays, daysInMonth, pad, today } from '@/lib/dates';
 import type { CycleState, CycleView } from '@/lib/cycle';
 import type { CyclePredictions } from '@/services/endpoints';
 import { tap } from '@/lib/haptics';
+import { spring } from '@/theme/tokens';
 
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** Swells once when the day becomes something else: a period day logged, or taken away. */
+function Swell({ on, children }: { on: string; children: ReactNode }) {
+  const s = useSharedValue(1);
+  const still = useReducedMotion();
+  const was = useRef(on);
+  useEffect(() => {
+    if (was.current !== on && !still) s.value = withSequence(withTiming(0.8, { duration: 90 }), withSpring(1, { ...spring.flick, dampingRatio: 0.5 }));
+    was.current = on;
+  }, [on, s, still]);
+  const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  return <Animated.View style={a}>{children}</Animated.View>;
+}
 
 /**
  * Month view. Four things can be true of a day, and each is told apart by
@@ -29,6 +46,8 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
   const t = today();
   const [ty, tm] = t.split('-').map(Number);
   const [ym, setYm] = useState({ y: ty, m: tm - 1 });
+  // Which way the next month comes in. Nothing slides the first time.
+  const [way, setWay] = useState(0);
 
   const sets = useMemo(() => {
     const logged = new Set(Object.entries(cycle.loggedDays).filter(([, v]) => v.flow && v.flow !== 'none').map(([k]) => k));
@@ -41,7 +60,13 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
   const n = daysInMonth(ym.y, ym.m);
   const cells: (string | null)[] = [...Array.from({ length: lead }, () => null), ...Array.from({ length: n }, (_, i) => `${ym.y}-${pad(ym.m + 1)}-${pad(i + 1)}`)];
   while (cells.length % 7) cells.push(null);
-  const step = (d: number) => { tap(); const x = new Date(ym.y, ym.m + d, 1); setYm({ y: x.getFullYear(), m: x.getMonth() }); };
+  const step = (d: number) => { tap(); setWay(d); const x = new Date(ym.y, ym.m + d, 1); setYm({ y: x.getFullYear(), m: x.getMonth() }); };
+
+  // Sideways only, so the page still scrolls under a thumb that starts on the calendar.
+  const swipe = Gesture.Pan().activeOffsetX([-18, 18]).failOffsetY([-12, 12]).onEnd((e) => {
+    'worklet';
+    if (Math.abs(e.translationX) > 48 || Math.abs(e.velocityX) > 500) scheduleOnRN(step, e.translationX < 0 ? 1 : -1);
+  });
 
   return (
     <Card padded={false} style={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 12 }}>
@@ -53,7 +78,8 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
       <View style={{ flexDirection: 'row' }}>
         {WEEK.map((w) => <Text key={w} variant="labelSm" color="inkSubtle" align="center" style={{ flex: 1, height: 24 }}>{tr(w) === w ? w[0] : tr(w)}</Text>)}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      <GestureDetector gesture={swipe}>
+      <Animated.View key={`${ym.y}-${ym.m}`} entering={way ? (way > 0 ? FadeInRight : FadeInLeft).duration(240) : undefined} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {cells.map((date, i) => {
           if (!date) return <View key={i} style={{ width: '14.2857%', height: 46 }} />;
           const isPeriod = sets.period.has(date);
@@ -76,14 +102,17 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
               disabled={future}
               style={{ width: '14.2857%', height: 46, alignItems: 'center', justifyContent: 'center' }}
             >
+              <Swell on={`${isPeriod}${symptoms ?? 0}`}>
               <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: isToday ? 2 : isPred ? 1.5 : 0, borderStyle: isPred && !isToday ? 'dashed' : 'solid', borderColor: isToday ? c.ink : c.brand }}>
                 <Text variant="body" weight={isPeriod || isOv || isToday ? 'bold' : 'medium'} style={{ color: fg, fontVariant: ['tabular-nums'] }}>{d}</Text>
                 {symptoms ? <View style={{ position: 'absolute', bottom: 4, width: 4, height: 4, borderRadius: 2, backgroundColor: isPeriod ? c.onBrand : c.brand }} /> : null}
               </View>
+              </Swell>
             </Pressable>
           );
         })}
-      </View>
+      </Animated.View>
+      </GestureDetector>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingHorizontal: 10, paddingTop: 6 }}>
         {[
           { l: 'Period', s: { backgroundColor: c.brand } },

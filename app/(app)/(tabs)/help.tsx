@@ -6,7 +6,7 @@ import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { Group } from '@/ui/Surface';
 import { LinkRow, Note } from '@/ui/Rows';
-import { BookOpen, ClipboardList, Globe, HandHeart, Lock, MessageCircle, Phone, User } from '@/ui/icons';
+import { BookOpen, ClipboardList, Globe, HandHeart, Lock, MessageCircle, Phone, User, Wind } from '@/ui/icons';
 import { useScreenings } from '@/features/queries';
 import { fmt, dayFrom } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
@@ -40,6 +40,9 @@ export default function Help() {
             <LinkRow icon={HandHeart} tone="brand" title="Community" value="People who have been there" onPress={() => router.push('/community')} last />
           </Group>
         </Section>
+        <Group>
+          <LinkRow icon={Wind} tone="success" title="Breathe with a flower" value="Ten slow breaths, under two minutes" onPress={() => router.push('/breathe')} last />
+        </Group>
         <Section title="Understand how you feel">
           <Group>
             <LinkRow icon={ClipboardList} tone="brand" title="Self-checks" value={last ? `Last one on ${fmt(dayFrom(last), { day: 'numeric', month: 'short' })}` : 'Mood, worry, stress and more'} onPress={() => router.push('/checks')} />

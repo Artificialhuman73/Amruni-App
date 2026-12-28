@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, View, type ScrollViewProps } from 'react-native';
 import { useState } from 'react';
 import { Screen, AppBar } from './Screen';
 import { Text } from './Text';
@@ -8,14 +8,14 @@ import { tap } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** The pushed screen: back, a serif title, one line of help, then content in an even rhythm. */
-export function Page({ title, intro, right, footer, children, gap = 20, bar, onRefresh, wide, bg }: {
-  title: string; intro?: string; right?: ReactNode; footer?: ReactNode; children: ReactNode; gap?: number; bar?: string; onRefresh?: () => Promise<unknown>; wide?: boolean; bg?: string;
+export function Page({ title, intro, right, footer, children, gap = 20, bar, onRefresh, wide, bg, onScroll }: {
+  title: string; intro?: string; right?: ReactNode; footer?: ReactNode; children: ReactNode; gap?: number; bar?: string; onRefresh?: () => Promise<unknown>; wide?: boolean; bg?: string; onScroll?: ScrollViewProps['onScroll'];
 }) {
   const { c } = useTheme();
   const [busy, setBusy] = useState(false);
   const pull = onRefresh ? async () => { setBusy(true); try { await onRefresh(); } finally { setBusy(false); } } : undefined;
   return (
-    <Screen footer={footer} wide={wide} bg={bg} scrollProps={pull ? { refreshControl: <RefreshControl refreshing={busy} onRefresh={pull} tintColor={c.brand} colors={[c.brand]} /> } : undefined}>
+    <Screen footer={footer} wide={wide} bg={bg} scrollProps={{ ...(onScroll ? { onScroll, scrollEventThrottle: 16 } : null), ...(pull ? { refreshControl: <RefreshControl refreshing={busy} onRefresh={pull} tintColor={c.brand} colors={[c.brand]} /> } : null) }}>
       <AppBar title={bar} right={right} />
       <View style={{ gap, paddingTop: 4 }}>
         <View style={{ gap: 6 }}>

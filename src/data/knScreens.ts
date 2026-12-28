@@ -944,6 +944,17 @@ export const KN_SCREENS: Record<string, string> = {
   'Anything you booked is still booked. Check your connection.': 'ನೀವು ಕಾಯ್ದಿರಿಸಿದ್ದು ಹಾಗೆಯೇ ಇದೆ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ.',
   'This profile couldn\'t load': 'ಈ ಪರಿಚಯ ಪುಟ ತೆರೆಯಲಿಲ್ಲ',
   'This doctor is no longer listed here.': 'ಈ ವೈದ್ಯರು ಈಗ ಇಲ್ಲಿ ಇಲ್ಲ.',
+  // Breathing page and small confirmations
+  'Breathe with a flower': 'ಹೂವಿನ ಜೊತೆ ಉಸಿರಾಡಿ',
+  'Ten slow breaths, under two minutes': 'ಹತ್ತು ನಿಧಾನ ಉಸಿರು, ಎರಡು ನಿಮಿಷಕ್ಕಿಂತ ಕಡಿಮೆ',
+  'Sit comfortably': 'ಆರಾಮವಾಗಿ ಕುಳಿತುಕೊಳ್ಳಿ',
+  'Breathe in': 'ಉಸಿರು ಒಳಗೆ ತೆಗೆದುಕೊಳ್ಳಿ',
+  'Breathe out': 'ಉಸಿರು ಹೊರಗೆ ಬಿಡಿ',
+  'Ten slow breaths': 'ಹತ್ತು ನಿಧಾನ ಉಸಿರು',
+  'In as the flower opens, out as it closes. If you feel dizzy, stop and breathe as usual.': 'ಹೂವು ಅರಳುವಾಗ ಒಳಗೆ, ಮುಚ್ಚುವಾಗ ಹೊರಗೆ. ತಲೆ ಸುತ್ತಿದರೆ ನಿಲ್ಲಿಸಿ, ಎಂದಿನಂತೆ ಉಸಿರಾಡಿ.',
+  'Notice your shoulders and your jaw. Stay here as long as you like.': 'ನಿಮ್ಮ ಭುಜ ಮತ್ತು ದವಡೆಯನ್ನು ಗಮನಿಸಿ. ಬೇಕಾದಷ್ಟು ಹೊತ್ತು ಇಲ್ಲೇ ಇರಿ.',
+  'Once more': 'ಮತ್ತೊಮ್ಮೆ',
+  'Your place is saved': 'ನಿಮ್ಮ ಜಾಗ ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */

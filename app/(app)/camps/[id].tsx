@@ -7,6 +7,7 @@ import { Text } from '@/ui/Text';
 import { Card } from '@/ui/Surface';
 import { ChoiceRow } from '@/ui/Choice';
 import { Button } from '@/ui/Button';
+import { BloomTick } from '@/ui/BloomTick';
 import { Sheet } from '@/ui/Sheet';
 import { Note, Pair } from '@/ui/Rows';
 import { EmptyState, Loading } from '@/ui/Feedback';
@@ -19,7 +20,7 @@ import { useMyCamps } from '@/features/queries';
 import { askForReminders } from '@/lib/reminders';
 import { useApp } from '@/store/app';
 import { prettyPhone } from '@/lib/phone';
-import { confirm } from '@/lib/haptics';
+import { tap } from '@/lib/haptics';
 
 const CONSENT = 'camp-v1';
 export default function CampDetail() {
@@ -32,6 +33,7 @@ export default function CampDetail() {
   const [open, setOpen] = useState(false);
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [just, setJust] = useState(false);
   const x = q.data;
   if (q.isLoading) return <Page title="Health camp"><Loading /></Page>;
   if (!x) return <Page title="Health camp"><EmptyState icon={MapPin} title="This camp couldn't load" action="Try again" onAction={() => q.refetch()} /></Page>;
@@ -41,16 +43,17 @@ export default function CampDetail() {
   const join = async () => {
     setBusy(true);
     try {
-      await campApi.register(id, CONSENT); await qc.invalidateQueries({ queryKey: ['my-camps'] }); confirm(); setOpen(false);
+      await campApi.register(id, CONSENT); await qc.invalidateQueries({ queryKey: ['my-camps'] }); setOpen(false); setJust(true);
       const can = await askForReminders();
       if (can) patchPrefs({ notify: { ...prefs.notify, camps: true } });
       snack.show(can ? "You're on the list. We will remind you the evening before." : "You're on the list.");
     } catch (e) { snack.show([404, 405].includes(statusOf(e) ?? 0) ? 'Sign-up is not switched on at the clinic yet. You can still walk in.' : apiError(e)); } finally { setBusy(false); }
   };
-  const leave = async () => { setBusy(true); try { await campApi.leave(id); await qc.invalidateQueries({ queryKey: ['my-camps'] }); snack.show('You are off the list.'); } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); } };
+  const leave = async () => { setBusy(true); try { await campApi.leave(id); setJust(false); tap(); await qc.invalidateQueries({ queryKey: ['my-camps'] }); snack.show('You are off the list.'); } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); } };
 
   return (
     <Page title={x.title} intro={x.description ?? undefined} footer={joinable ? (going ? <Button label="I can't make it" variant="outlined" onPress={leave} loading={busy} /> : <Button label="Save my place" onPress={() => setOpen(true)} />) : undefined}>
+      {just && going ? <View style={{ alignItems: 'center', marginVertical: -8 }}><BloomTick label="Your place is saved" /></View> : null}
       {x.status === 'cancelled' ? <Note tone="warning">This camp was cancelled.</Note> : going ? <Note tone="brand">Your place is saved. Bring a photo ID and any recent reports.</Note> : null}
       <Card padded={16}>
         <Pair label="When" value={campDates(x)} strong /><Pair label="Time" value={campTimes(x)} /><Pair label="Where" value={[x.venue, x.address, x.city].filter(Boolean).join(', ')} /><Pair label="Cost" value={campPrice(x)} />
