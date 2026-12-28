@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { api } from './http';
 import { queueMutation } from './outbox';
 import type { History } from '@/data/history';
@@ -358,11 +359,13 @@ export const sosApi = {
 export type ConsentPurpose = 'account' | 'health_data' | 'teleconsultation' | 'assessment' | 'research' | 'analytics' | 'sharing';
 export type ConsentRecord = { purpose: ConsentPurpose; granted: boolean; textVersion: string; channel: string; at: string };
 
+/** Kept with each consent: where it was given. */
+const CHANNEL = `${Platform.OS}-app`;
 export const consentApi = {
   list: () => d<{ current: Record<string, ConsentRecord>; history: ConsentRecord[] }>(api.get('/me/consents')),
   record: (c: { purpose: ConsentPurpose; granted: boolean; textVersion: string }) =>
-    queueMutation<ConsentRecord>({ method: 'post', url: '/me/consents', body: { ...c, channel: 'android-app' }, retryNotFound: true,
-      optimistic: { ...c, channel: 'android-app', at: new Date().toISOString() } }),
+    queueMutation<ConsentRecord>({ method: 'post', url: '/me/consents', body: { ...c, channel: CHANNEL }, retryNotFound: true,
+      optimistic: { ...c, channel: CHANNEL, at: new Date().toISOString() } }),
 };
 
 /* ───────────────────────────── learn (content) ───────────────────────────── */
