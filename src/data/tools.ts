@@ -109,9 +109,9 @@ const VANDERBILT: Tool = {
   options: FREQ, items: VANDERBILT_ITEMS.map((text, i) => (i < 47 ? { text } : { text, options: PERF, lead: 'How is your child doing?' })),
   result: (a) => {
     const g = [{ label: 'Attention', n: count(a, 1, 9, 2), of: 9, at: 6 }, { label: 'Restlessness', n: count(a, 10, 18, 2), of: 9, at: 6 }, { label: 'Defiance', n: count(a, 19, 26, 2), of: 8, at: 4 }, { label: 'Conduct', n: count(a, 27, 40, 2), of: 14, at: 3 }, { label: 'Worry and sadness', n: count(a, 41, 47, 2), of: 7, at: 3 }];
-    const perf = count(a, 48, 55, 4); const flag = g.some((x) => x.n >= x.at) && perf > 0;
+    const perf = count(a, 48, 55, 4); const over = g.some((x) => x.n >= x.at); const flag = over && perf > 0;
     return { score: sum(a.slice(0, 18)), hideScore: true, lines: [...g.map((x) => ({ label: x.label, value: `${x.n} of ${x.of} often`, note: x.n >= x.at ? 'Worth discussing' : undefined })), { label: 'School and relationships', value: `${perf} of 8 a problem` }],
-      headline: flag ? 'Worth taking to a paediatrician' : 'Nothing crosses the usual line', body: flag ? "Take these answers with you. A doctor will also want to hear from your child's teacher before saying anything firm." : 'If you are still worried, trust that and ask a paediatrician.', care: flag ? 'doctor' : 'self',
+      headline: flag ? 'Worth taking to a paediatrician' : over ? 'Some of this is worth discussing' : 'Nothing crosses the usual line', body: over && !flag ? 'Your child shows some of these signs often, but you did not mark school or friendships as a problem. A paediatrician can tell you whether to look further.' : flag ? "Take these answers with you. A doctor will also want to hear from your child's teacher before saying anything firm." : 'If you are still worried, trust that and ask a paediatrician.', care: over ? 'doctor' : 'self',
       summary: `${g.map((x) => `${x.label} ${x.n}/${x.of}`).join(', ')}, performance ${perf}/8` };
   },
   rights: 'NICHQ Vanderbilt Assessment Scale © 2002 American Academy of Pediatrics and NICHQ.',
@@ -134,15 +134,35 @@ const MENO: Tool = {
   id: 'menopause', label: 'Menopause check', short: 'Symptoms', group: 'life', for: 'Hot flushes, sleep, mood and more', minutes: 2, cycles: true, intro: 'How much has each of these bothered you in the past week?', recall: 'In the past week',
   options: [{ label: 'Not at all', value: 0 }, { label: 'A little', value: 1 }, { label: 'Quite a bit', value: 2 }, { label: 'A great deal', value: 3 }],
   items: texts(['Hot flushes', 'Night sweats', 'Trouble sleeping', 'Anxiety or irritability', 'Brain fog or forgetting things', 'Joint pain or tiredness', 'Low mood that stays', 'Feeling alone in it', 'Dryness or discomfort', 'Leaking urine']),
-  result: (a) => { const n = a.filter((v) => v >= 2).length; return { score: sum(a), hideScore: true, headline: n ? `${n} of 10 are bothering you a good deal` : 'Nothing is bothering you much', body: n ? 'These changes are hormonal and not your fault, and there are good treatments for them. Take this list to a gynaecologist.' : 'Come back if that changes. Many people find it comes and goes.', care: n ? 'doctor' : 'self', summary: `${n} of 10 bothering a good deal` }; },
+  result: (a) => { const n = a.filter((v) => v >= 2).length; return { score: sum(a), hideScore: true, headline: n ? `${n} of 10 are bothering you a good deal` : 'Nothing is bothering you much', body: n ? 'These are common around menopause, but they can have other causes too. Take this list to a gynaecologist. There are good treatments.' : 'Come back if that changes. Many people find it comes and goes.', care: n ? 'doctor' : 'self', summary: `${n} of 10 bothering a good deal` }; },
 };
 
-export const TOOLS: Tool[] = [
+/**
+ * A low total never hides a risk answer. The safety screen has already opened by
+ * then, but the page she lands on afterwards must not say "minimal" or offer
+ * only "Done". C-SSRS is about nothing else and words its own results.
+ */
+const SUPPORT = { headline: 'Please talk to someone soon', body: 'One of your answers tells us things may feel very heavy right now. That matters more than the score. A trained person can help, at any time of day.' };
+const safely = (t: Tool): Tool => (!t.risk || t.id === 'cssrs' ? t : {
+  ...t,
+  result: (a) => {
+    const r = t.result(a);
+    if (!hasRisk(t, a)) return r;
+    return { ...r, ...(r.care === 'self' || t.group === 'doctor' ? SUPPORT : {}), care: r.care === 'self' ? 'counsellor' : r.care, summary: `${r.summary}. Support advised` };
+  },
+});
+export const hasRisk = (t: Tool, a: number[]) => a.some((v, i) => v !== SKIPPED && v != null && !!t.risk?.(i, v));
+
+export const TOOLS: Tool[] = ([
   ported(PHQ9 as Old, { group: 'mood', for: 'Nine questions on mood', recall: 'Over the last 2 weeks, how often have you been bothered by' }),
   ported(GAD7 as Old, { group: 'mood', for: 'Seven questions on worry', recall: 'Over the last 2 weeks, how often have you been bothered by' }),
   DASS, SRQ, CSSRS, ASRM,
   ported(EPDS as unknown as Old, { group: 'baby', for: 'During pregnancy and the year after birth', recall: 'In the past 7 days', cycles: true }), MENO, PCL, VANDERBILT, HAM, OLIFE,
-];
+] as Tool[]).map(safely);
+/** The one item in the interview list that names periods, for people they do not apply to. */
+export const itemText = (x: Item, cycles: boolean) => (cycles ? x.text : x.text.replace(', or changes in your periods', ''));
+/** Whether this check fits this person, however they reached it. */
+export const toolFits = (t: Tool, who: { cycles: boolean; minor: boolean }) => (!t.cycles || who.cycles) && !(t.adult && who.minor) && !(t.id === 'menopause' && who.minor);
 export const toolById = (id?: string) => TOOLS.find((t) => t.id === id);
 export const optionsOf = (t: Tool, i: number): Opt[] => t.items[i]?.options ?? t.options ?? YESNO;
 export const nextOf = (t: Tool, i: number, a: number[]) => t.next?.(i, a) ?? i + 1;

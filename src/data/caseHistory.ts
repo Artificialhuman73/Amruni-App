@@ -289,15 +289,26 @@ export const FORMS: FormDef[] = [
 ];
 export const formById = (id?: string) => FORMS.find((f) => f.id === id);
 /** The right form for a doctor's specialty; anything unmapped gets the universal history. */
-export function formForSpecialty(s?: string | null): FormDef {
+export function formForSpecialty(s?: string | null, cycles = true): FormDef {
   const t = (s ?? '').trim().toLowerCase();
+  // The gynaecology form asks about periods and pregnancy, so someone those cannot apply to gets the general one.
+  if (!cycles && /gynae|fertil|pregnan|menopaus/.test(t)) return GENERAL;
   return FORMS.find((f) => f.specialties.some((x) => x.toLowerCase() === t)) ?? FORMS.find((f) => f.specialties.some((x) => t.includes(x.toLowerCase()))) ?? GENERAL;
 }
 export const sectionsFor = (f: FormDef, a: Answers, c: Ctx) => f.sections.filter((s) => (!s.when || s.when(a, c)) && s.fields.some((x) => !x.when || x.when(a, c)));
 export const fieldsFor = (s: SectionDef, a: Answers, c: Ctx) => s.fields.filter((x) => !x.when || x.when(a, c))
-  .map((x) => (c.cycles || !x.cycleOptions ? x : { ...x, options: x.options?.filter((o) => !x.cycleOptions!.includes(optionLabel(o))) }));
+  .map((x) => (c.cycles ? x : { ...x, placeholder: x.placeholder?.replace(/,? (?:before or )?during your period/, ''), options: x.options?.filter((o) => !x.cycleOptions?.includes(optionLabel(o)) && optionLabel(o) !== 'After childbirth') }));
 export const optionLabel = (o: Option) => (typeof o === 'string' ? o : o.label);
 export const answered = (v: unknown) => (Array.isArray(v) ? v.length > 0 : typeof v === 'string' ? v.trim().length > 0 : v != null);
 export const showAnswer = (v: unknown): string => (v === true ? 'Yes' : v === false ? 'No' : Array.isArray(v) ? v.join(', ') : v && typeof v === 'object' ? Object.values(v).join(' · ') : String(v ?? ''));
 export const redFlagged = (a: Answers) => any(a, 'redFlags');
-export const selfHarmFlag = (a: Answers) => has(a, 'redFlags', 'Thoughts of ending my life') || has(a, 'redFlags', 'I might act on thoughts of harming myself') || a.srq17 === true;
+export const selfHarmFlag = (a: Answers) => has(a, 'redFlags', 'Thoughts of ending my life') || has(a, 'redFlags', 'I might act on thoughts of harming myself') || a.srq17 === true || a.harmPast === 'Recently';
+export const unsafeFlag = (a: Answers) => has(a, 'redFlags', 'Someone is hurting me, or I feel unsafe');
+/** What a part's own answers call for right now. Help comes before the next question, not after the form is sent. */
+export type Danger = 'medical' | 'harm' | 'unsafe';
+export function dangerIn(s: SectionDef, a: Answers): Danger | null {
+  const own: Answers = Object.fromEntries(s.fields.filter((f) => f.id in a).map((f) => [f.id, a[f.id]]));
+  if (selfHarmFlag(own)) return 'harm';
+  if (unsafeFlag(own)) return 'unsafe';
+  return s.urgent && redFlagged(own) ? 'medical' : null;
+}

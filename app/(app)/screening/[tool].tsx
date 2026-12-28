@@ -16,13 +16,14 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { useSnackbar } from '@/ui/Snackbar';
 import { useConsentGate } from '@/features/consent/ConsentGate';
 import { useSosContacts } from '@/features/queries';
-import { SKIPPED, nextOf, optionsOf, specOf, toolById, type Care, type Tool } from '@/data/tools';
+import { SKIPPED, itemText, nextOf, optionsOf, specOf, toolById, toolFits, type Care, type Tool } from '@/data/tools';
 import { meApi } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { readJSON, removeKey, writeJSON } from '@/lib/storage';
 import { openComposer } from '@/lib/sos';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useApp } from '@/store/app';
+import { useWho } from '@/lib/who';
 import { confirm, tap } from '@/lib/haptics';
 
 /**
@@ -38,7 +39,8 @@ export default function Screening() {
   const { tool: id } = useLocalSearchParams<{ tool: string }>();
   const router = useRouter();
   const tool = toolById(id);
-  if (!tool) return <Page title="Self-check"><EmptyState icon={FileText} title="This check is not here" action="See all checks" onAction={() => router.replace('/checks')} /></Page>;
+  const who = useWho();
+  if (!tool || !toolFits(tool, who)) return <Page title="Self-check"><EmptyState icon={FileText} title="This check is not here" action="See all checks" onAction={() => router.replace('/checks')} /></Page>;
   return <Runner key={tool.id} tool={tool} />;
 }
 
@@ -51,6 +53,7 @@ function Runner({ tool }: { tool: Tool }) {
   const gate = useConsentGate('assessment');
   const contacts = useSosContacts();
   const kn = useApp((s) => s.prefs.language) === 'kn';
+  const who = useWho();
   const draftKey = `amruni_screening_${tool.id}`;
 
   const [phase, setPhase] = useState<Phase>('intro');
@@ -146,7 +149,7 @@ function Runner({ tool }: { tool: Tool }) {
       <View accessibilityRole="progressbar" accessibilityLabel={`Question ${i + 1} of ${total}`} style={{ flexDirection: 'row', marginTop: 4 }}><ProgressBar value={(i + 1) / total} /></View>
       <Animated.View key={i} entering={move} style={{ paddingTop: 28, paddingBottom: 24 }}>
         <Text variant="body" color="inkMuted">{item.lead ?? tool.recall}</Text>
-        <Text variant="headline" accessibilityRole="header" style={{ marginTop: 8 }}>{kn && item.kn ? item.kn : item.text}</Text>
+        <Text variant="headline" accessibilityRole="header" style={{ marginTop: 8 }}>{kn && item.kn ? item.kn : itemText(item, who.cycles)}</Text>
         {item.kn ? <Text variant="bodyLg" color="inkMuted" style={{ marginTop: 8 }}>{kn ? item.text : item.kn}</Text> : null}
         <View accessibilityRole="radiogroup" style={{ gap: 10, marginTop: 24 }}>
           {optionsOf(tool, i).map((o) => {

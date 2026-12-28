@@ -1,5 +1,8 @@
 /** From what someone feels to who should see them. It routes; it never names a condition. */
-export type Concern = { id: string; label: string; also?: string; spec: string; second?: string; cycles?: boolean; check?: string; first?: string; words?: string };
+export type Concern = { id: string; label: string; also?: string; spec: string; second?: string; cycles?: boolean; check?: string; first?: string; firstMen?: string; words?: string };
+/** The same list without anything that cannot apply: no periods, pregnancy or gynaecology for someone they do not fit. */
+export const concernsFor = (cycles: boolean) => TRIAGE.map((g) => ({ ...g, title: !cycles && g.title === 'Periods and hormones' ? 'Starting a family' : g.title, items: g.items.filter((i) => !i.cycles || cycles)
+  .map((i) => (cycles ? i : { ...i, spec: i.spec === 'Gynaecology' ? 'General medicine' : i.spec, second: i.second === 'Gynaecology' ? undefined : i.second })) })).filter((g) => g.items.length);
 export const NOW = [
   'Chest pain, or pain spreading to the arm or jaw', 'Struggling to breathe', 'Face drooping, an arm gone weak, or slurred speech', 'Fainting, or a fit',
   'Bleeding that soaks a pad in an hour', 'In pregnancy: bleeding, severe headache, or the baby moving less', 'Thoughts of ending your life, or of harming your baby',
@@ -19,7 +22,7 @@ export const TRIAGE: { title: string; items: Concern[] }[] = [
     { id: 'postnatal', label: 'Not feeling like myself after a baby', spec: 'Mental Health', second: 'Gynaecology', cycles: true, words: 'postpartum postnatal bonding', check: 'epds' },
     { id: 'sleep', label: 'Trouble sleeping', spec: 'Mental Health', second: 'General medicine', words: 'insomnia tired snore' },
     { id: 'study', label: 'Exam or study pressure', spec: 'Mental Health', words: 'student college marks', check: 'dass21' },
-    { id: 'trauma', label: 'Something frightening that stays with me', spec: 'Mental Health', words: 'trauma accident violence abuse flashback', check: 'pcl5', first: 'If you are in danger at home, call 112, or the women’s helpline on 181.' },
+    { id: 'trauma', label: 'Something frightening that stays with me', spec: 'Mental Health', words: 'trauma accident violence abuse flashback', check: 'pcl5', first: 'If you are in danger at home, call 112, or the women’s helpline on 181.', firstMen: 'If you are in danger at home, call 112.' },
   ] },
   { title: 'Body', items: [
     { id: 'urine', label: 'Burning, leaking or going too often', spec: 'Urology', second: 'Gynaecology', words: 'urine pee uti bladder kidney', first: 'Fever with back pain along with this needs a doctor today.' },

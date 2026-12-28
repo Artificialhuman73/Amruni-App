@@ -14,7 +14,7 @@ import { FileText, Lock, Phone } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
 import { FieldView } from '@/features/forms/FieldView';
 import { useConsentGate } from '@/features/consent/ConsentGate';
-import { answered, fieldsFor, formById, redFlagged, sectionsFor, selfHarmFlag, showAnswer, VERSION, type Answers, type Ctx } from '@/data/caseHistory';
+import { answered, dangerIn, fieldsFor, formById, sectionsFor, selfHarmFlag, showAnswer, VERSION, type Answers, type Ctx, type Danger } from '@/data/caseHistory';
 import { DOSHA, needsSupport, scorePrakriti } from '@/data/intake';
 import { srqResult, SRQ_BANDS } from '@/data/counselling';
 import { intakeApi } from '@/services/endpoints';
@@ -54,7 +54,7 @@ export default function Intake() {
   const [skipped, setSkipped] = useState<string[]>([]);
   const [opened, setOpened] = useState<string[]>([]);
   const [tried, setTried] = useState(false);
-  const [alarm, setAlarm] = useState(false);
+  const [alarm, setAlarm] = useState<Danger | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [changing, setChanging] = useState(false);
@@ -77,7 +77,7 @@ export default function Intake() {
   const s = sections[step];
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
   const goTo = (n: number) => { setStep(n); if (n >= sections.length) setChanging(false); setTried(false); toTop(); };
-  const back = () => { if (alarm) { setAlarm(false); return true; } if (changing) { goTo(sections.length); return true; } if (step >= 0 && !sent) { goTo(step - 1); return true; } return false; };
+  const back = () => { if (alarm) { setAlarm(null); return true; } if (changing) { goTo(sections.length); return true; } if (step >= 0 && !sent) { goTo(step - 1); return true; } return false; };
   const backRef = useRef(back);
   useEffect(() => { backRef.current = back; });
   // Only while this screen is in front: SOS can be open on top of it.
@@ -116,7 +116,8 @@ export default function Intake() {
       return;
     }
     void keep(answers, step + 1);
-    if (s.urgent && redFlagged(answers)) { warn(); setAlarm(true); return; }
+    const danger = shut ? null : dangerIn(s, answers);
+    if (danger) { warn(); setAlarm(danger); return; }
     onward();
   };
   // Answers to questions that no longer apply are dropped, so a doctor never reads a stale branch.
@@ -136,7 +137,7 @@ export default function Intake() {
     finally { setBusy(false); }
   };
 
-  if (alarm) return <Urgent harm={selfHarmFlag(answers)} onContinue={() => { setAlarm(false); onward(); }} onBack={() => setAlarm(false)} />;
+  if (alarm) return <Urgent kind={alarm} women={who.gender !== 'male'} onContinue={() => { setAlarm(null); onward(); }} onBack={() => setAlarm(null)} />;
 
   if (sent) {
     const srq = form.id === 'counselling' ? srqResult(answers) as { band: 'low' | 'moderate' | 'high' | null; urgent: boolean } : null;
@@ -205,18 +206,28 @@ export default function Intake() {
   );
 }
 
-/** Not a dead end: the number first, then the way onward for someone who has already been seen. */
-function Urgent({ harm, onContinue, onBack }: { harm: boolean; onContinue: () => void; onBack: () => void }) {
+const URGENT: Record<Danger, { title: string; body: string }> = {
+  medical: { title: 'Please get help now', body: 'What you ticked can be serious. Do not wait for an appointment. Call an ambulance or go to the nearest hospital, and take someone with you.' },
+  harm: { title: 'Please talk to someone now', body: 'What you are feeling matters, and you do not have to face it alone. A trained person can talk with you this minute.' },
+  unsafe: { title: 'You deserve to be safe', body: 'This is not your fault. If you are in danger, call 112. If it is safer, go to a neighbour, a friend or any public place first.' },
+};
+
+/**
+ * Not a dead end: the number first, then the way onward for someone who has already been seen.
+ * Someone being hurt at home is not offered the contact alert: a contact may be the person hurting them.
+ */
+function Urgent({ kind, women, onContinue, onBack }: { kind: Danger; women: boolean; onContinue: () => void; onBack: () => void }) {
   const router = useRouter();
   return (
     <Screen>
       <AppBar onBack={onBack} />
       <View style={{ gap: 16, paddingTop: 24 }}>
-        <Text variant="display" accessibilityRole="header">{harm ? 'Please talk to someone now' : 'Please get help now'}</Text>
-        <Text variant="bodyLg" color="inkMuted">{harm ? 'What you are feeling matters, and you do not have to face it alone. A trained person can talk with you this minute.' : 'What you ticked can be serious. Do not wait for an appointment. Call an ambulance or go to the nearest hospital, and take someone with you.'}</Text>
-        {harm ? <Button label="Call Tele-MANAS 14416" icon={Phone} onPress={() => void Linking.openURL('tel:14416')} /> : null}
+        <Text variant="display" accessibilityRole="header">{URGENT[kind].title}</Text>
+        <Text variant="bodyLg" color="inkMuted">{URGENT[kind].body}</Text>
+        {kind === 'harm' ? <Button label="Call Tele-MANAS 14416" icon={Phone} onPress={() => void Linking.openURL('tel:14416')} /> : null}
         <Button label="Call 112" icon={Phone} variant="danger" onPress={() => void Linking.openURL('tel:112')} />
-        <Button label="Alert my emergency contacts" variant="outlined" onPress={() => router.push('/sos')} />
+        {kind === 'unsafe' && women ? <Button label="Call the women's helpline, 181" icon={Phone} variant="outlined" onPress={() => void Linking.openURL('tel:181')} /> : null}
+        {kind === 'unsafe' ? null : <Button label="Alert my emergency contacts" variant="outlined" onPress={() => router.push('/sos')} />}
         <Button label="I am safe, or already have help" variant="text" onPress={onContinue} />
       </View>
     </Screen>

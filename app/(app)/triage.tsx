@@ -10,7 +10,8 @@ import { Sheet } from '@/ui/Sheet';
 import { EmptyState } from '@/ui/Feedback';
 import { LinkRow, Note } from '@/ui/Rows';
 import { Phone, Search, Siren } from '@/ui/icons';
-import { NOW, TRIAGE, type Concern } from '@/data/triage';
+import { NOW, concernsFor, type Concern } from '@/data/triage';
+import { toolById } from '@/data/tools';
 import { useDoctors } from '@/features/queries';
 import { specLabel } from '@/lib/specialty';
 import { useWho } from '@/lib/who';
@@ -28,7 +29,7 @@ export default function Triage() {
   const has = (s: string) => (doctors.data ?? []).some((d) => d.specialty === s);
   const tr = useTr();
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const groups = TRIAGE.map((g) => ({ ...g, items: g.items.filter((i) => (!i.cycles || who.cycles) && words.every((w) => `${i.label} ${tr(i.label)} ${i.words ?? ''} ${i.spec} ${tr(i.spec)}`.toLowerCase().includes(w))) })).filter((g) => g.items.length);
+  const groups = concernsFor(who.cycles).map((g) => ({ ...g, items: g.items.filter((i) => words.every((w) => `${i.label} ${tr(i.label)} ${i.words ?? ''} ${i.spec} ${tr(i.spec)}`.toLowerCase().includes(w))) })).filter((g) => g.items.length);
   const see = (spec: string) => { setOpen(null); router.navigate({ pathname: '/(app)/(tabs)/consult', params: { spec } }); };
   return (
     <Page title="What is troubling you?" intro="Pick the closest one and we will show you who can help.">
@@ -53,13 +54,13 @@ export default function Triage() {
           <View style={{ gap: 14 }}>
             <Text variant="bodyLg">{`${specLabel(open.spec)} is the place to start.${open.second ? ` ${specLabel(open.second)} can help too.` : ''}`}</Text>
             {!has(open.spec) && doctors.data ? <Text variant="body" color="inkMuted">{`We are still adding a doctor for this.${open.second && has(open.second) ? ` ${specLabel(open.second)} is open now.` : ' Until then, a local clinic is the right first step.'}`}</Text> : null}
-            {open.first ? <Note>{open.first}</Note> : null}
-            {open.check ? <Button label="Take a short self-check first" variant="tonal" size="md" onPress={() => { const id = open.check!; setOpen(null); router.push((id === 'pcos' ? '/pcos' : { pathname: '/screening/[tool]', params: { tool: id } }) as Href); }} /> : null}
+            {open.first ? <Note>{(who.gender === 'male' ? open.firstMen : null) ?? open.first}</Note> : null}
+            {open.check && !(who.minor && toolById(open.check)?.adult) ? <Button label="Take a short self-check first" variant="tonal" size="md" onPress={() => { const id = open.check!; setOpen(null); router.push((id === 'pcos' ? '/pcos' : { pathname: '/screening/[tool]', params: { tool: id } }) as Href); }} /> : null}
           </View>
         ) : null}
       </Sheet>
       <Sheet visible={now} onClose={() => setNow(false)} title="These cannot wait" footer={<View style={{ gap: 8 }}><Button label="Call 112" icon={Phone} variant="danger" onPress={() => void Linking.openURL('tel:112')} /><Button label="Call an ambulance, 108" variant="outlined" size="md" onPress={() => void Linking.openURL('tel:108')} /></View>}>
-        <View style={{ gap: 12 }}>{NOW.filter((x) => who.cycles || !/pregnan|pad/.test(x)).map((x) => <View key={x} style={{ flexDirection: 'row', gap: 10 }}><View style={{ width: 7, height: 7, borderRadius: 4, marginTop: 8, backgroundColor: c.emergency }} /><Text variant="body" style={{ flex: 1 }}>{x}</Text></View>)}</View>
+        <View style={{ gap: 12 }}>{NOW.filter((x) => who.cycles || !/pregnan|pad/.test(x)).map((x) => (who.cycles ? x : x.replace(', or of harming your baby', ''))).map((x) => <View key={x} style={{ flexDirection: 'row', gap: 10 }}><View style={{ width: 7, height: 7, borderRadius: 4, marginTop: 8, backgroundColor: c.emergency }} /><Text variant="body" style={{ flex: 1 }}>{x}</Text></View>)}</View>
       </Sheet>
     </Page>
   );
