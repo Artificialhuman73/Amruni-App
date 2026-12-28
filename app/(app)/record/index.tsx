@@ -1,3 +1,5 @@
+import { specLabel } from '@/lib/specialty';
+import { useTr } from '@/lib/i18n';
 import { useState } from 'react';
 import { useLocked } from '@/lib/lock';
 import { Modal, Pressable, View } from 'react-native';
@@ -25,7 +27,7 @@ import { historyApi } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fmt } from '@/lib/dates';
+import { fmt, dayFrom } from '@/lib/dates';
 import { isPast, doctorName } from '@/lib/appointments';
 import { useWho } from '@/lib/who';
 import { usePrivateScreen } from '@/lib/privacy';
@@ -69,6 +71,7 @@ function ItemSheet({ kind, item, onClose }: { kind: Kind | null; item: HistoryIt
 
 /** Everything a doctor could need, owned by the person: read it, change it, decide who sees it. */
 export default function Record() {
+  const tr = useTr();
   const locked = useLocked();
   usePrivateScreen();
   const router = useRouter();
@@ -133,13 +136,13 @@ export default function Record() {
         {docs.length ? docs.map((g) => (
           <View key={g.id} style={{ gap: 6 }}>
             <Text variant="label" color="inkMuted">{g.label}</Text>
-            <Group>{g.items.map((d, i) => <LinkRow key={d.id} icon={FileText} tone="sky" title={d.title} value={`${fmt(d.createdAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}${d.uploadedBy && d.uploadedBy !== 'patient' ? ' · from your doctor' : ''}`} onPress={() => setDoc(d)} last={i === g.items.length - 1} />)}</Group>
+            <Group>{g.items.map((d, i) => <LinkRow key={d.id} icon={FileText} tone="sky" title={d.title} value={`${fmt(dayFrom(d.createdAt), { day: 'numeric', month: 'short', year: 'numeric' })}${d.uploadedBy && d.uploadedBy !== 'patient' ? ' · from your doctor' : ''}`} onPress={() => setDoc(d)} last={i === g.items.length - 1} />)}</Group>
           </View>
         )) : <Card padded={16}><Text variant="body" color="inkMuted">Keep prescriptions, lab reports and scans here, so you never have to carry a folder.</Text><View style={{ marginTop: 12 }}><Button label="Add a document" variant="tonal" size="sm" onPress={() => setAdding(true)} /></View></Card>}
       </Section>
 
       <Section title="From your consultations">
-        {past.length ? <Group>{past.slice(0, 6).map((a, i, all) => <LinkRow key={a.appointmentId} title={doctorName(a)} value={[a.doctor?.specialty, fmt(a.date, { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')} onPress={() => router.push({ pathname: '/summary/[id]', params: { id: a.appointmentId } })} last={i === all.length - 1} />)}</Group>
+        {past.length ? <Group>{past.slice(0, 6).map((a, i, all) => <LinkRow key={a.appointmentId} title={doctorName(a)} value={[tr(specLabel(a.doctor?.specialty)), fmt(a.date, { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')} onPress={() => router.push({ pathname: '/summary/[id]', params: { id: a.appointmentId } })} last={i === all.length - 1} />)}</Group>
           : <Text variant="body" color="inkMuted">Doctors' notes and prescriptions appear here after a visit.</Text>}
       </Section>
 
@@ -172,7 +175,7 @@ export default function Record() {
       <AddDocument visible={adding} onClose={() => setAdding(false)} />
       <Sheet visible={!!doc} onClose={() => setDoc(null)} title={doc?.title ?? ''}>
         <View style={{ gap: 10 }}>
-          <Text variant="bodySm" color="inkMuted">{doc ? `${DOC_KIND_BY_ID[doc.kind]?.one ?? 'Document'} · ${fmt(doc.createdAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}</Text>
+          <Text variant="bodySm" color="inkMuted">{doc ? `${DOC_KIND_BY_ID[doc.kind]?.one ?? 'Document'} · ${fmt(dayFrom(doc.createdAt), { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}</Text>
           <Button label="Open" loading={busy} onPress={openDoc} />
           {!doc?.uploadedBy || doc.uploadedBy === 'patient' ? <Button label="Remove" icon={Trash2} variant="dangerSoft" size="md" onPress={removeDoc} disabled={busy} /> : <Text variant="bodySm" color="inkMuted">Your doctor added this, so it stays with your consultation.</Text>}
         </View>

@@ -10,7 +10,7 @@ import { ClipboardList, Lock, Phone } from '@/ui/icons';
 import { useDoctors } from '@/features/queries';
 import { intakeApi } from '@/services/endpoints';
 import { isCentre } from '@/lib/specialty';
-import { fmt } from '@/lib/dates';
+import { fmt, dayFrom } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useApp } from '@/store/app';
 
@@ -40,7 +40,7 @@ export default function Samadhana() {
         ))}</View>
       </Section>
       <Group>
-        <LinkRow icon={ClipboardList} tone="mauve" title={filled ? 'Update my answers' : 'Answer a few questions first'} value={filled ? `Sent ${fmt(filled.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}` : 'ಕನ್ನಡ and English, about 10 minutes'} onPress={() => router.push({ pathname: '/intake/[form]', params: { form: 'counselling' } })} />
+        <LinkRow icon={ClipboardList} tone="mauve" title={filled ? 'Update my answers' : 'Answer a few questions first'} value={filled ? `Sent ${fmt(dayFrom(filled), { day: 'numeric', month: 'short', year: 'numeric' })}` : 'ಕನ್ನಡ and English, about 10 minutes'} onPress={() => router.push({ pathname: '/intake/[form]', params: { form: 'counselling' } })} />
         <SwitchRow title="Stay anonymous" desc="The counsellor sees a nickname, not your name or number." value={anonymous} onChange={(v) => patch({ anonymousMode: v })} last />
       </Group>
       <Section title="Need someone now?">

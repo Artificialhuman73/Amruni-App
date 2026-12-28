@@ -9,6 +9,7 @@ export const fam = {
   display: 'PlayfairDisplay_600SemiBold',
   displayItalic: 'PlayfairDisplay_500Medium_Italic',
   kannada: 'NotoSansKannada_500Medium',
+  kannadaBold: 'NotoSansKannada_700Bold',
 } as const;
 
 /**

@@ -24,7 +24,7 @@ import { pregnancyView } from '@/lib/cycle';
 import { currentFix, mapsLink, medicalSummary, openComposer, smsBody, type Medical } from '@/lib/sos';
 import { maskPhone } from '@/lib/phone';
 import { sosApi } from '@/services/endpoints';
-import { addDays, fmt, today } from '@/lib/dates';
+import { addDays, fmt, today, dayFrom } from '@/lib/dates';
 import { play, warn } from '@/lib/haptics';
 import { holdPulses } from '@/lib/pulses';
 import { useQueryClient } from '@tanstack/react-query';
@@ -203,7 +203,7 @@ export default function Sos() {
       <View style={{ alignItems: 'center', gap: 6, marginTop: -12 }}>
         <Text variant="headline" align="center">Emergency alert</Text>
         <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 300 }}>
-          {list.length === 1 ? `${tr('Hold the button.')} ${tr('{who} will get an SMS with your location.', { who: list[0].name.trim().split(' ')[0] })}` : list.length ? `Hold the button. Your ${list.length} contacts will get an SMS with your location.` : 'Add someone first. They are who this alert reaches.'}
+          {list.length ? `${tr(reader ? 'Press the button and confirm.' : 'Hold the button.')} ${list.length === 1 ? tr('{who} will get an SMS with your location.', { who: list[0].name.trim().split(' ')[0] }) : tr('{n} contacts will get an SMS with your location.', { n: list.length })}` : 'Add someone first. They are who this alert reaches.'}
         </Text>
       </View>
 
@@ -245,7 +245,7 @@ export default function Sos() {
             <SectionLabel>Recent alerts</SectionLabel>
             {alerts.data.slice(0, 4).map((a) => (
               <Card key={a.id} padded={12}>
-                <Text variant="label" weight="bold">{a.isTest ? 'Test alert' : 'SOS alert'} · {fmt((a.timestamp ?? a.createdAt ?? '').slice(0, 10) || '1970-01-01', { day: 'numeric', month: 'short' })}</Text>
+                <Text variant="label" weight="bold">{a.isTest ? 'Test alert' : 'SOS alert'} · {fmt(dayFrom(a.timestamp ?? a.createdAt ?? '') || '1970-01-01', { day: 'numeric', month: 'short' })}</Text>
                 <Text variant="bodySm" color="inkSubtle">Sent to {a.sentTo.join(', ') || 'your contacts'}</Text>
               </Card>
             ))}

@@ -23,7 +23,7 @@ import { readJSON, writeJSON } from '@/lib/storage';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
 import { useApp } from '@/store/app';
-import { fmt } from '@/lib/dates';
+import { fmt, dayFrom } from '@/lib/dates';
 import { confirm, warn } from '@/lib/haptics';
 
 const KEY = 'amruni_form_drafts';
@@ -170,7 +170,7 @@ export default function Intake() {
       </View>
     )}>
       <Text variant="body" color="inkMuted">{`About ${form.minutes} minutes. Stop any time, and pick up later.`}</Text>
-      {earlier?.submittedAt ? <Text variant="body" color="inkMuted">{`You last filled this on ${fmt(earlier.submittedAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}.`}</Text> : null}
+      {earlier?.submittedAt ? <Text variant="body" color="inkMuted">{`You last filled this on ${fmt(dayFrom(earlier.submittedAt), { day: 'numeric', month: 'long', year: 'numeric' })}.`}</Text> : null}
       <Note icon={Lock}>Stored encrypted. Only you, and a doctor you book and share with, can read it.</Note>
       {gate.sheet}
     </Page>

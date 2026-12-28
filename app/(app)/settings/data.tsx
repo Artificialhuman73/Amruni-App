@@ -17,7 +17,7 @@ import { apiError, statusOf } from '@/services/http';
 import { useClosure } from '@/features/queries';
 import { collectedFor } from '@/lib/consent';
 import { useWho } from '@/lib/who';
-import { fmt, today } from '@/lib/dates';
+import { fmt, today, dayFrom } from '@/lib/dates';
 
 export default function YourData() {
   const who = useWho();
@@ -61,7 +61,7 @@ export default function YourData() {
       <Section title="Close your account" hint="We remove what the law lets us remove. Some medical records may have to be kept for a set period; we will tell you which.">
         {requested ? (
           <Card padded={16}>
-            <Text variant="body" weight="semi">{`Asked on ${fmt(requested.slice(0, 10), { day: 'numeric', month: 'long' })}`}</Text>
+            <Text variant="body" weight="semi">{`Asked on ${fmt(dayFrom(requested), { day: 'numeric', month: 'long' })}`}</Text>
             <Text variant="bodySm" color="inkMuted" style={{ marginTop: 2 }}>Someone at Amruni will contact you before anything is removed.</Text>
             <View style={{ marginTop: 12 }}><Button label="Keep my account" variant="outlined" size="sm" onPress={keep} /></View>
           </Card>

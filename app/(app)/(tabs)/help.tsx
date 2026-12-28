@@ -8,7 +8,7 @@ import { Group } from '@/ui/Surface';
 import { LinkRow, Note } from '@/ui/Rows';
 import { BookOpen, ClipboardList, Globe, HandHeart, Lock, MessageCircle, Phone, User } from '@/ui/icons';
 import { useScreenings } from '@/features/queries';
-import { fmt } from '@/lib/dates';
+import { fmt, dayFrom } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
 
@@ -42,7 +42,7 @@ export default function Help() {
         </Section>
         <Section title="Understand how you feel">
           <Group>
-            <LinkRow icon={ClipboardList} tone="brand" title="Self-checks" value={last ? `Last one on ${fmt(last.slice(0, 10), { day: 'numeric', month: 'short' })}` : 'Mood, worry, stress and more'} onPress={() => router.push('/checks')} />
+            <LinkRow icon={ClipboardList} tone="brand" title="Self-checks" value={last ? `Last one on ${fmt(dayFrom(last), { day: 'numeric', month: 'short' })}` : 'Mood, worry, stress and more'} onPress={() => router.push('/checks')} />
             <LinkRow icon={BookOpen} tone="sky" title="Is it sadness, or depression?" value="3 minutes to read" onPress={() => router.push({ pathname: '/learn/[id]', params: { id: 'low-mood' } })} last />
           </Group>
         </Section>

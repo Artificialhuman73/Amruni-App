@@ -210,7 +210,8 @@ function Safety({ ground, onContinue, more, contacts, onCounsellor }: { ground: 
           {first ? <Button label={tr('Message {who}', { who: first.name.split(' ')[0] })} variant="outlined" onPress={messagePerson} /> : null}
         </View>
         <Card padded={14} style={{ alignSelf: 'stretch' }}>
-          <Text variant="bodySm">If you might act on these thoughts right now, call <Text variant="bodySm" weight="bold" onPress={() => Linking.openURL('tel:112')} accessibilityRole="link">112</Text> or go to the nearest hospital emergency.</Text>
+          <Text variant="body">If you might act on these thoughts right now, call 112 or go to the nearest hospital emergency.</Text>
+          <View style={{ marginTop: 10 }}><Button label="Call 112" icon={Phone} variant="dangerSoft" size="md" onPress={() => void Linking.openURL('tel:112')} /></View>
         </Card>
         <Button label={more ? 'Carry on with the questions' : 'See my result'} variant="text" onPress={onContinue} />
       </Animated.View>

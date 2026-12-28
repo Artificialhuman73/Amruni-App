@@ -12,12 +12,12 @@ import { CircleAlert, FileText } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
 import { insuranceApi } from '@/services/endpoints';
 import { para, sharePdf, table } from '@/lib/pdf';
-import { fmt } from '@/lib/dates';
+import { fmt, dayFrom } from '@/lib/dates';
 import { rupees, specLabel } from '@/lib/specialty';
 
 const POLICY: [string, string][] = [['insurer', 'Insurer'], ['planName', 'Plan'], ['policyNumber', 'Policy number'], ['memberId', 'Member ID'], ['groupNumber', 'Group'], ['policyHolder', 'Policy holder'], ['relationship', 'Relationship'], ['validTill', 'Valid till'], ['tpa', 'TPA']];
-const long = (d?: string | null) => (d ? fmt(d.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' }) : null);
-const STATUS: Record<string, string> = { paid: 'Paid', refunded: 'Refund being arranged', free: 'No charge' };
+const long = (d?: string | null) => (d ? fmt(dayFrom(d), { day: 'numeric', month: 'long', year: 'numeric' }) : null);
+const STATUS: Record<string, string> = { paid: 'Paid', refund_due: 'Refund being arranged', /* Until the clinic's server is updated it also says this when nothing has been sent back yet. */ refunded: 'Refund being arranged', cancelled: 'Cancelled', free: 'No charge' };
 
 /** Proof of a consultation. Amruni does not bill insurers; the person sends this to theirs. */
 export default function ReceiptScreen() {

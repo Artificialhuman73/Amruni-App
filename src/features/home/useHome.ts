@@ -7,7 +7,7 @@ import { dayOf, programById } from '@/data/programs';
 import { intakeApi } from '@/services/endpoints';
 import { nextWindow } from '@/features/cycle/CycleCalendar';
 import { cycleView, learnedCycle, pregnancyView } from '@/lib/cycle';
-import { addDays, diffDays, today } from '@/lib/dates';
+import { addDays, diffDays, today, dayFrom } from '@/lib/dates';
 import { useWho } from '@/lib/who';
 import { useApp } from '@/store/app';
 
@@ -28,7 +28,7 @@ export function useHome() {
   const recent = addDays(date, -14);
   const running = (programs ?? []).map((x) => programById(x.programId)).find((p) => { const d = p ? days.all[p.id] ?? [] : []; return p && days.ready && d.length < p.days && d[d.length - 1] !== date; });
   const done = running ? (days.all[running.id] ?? []).length : 0;
-  const lastEpds = (checks ?? []).filter((x) => x.tool === 'epds').map((x) => x.createdAt.slice(0, 10)).sort().pop();
+  const lastEpds = (checks ?? []).filter((x) => x.tool === 'epds').map((x) => dayFrom(x.createdAt)).sort().pop();
   const facts: Facts = {
     now: new Date(), date, next, formSent: !!next && (forms ?? []).some((x) => x.appointmentId === next.appointmentId),
     requests: (requests ?? []).filter((r) => !r.status || r.status === 'pending'), doses: meds.today,
