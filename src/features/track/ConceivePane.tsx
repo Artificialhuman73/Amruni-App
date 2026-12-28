@@ -11,8 +11,9 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { useApp } from '@/store/app';
 import { usePredictions } from '@/features/queries';
 import { cycleView, learnedCycle } from '@/lib/cycle';
-import { CONCEIVE_EVIDENCE, SEEK_HELP_SOONER, fertilityModel, seekHelpAfter, todayIso, windowHeadline } from '@/lib/fertility';
+import { CONCEIVE_EVIDENCE, SEEK_HELP_SOONER, fertilityModel, seekHelpAfter, windowHeadline } from '@/lib/fertility';
 import { ageFromDob, fmt, fmtRange } from '@/lib/dates';
+import { useDay } from '@/lib/useDay';
 import { tap } from '@/lib/haptics';
 
 type Day = { date: string; offset: number; tier: 'rising' | 'high' | 'peak' | 'ovulation'; label: string; isToday: boolean };
@@ -34,7 +35,8 @@ export function ConceivePane({ onSetup, onStarted }: { onSetup: () => void; onSt
   const cycle = useMemo(() => learnedCycle(saved, ml.data), [saved, ml.data]);
   const dob = useApp((s) => s.user.dob);
   const [open, setOpen] = useState<string | null>(null);
-  const model = useMemo(() => fertilityModel({ lastPeriodStart: cycle.lastPeriodStart, cycleLength: cycle.cycleLength }, todayIso()) as FertModel, [cycle.lastPeriodStart, cycle.cycleLength]);
+  const day = useDay();
+  const model = useMemo(() => fertilityModel({ lastPeriodStart: cycle.lastPeriodStart, cycleLength: cycle.cycleLength }, day) as FertModel, [cycle.lastPeriodStart, cycle.cycleLength, day]);
   const head = windowHeadline(model) as Headline;
   const late = cycleView(cycle).late;
   const help = seekHelpAfter(ageFromDob(dob));

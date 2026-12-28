@@ -17,6 +17,7 @@ import { useSosContacts } from '@/features/queries';
 import { WeightPane } from './WeightPane';
 import { pregnancyView, TRIMESTER } from '@/lib/cycle';
 import { addDays, diffDays, fmt, today } from '@/lib/dates';
+import { useDay } from '@/lib/useDay';
 import { MILESTONES, babySize } from '@/data/pregnancyWeeks';
 import { URGENCY_COPY, flagsFor } from '@/data/pregnancyRedFlags';
 import { confirm, tap, warn } from '@/lib/haptics';
@@ -66,7 +67,8 @@ export function PregnancyPane() {
   const [view, setView] = useState<'journey' | 'weight'>('journey');
   const [seen, setSeen] = useState(false);
 
-  const t = today();
+  // Warning signs and kicks belong to a day. Yesterday's must not stand here as today's.
+  const t = useDay();
   // Kept with the day, so it is still here after closing the app and a doctor can be shown it.
   const checked = preg.loggedDays[t]?.symptoms ?? [];
   const setChecked = (symptoms: string[]) => patchPregnancy({ loggedDays: { ...preg.loggedDays, [t]: { ...preg.loggedDays[t], symptoms } } });
