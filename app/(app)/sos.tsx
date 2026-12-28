@@ -89,10 +89,11 @@ export default function Sos() {
     const { fix, denied } = await currentFix();
     const body = smsBody(user.name, fix ? mapsLink(fix.lat, fix.lng) : null, medical, { test });
     const numbers = list.map((x) => x.phone);
+    // Logged before the messages app opens: they may never come back to this screen.
+    const logged = sosApi.saveAlert({ message: body, sentTo: list.map((x) => x.name), isTest: test }).then(() => true, () => false);
     const sent = await openComposer(numbers, body).catch(() => 'unavailable' as const);
-    // Logged even if she cancels the composer: the attempt is part of her record.
-    try { await sosApi.saveAlert({ message: body, sentTo: list.map((x) => x.name), isTest: test }); await qc.invalidateQueries({ queryKey: qk.sosAlerts }); }
-    catch { snack.show('The alert was composed but could not be logged. You are offline.'); }
+    if (await logged) void qc.invalidateQueries({ queryKey: qk.sosAlerts });
+    else snack.show('The alert was written, but we could not add it to your list of alerts.');
     setOutcome({ located: Boolean(fix), denied, opened: sent !== 'unavailable', test });
     setPhase('done');
   }, [list, user.name, medical, qc, snack]);  
