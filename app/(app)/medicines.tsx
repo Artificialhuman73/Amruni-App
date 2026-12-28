@@ -19,7 +19,7 @@ import { medsApi, type Medication, type MedsToday } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { clock, today } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
-import { askForReminders } from '@/lib/reminders';
+import { askForOnTime, askForReminders, remindersOnTime } from '@/lib/reminders';
 import { confirm, tap } from '@/lib/haptics';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -52,7 +52,8 @@ function MedSheet({ med, open, onClose }: { med: Medication | null; open: boolea
       if (med) await medsApi.edit(med.id, body); else await medsApi.add(body);
       await qc.invalidateQueries({ queryKey: qk.meds }); confirm();
       const on = all.length > 0 && notify && (await askForReminders());
-      snack.show(on ? 'Saved. We will remind you.' : all.length && notify ? 'Saved. Turn on notifications for Amruni if you want reminders.' : 'Saved.'); onClose();
+      const late = on && !(await remindersOnTime());
+      snack.show(late ? 'Saved. Reminders may come up to an hour late.' : on ? 'Saved. We will remind you.' : all.length && notify ? 'Saved. Turn on notifications for Amruni if you want reminders.' : 'Saved.', late ? { label: 'Fix', onPress: () => void askForOnTime() } : undefined); onClose();
     } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); }
   };
   const stop = async () => { setBusy(true); try { await medsApi.stop(med!.id); await qc.invalidateQueries({ queryKey: qk.meds }); snack.show(`${med!.name} moved to past medicines.`); onClose(); } catch (e) { snack.show(apiError(e)); } finally { setBusy(false); } };
