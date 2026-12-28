@@ -14,6 +14,7 @@ import { NOW, TRIAGE, type Concern } from '@/data/triage';
 import { useDoctors } from '@/features/queries';
 import { specLabel } from '@/lib/specialty';
 import { useWho } from '@/lib/who';
+import { useTr } from '@/lib/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function Triage() {
@@ -25,8 +26,9 @@ export default function Triage() {
   const [now, setNow] = useState(false);
   const [open, setOpen] = useState<Concern | null>(null);
   const has = (s: string) => (doctors.data ?? []).some((d) => d.specialty === s);
+  const tr = useTr();
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const groups = TRIAGE.map((g) => ({ ...g, items: g.items.filter((i) => (!i.cycles || who.cycles) && words.every((w) => `${i.label} ${i.words ?? ''} ${i.spec}`.toLowerCase().includes(w))) })).filter((g) => g.items.length);
+  const groups = TRIAGE.map((g) => ({ ...g, items: g.items.filter((i) => (!i.cycles || who.cycles) && words.every((w) => `${i.label} ${tr(i.label)} ${i.words ?? ''} ${i.spec} ${tr(i.spec)}`.toLowerCase().includes(w))) })).filter((g) => g.items.length);
   const see = (spec: string) => { setOpen(null); router.navigate({ pathname: '/(app)/(tabs)/consult', params: { spec } }); };
   return (
     <Page title="What is troubling you?" intro="Pick the closest one and we will show you who can help.">
