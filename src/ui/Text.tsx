@@ -11,6 +11,8 @@ type Props = TextProps & {
   color?: keyof Palette | (string & {});
   align?: TextStyle['textAlign'];
   weight?: 'regular' | 'medium' | 'semi' | 'bold';
+  /** Words a person or a doctor wrote. Shown exactly as written, never looked up. */
+  asIs?: boolean;
 };
 
 const weightFamily = { regular: fam.sans, medium: fam.sansMedium, semi: fam.sansSemi, bold: fam.sansBold } as const;
@@ -29,12 +31,12 @@ const plain = (ch: ReactNode): string | null => {
  * the only two ways to style text, and translation happens in one place. Font
  * scaling follows the system setting, capped so large text fits a card.
  */
-export function Text({ variant = 'body', color = 'ink', align, weight, style, maxFontSizeMultiplier = 1.6, children, ...rest }: Props) {
+export function Text({ variant = 'body', color = 'ink', align, weight, style, maxFontSizeMultiplier = 1.6, asIs, children, ...rest }: Props) {
   const { c } = useTheme();
   const tr = useTr();
   const resolved = (c as unknown as Record<string, string>)[color] ?? color;
   const text = plain(children);
-  const shown = text == null ? children : tr(text);
+  const shown = text == null ? children : asIs ? text : tr(text);
   const base: TextStyle[] = [roles[variant], { color: resolved }];
   if (align) base.push({ textAlign: align });
   if (weight) base.push({ fontFamily: weightFamily[weight] });

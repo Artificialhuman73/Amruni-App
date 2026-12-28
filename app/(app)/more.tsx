@@ -4,7 +4,7 @@ import { Group } from '@/ui/Surface';
 import { LinkRow } from '@/ui/Rows';
 import { FOCUS } from '@/data/focus';
 import { useWho } from '@/lib/who';
-import { Baby, BookOpen, Flower2, HandHeart, Leaf, MapPin, Package, Pill, Sprout, Star } from '@/ui/icons';
+import { Baby, BookOpen, Flower2, Leaf, MapPin, Package, Pill, Sprout, Star } from '@/ui/icons';
 
 /** Everything that is good to have but not needed every day, so Home can stay short. */
 export default function More() {
@@ -27,7 +27,6 @@ export default function More() {
       </Section>
       <Section title="With others">
         <Group>
-          <LinkRow icon={HandHeart} tone="mauve" title="Community" value="Anonymous by default" onPress={() => router.push('/community')} />
           <LinkRow icon={MapPin} tone="warning" title="Health camps" value="Check-ups near you" onPress={() => router.push('/camps')} last />
         </Group>
       </Section>

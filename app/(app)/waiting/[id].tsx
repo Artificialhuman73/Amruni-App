@@ -21,6 +21,7 @@ import { waLink } from '@/lib/phone';
 import { qk } from '@/features/queries';
 import { SlotPicker, useOpenSlots } from '@/features/consult/SlotPicker';
 import { BeforeVisit } from '@/features/consult/BeforeVisit';
+import { useTr } from '@/lib/i18n';
 
 const LATE = 120;
 const inWords = (m: number) => (m < 60 ? `in ${m} minute${m === 1 ? '' : 's'}` : m < 1440 ? `in ${Math.round(m / 60)} hour${Math.round(m / 60) === 1 ? '' : 's'}` : `in ${Math.round(m / 1440)} day${Math.round(m / 1440) === 1 ? '' : 's'}`);
@@ -49,6 +50,7 @@ function Move({ a, onClose, onMoved }: { a: Appointment; onClose: () => void; on
  * when to join, helps get ready, and opens the link.
  */
 export default function Waiting() {
+  const tr = useTr();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { c } = useTheme();
@@ -123,7 +125,7 @@ export default function Waiting() {
           <Text variant="body" style={{ color: ready ? c.successInk : c.onBrandSoft }}>{whenLabel(a)}</Text>
         </Card>
         <BeforeVisit a={a} />
-        <Note icon={ShieldCheck}>{`${chat ? 'The chat happens in WhatsApp. Amruni does not record it.' : 'The call opens in your meeting app and is not recorded.'} Only the doctor’s written notes are saved.${a.anonymous ? ' You booked anonymously, so the counsellor sees a nickname.' : ''}`}</Note>
+        <Note icon={ShieldCheck}>{[chat ? tr('The chat happens in WhatsApp. Amruni does not record it.') : tr('The call opens in your meeting app and is not recorded.'), tr('Only the doctor’s written notes are saved.'), a.anonymous ? tr('You booked anonymously, so the counsellor sees a nickname.') : ''].filter(Boolean).join(' ')}</Note>
         <View>
           {!chat && mins != null && mins > 0 ? <Button label="Change the time" variant="outlined" size="md" onPress={() => setSheet('move')} /> : null}
           <Button label="Cancel appointment" variant="text" onPress={() => setSheet('cancel')} />

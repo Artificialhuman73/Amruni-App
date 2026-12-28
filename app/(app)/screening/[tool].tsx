@@ -25,6 +25,7 @@ import { usePrivateScreen } from '@/lib/privacy';
 import { useApp } from '@/store/app';
 import { useWho } from '@/lib/who';
 import { confirm, tap } from '@/lib/haptics';
+import { useTr } from '@/lib/i18n';
 
 /**
  * Runs any self-check in src/data/tools.ts.
@@ -183,6 +184,7 @@ function NextStep({ care, tool }: { care: Care; tool: Tool }) {
 
 /** FR-052: a calm, unhurried safety pathway, with a human one tap away. */
 function Safety({ ground, onContinue, more, contacts, onCounsellor }: { ground: string; onContinue: () => void; more: boolean; contacts: { name: string; phone: string }[]; onCounsellor: () => void }) {
+  const tr = useTr();
   const { c } = useTheme();
   const breathe = useSharedValue(0);
   const still = useReducedMotion();
@@ -205,7 +207,7 @@ function Safety({ ground, onContinue, more, contacts, onCounsellor }: { ground: 
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 14 }}>
           <Button label="Call Tele-MANAS 14416" icon={Phone} bg={c.mauve} fg={c.onTone} onPress={() => Linking.openURL('tel:14416')} />
           <Button label="Talk to an Amruni counsellor" variant="outlined" onPress={onCounsellor} />
-          {first ? <Button label={`Message ${first.name.split(' ')[0]}`} variant="outlined" onPress={messagePerson} /> : null}
+          {first ? <Button label={tr('Message {who}', { who: first.name.split(' ')[0] })} variant="outlined" onPress={messagePerson} /> : null}
         </View>
         <Card padded={14} style={{ alignSelf: 'stretch' }}>
           <Text variant="bodySm">If you might act on these thoughts right now, call <Text variant="bodySm" weight="bold" onPress={() => Linking.openURL('tel:112')} accessibilityRole="link">112</Text> or go to the nearest hospital emergency.</Text>

@@ -14,6 +14,7 @@ import { doctorName, whenLabel } from '@/lib/appointments';
 import { fmt } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
 import { markNotesRead } from '@/features/consult/notesRead';
+import { useTr } from '@/lib/i18n';
 
 /**
  * Consultation summary. Authorship is the point (SRS FR-035): what the doctor
@@ -21,6 +22,7 @@ import { markNotesRead } from '@/features/consult/notesRead';
  * set apart with a dashed outline, so she can always tell advice from app.
  */
 export default function Summary() {
+  const tr = useTr();
   usePrivateScreen();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -58,11 +60,11 @@ export default function Summary() {
         {r ? (
           <Card padded={16}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text variant="body" weight="bold">From {doctorName(a)}</Text>
+              <Text variant="body" weight="bold">{tr('From {who}', { who: doctorName(a) })}</Text>
               <Tag label="Clinician" bg={c.successSoft} fg={c.successInk} />
             </View>
-            {r.diagnosis ? <Text variant="body" style={{ marginTop: 10 }}>{r.diagnosis}</Text> : null}
-            {r.notes ? <Text variant="body" color="inkMuted" style={{ marginTop: 8 }}>{r.notes}</Text> : null}
+            {r.diagnosis ? <Text variant="body" style={{ marginTop: 10 }} asIs>{r.diagnosis}</Text> : null}
+            {r.notes ? <Text variant="body" color="inkMuted" style={{ marginTop: 8 }} asIs>{r.notes}</Text> : null}
             {r.vitals && Object.keys(r.vitals).length ? (
               <View style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {Object.entries(r.vitals).filter(([, v]) => v).map(([k, v]) => <Tag key={k} label={`${k}: ${v}`} bg={c.surface2} fg={c.ink} />)}
@@ -73,8 +75,8 @@ export default function Summary() {
                 <SectionLabel>Prescription</SectionLabel>
                 {rx.map((m, i) => (
                   <View key={i} style={{ padding: 12, borderRadius: 12, backgroundColor: c.bg }}>
-                    <Text variant="body" weight="bold">{m.name}{m.dose ? ` ${m.dose}` : ''}</Text>
-                    <Text variant="bodySm" color="inkMuted">{[m.frequency, m.duration].filter(Boolean).join(' · ')}</Text>
+                    <Text variant="body" weight="bold" asIs>{m.name}{m.dose ? ` ${m.dose}` : ''}</Text>
+                    <Text variant="bodySm" color="inkMuted" asIs>{[m.frequency, m.duration].filter(Boolean).join(' · ')}</Text>
                   </View>
                 ))}
               </View>
@@ -90,7 +92,7 @@ export default function Summary() {
         {r?.followUp ? (
           <Card padded={16} onPress={() => router.push({ pathname: '/doctor/[id]', params: { id: String(a.doctorId) } })} label="Book a follow-up">
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <View><Text variant="body" weight="bold">Follow-up</Text><Text variant="bodySm" color="inkMuted">{r.followUp}</Text></View>
+              <View><Text variant="body" weight="bold">Follow-up</Text><Text variant="bodySm" color="inkMuted" asIs>{r.followUp}</Text></View>
               <Text variant="label" weight="bold" color="brand">Book</Text>
             </View>
           </Card>

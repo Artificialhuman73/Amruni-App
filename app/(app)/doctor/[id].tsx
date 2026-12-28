@@ -59,7 +59,7 @@ export default function DoctorProfile() {
           </View>
         ) : null}
 
-        {d.bio ? <View style={{ gap: 6 }}><SectionLabel>About</SectionLabel><Text variant="body" color="inkMuted">{d.bio}</Text></View> : null}
+        {d.bio ? <View style={{ gap: 6 }}><SectionLabel>About</SectionLabel><Text variant="body" color="inkMuted" asIs>{d.bio}</Text></View> : null}
         <View style={{ gap: 6 }}><SectionLabel>Languages</SectionLabel><Text variant="body">{d.lang.join(', ')}</Text></View>
 
         <Segmented value={mode} onChange={(m) => { setMode(m); setChosen(null); }} label="Consultation type" options={[{ id: 'video', label: `Video · ${rupees(d.videoFee)}` }, { id: 'chat', label: `Chat · ${rupees(d.chatFee)}` }]} />

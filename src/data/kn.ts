@@ -1,3 +1,5 @@
+import { KN_SCREENS, KN_SCREEN_PATTERNS } from './knScreens';
+
 /**
  * English phrase → Kannada, for the main screens. A phrase that is not here
  * stays in English. Written for everyday speech, not formal Kannada.
@@ -6,6 +8,7 @@
  * The questions inside the health forms are still in English: they need a doctor who speaks Kannada.
  */
 export const KN: Record<string, string> = {
+  ...KN_SCREENS,
   // everyday buttons
   Save: 'ಉಳಿಸಿ', Cancel: 'ರದ್ದುಮಾಡಿ', Done: 'ಮುಗಿಯಿತು', Next: 'ಮುಂದೆ', Back: 'ಹಿಂದೆ', Open: 'ತೆರೆಯಿರಿ', Add: 'ಸೇರಿಸಿ', Edit: 'ಬದಲಿಸಿ', Remove: 'ತೆಗೆದುಹಾಕಿ', Send: 'ಕಳುಹಿಸಿ', Clear: 'ಅಳಿಸಿ', View: 'ನೋಡಿ', Undo: 'ಹಿಂತಿರುಗಿಸಿ', Share: 'ಹಂಚಿಕೊಳ್ಳಿ',
   Continue: 'ಮುಂದುವರಿಸಿ', Skip: 'ಬಿಟ್ಟುಬಿಡಿ', Yes: 'ಹೌದು', No: 'ಇಲ್ಲ', 'Not now': 'ಈಗ ಬೇಡ', 'Try again': 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', Loading: 'ತೆರೆಯುತ್ತಿದೆ', 'Check your connection.': 'ನಿಮ್ಮ ಇಂಟರ್‌ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ.', 'Check your connection and try again.': 'ನಿಮ್ಮ ಇಂಟರ್‌ನೆಟ್ ಸಂಪರ್ಕ ನೋಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
@@ -668,4 +671,5 @@ export const KN_PATTERNS: [RegExp, string][] = [
   [/^(Today|Tomorrow) · ([\d:]+ [ap]m) · (Video|Chat)\. A short health form saves time on the call\.$/, '{1} · {2} · {3}. ಚಿಕ್ಕ ಆರೋಗ್ಯ ಫಾರ್ಮ್ ತುಂಬಿದರೆ ಭೇಟಿಯಲ್ಲಿ ಸಮಯ ಉಳಿಯುತ್ತದೆ.'], [/^(Today|Tomorrow) · ([\d:]+ [ap]m) · (Video|Chat)$/, '{1} · {2} · {3}'], [/^Today · ([\d:]+ [ap]m)$/, 'ಇಂದು · {1}'],
   [/^(\d+) moments? logged today$/, 'ಇಂದು {1} ಬಾರಿ ದಾಖಲಿಸಿದ್ದೀರಿ'], [/^(\d+) doses? left today$/, 'ಇಂದು {1} ಡೋಸ್ ಬಾಕಿ'], [/^Next at (.+)$/, 'ಮುಂದಿನದು {1}'], [/^due (.+)$/, '{1} ಗೆ'], [/^(.+), due ([\d:]+ [ap]m)$/, '{1}, {2} ಗೆ'], [/^Week (\d+)$/, 'ವಾರ {1}'],
   [/^(\d+) days to go\. See what is new this week\.$/, 'ಇನ್ನು {1} ದಿನ. ಈ ವಾರ ಏನು ಹೊಸದು ನೋಡಿ.'],
+  ...KN_SCREEN_PATTERNS,
 ];

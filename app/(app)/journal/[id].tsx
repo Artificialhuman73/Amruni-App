@@ -165,7 +165,7 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
             <View style={{ gap: 14 }}>
               <Text variant="body" weight="semi" style={{ color: ink }}>{fmt(entry.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</Text>
               {entry.context?.prompt ? <Text style={[PROSE, { fontStyle: 'italic', color: ink, opacity: 0.8 }]}>{entry.context.prompt}</Text> : null}
-              {entry.text.split(/\n{2,}/).map((p, i) => <Text key={i} selectable style={[PROSE, { color: ink }]}>{p}</Text>)}
+              {entry.text.split(/\n{2,}/).map((p, i) => <Text key={i} asIs selectable style={[PROSE, { color: ink }]}>{p}</Text>)}
             </View>
             {mood?.factors?.length ? <View style={{ gap: 10 }}>{heading('What was behind it')}{pills(mood.factors)}</View> : null}
             {facts.length || symptoms.length ? (
