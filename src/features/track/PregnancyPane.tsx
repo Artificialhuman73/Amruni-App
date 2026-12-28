@@ -82,10 +82,7 @@ export function PregnancyPane() {
     patchPregnancy({ kickCounts: { ...preg.kickCounts, [t]: kicks + 1 } });
   };
   const saveDue = () => {
-    if (!dueDate) return;
-    // The week decides which warnings are shown, so a wrong year must not get through.
-    const from = diffDays(dueMode === 'lmp' ? dueDate : addDays(dueDate, -280), t);
-    if (from < 0 || from > 308) { snack.show('Please check that date. It does not fit a pregnancy now.'); return; }
+    if (!dueDate || !fitsNow(dueMode, dueDate)) return;
     patchPregnancy(dueMode === 'lmp' ? { lastPeriodStart: dueDate, dueDateOverride: null } : { dueDateOverride: dueDate, lastPeriodStart: null });
     confirm(); setDueSheet(false);
   };
@@ -183,10 +180,17 @@ export function PregnancyPane() {
   );
 }
 
+/** The week decides which warnings are shown, so a wrong year must not get through: 0 to 44 weeks from the last period. */
+function fitsNow(mode: 'lmp' | 'due', date: string) {
+  const days = diffDays(mode === 'lmp' ? date : addDays(date, -280), today());
+  return days >= 0 && days <= 308;
+}
+
 function DueSheet({ visible, onClose, mode, setMode, date, setDate, onSave }: {
   visible: boolean; onClose: () => void; mode: 'lmp' | 'due'; setMode: (m: 'lmp' | 'due') => void; date: string; setDate: (d: string) => void; onSave: () => void;
 }) {
-  const est = mode === 'lmp' && date ? addDays(date, 280) : null;
+  const wrong = !!date && !fitsNow(mode, date);
+  const est = mode === 'lmp' && date && !wrong ? addDays(date, 280) : null;
   return (
     <Sheet visible={visible} onClose={onClose} title="Your dates" max={0.9}>
       <View style={{ gap: 14, paddingTop: 10 }}>
@@ -194,7 +198,8 @@ function DueSheet({ visible, onClose, mode, setMode, date, setDate, onSave }: {
         <Text variant="bodySm" color="inkMuted">{mode === 'lmp' ? 'The first day of your last period. We count 40 weeks from it.' : 'The due date your doctor gave you, if you have one. It wins over a calculated date.'}</Text>
         <DateFields value={date} onChange={setDate} maxToday={mode === 'lmp'} />
         {est ? <Text variant="body" weight="semi">Estimated due date: {fmt(est, { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
-        <Button label="Save" onPress={onSave} disabled={!date} />
+        {wrong ? <Text variant="body" weight="semi" color="danger" accessibilityLiveRegion="polite">Please check that date. It does not fit a pregnancy now.</Text> : null}
+        <Button label="Save" onPress={onSave} disabled={!date || wrong} />
       </View>
     </Sheet>
   );
