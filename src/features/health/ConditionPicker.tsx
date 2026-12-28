@@ -6,7 +6,7 @@ import { Chip, Field } from '@/ui/Controls';
 import { Card } from '@/ui/Surface';
 import { ChevronDown, ChevronUp, Search, X } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
-import { ALL_CONDITIONS, CONDITION_GROUPS, conditionLabel, searchConditions } from '@/data/conditions';
+import { ALL_CONDITIONS, conditionApplies, conditionLabel, groupsFor, searchConditions } from '@/data/conditions';
 import { tap } from '@/lib/haptics';
 
 /**
@@ -15,12 +15,13 @@ import { tap } from '@/lib/haptics';
  * collapsible groups. Selected conditions stay visible at the top so she can
  * always see and undo what she has chosen.
  */
-export function ConditionPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+export function ConditionPicker({ value, onChange, cycles }: { value: string[]; onChange: (v: string[]) => void; cycles: boolean }) {
   const { c } = useTheme();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const results = useMemo(() => searchConditions(q), [q]);
-  const common = useMemo(() => ALL_CONDITIONS.filter((x) => x.common), []);
+  const results = useMemo(() => searchConditions(q)?.filter((x) => conditionApplies(x.id, cycles)) ?? null, [q, cycles]);
+  const common = useMemo(() => ALL_CONDITIONS.filter((x) => x.common && conditionApplies(x.id, cycles)), [cycles]);
+  const groups = useMemo(() => groupsFor(cycles), [cycles]);
   const toggle = (id: string) => { tap(); onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]); };
 
   return (
@@ -59,7 +60,7 @@ export function ConditionPicker({ value, onChange }: { value: string[]; onChange
             </View>
           </View>
           <View style={{ gap: 8 }}>
-            {CONDITION_GROUPS.map((g) => {
+            {groups.map((g) => {
               const isOpen = open === g.id;
               const n = g.items.filter((i) => value.includes(i.id)).length;
               return (

@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fontMap } from '@/lib/fonts';
-import { useApp } from '@/store/app';
+import { setLeave, useApp } from '@/store/app';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { SnackbarProvider } from '@/ui/Snackbar';
 import { AppLock } from '@/ui/AppLock';
@@ -14,6 +14,8 @@ import { loadReadCache } from '@/services/readCache';
 import { startOutbox } from '@/services/outbox';
 
 void SplashScreen.preventAutoHideAsync();
+
+setLeave(async () => { router.replace('/bye'); await new Promise((r) => setTimeout(r, 450)); });
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnReconnect: true, networkMode: 'always' } },
@@ -26,6 +28,7 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'slide_from_right' }}>
       <Stack.Screen name="index" options={{ animation: 'fade' }} />
+      <Stack.Screen name="bye" options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
         <Stack.Screen name="otp" />

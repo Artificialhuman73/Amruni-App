@@ -136,6 +136,14 @@ export const ALL_CONDITIONS = CONDITION_GROUPS.flatMap((g) =>
   g.items.map((c) => ({ ...c, group: g.id, groupLabel: g.label })),
 );
 
+/** Conditions that only make sense where cycle content applies. The rest of the gynaecology list, such as urine infections, is for everyone. */
+const CYCLE_ONLY = new Set(['pcos', 'endometriosis', 'fibroids', 'amenorrhea', 'menorrhagia', 'pmdd', 'ovarian_cyst', 'gestational_diabetes', 'pcos_hirsutism', 'ppd', 'cervical_cancer', 'ovarian_cancer', 'uterine_cancer', 'endometrial_cancer', 'preeclampsia', 'postpartum_thyroiditis']);
+export const conditionApplies = (id: string, cycles: boolean) => cycles || !CYCLE_ONLY.has(id);
+/** The groups to browse. One made mostly of period conditions loses its title too. */
+export const groupsFor = (cycles: boolean): ConditionGroup[] => (cycles ? CONDITION_GROUPS : CONDITION_GROUPS
+  .map((g) => ({ ...g, label: g.id === 'menstrual' ? 'Fertility and urinary' : g.label, items: g.items.filter((i) => conditionApplies(i.id, false)) }))
+  .filter((g) => g.items.length));
+
 const BY_ID = new Map(ALL_CONDITIONS.map((c) => [c.id, c]));
 
 export function conditionLabel(id: string): string {

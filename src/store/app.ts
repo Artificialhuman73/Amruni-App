@@ -117,6 +117,10 @@ let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let profileTimer: ReturnType<typeof setTimeout> | null = null;
 
+/** Steps out of the signed-in screens before the account is cleared: taking them away while they are open sends the router round in circles. */
+let leave: () => Promise<void> = async () => undefined;
+export const setLeave = (fn: () => Promise<void>) => { leave = fn; };
+
 export const useApp = create<State>((set, get) => {
   const syncSoon = () => {
     set({ dirty: true });
@@ -183,6 +187,8 @@ export const useApp = create<State>((set, get) => {
     },
 
     signOut: async () => {
+      if (!get().token) return;
+      await leave();
       setAuthToken(null);
       await Promise.all([saveToken(null), removeKey(STORE_KEY), clearOutbox(), clearReadCache(), ...DEVICE_KEYS.map(removeKey)]);
       set({

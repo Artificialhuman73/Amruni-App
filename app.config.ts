@@ -7,7 +7,9 @@ const devCleartext = process.env.AMRUNI_DEV_CLEARTEXT === '1';
 const config: ExpoConfig = {
   name: 'Amruni',
   slug: 'amruni',
+  owner: 'chiranthr_73',
   version: '1.0.0',
+  platforms: ['ios', 'android'],
   // Free to rotate: layouts adapt to phones, foldables, tablets and landscape.
   orientation: 'default',
   scheme: 'amruni',
@@ -44,11 +46,14 @@ const config: ExpoConfig = {
     ['expo-local-authentication', { faceIDPermission: 'Unlock Amruni with your face.' }],
     ['expo-image-picker', { photosPermission: false, cameraPermission: 'Take a photo of a report or prescription to add to your health record.' }],
     'expo-localization',
-    'expo-quick-actions',
     'expo-web-browser',
   ],
   experiments: { typedRoutes: true },
+  // Published updates open in Expo Go, which serves them by SDK version.
+  runtimeVersion: { policy: 'sdkVersion' },
+  updates: { url: 'https://u.expo.dev/e8f2d1e2-ea13-49ed-9d6c-8694c30b3845' },
   extra: {
+    eas: { projectId: 'e8f2d1e2-ea13-49ed-9d6c-8694c30b3845' },
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://amruni-api-production.up.railway.app/api',
   },
 };

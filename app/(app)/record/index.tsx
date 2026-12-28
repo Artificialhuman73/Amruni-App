@@ -26,6 +26,7 @@ import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fmt } from '@/lib/dates';
 import { isPast, doctorName } from '@/lib/appointments';
+import { useWho } from '@/lib/who';
 import { usePrivateScreen } from '@/lib/privacy';
 import { openDataUrl } from '@/lib/openFile';
 import { confirm } from '@/lib/haptics';
@@ -76,6 +77,7 @@ export default function Record() {
   const requests = useHistoryRequests();
   const appts = useAppointments();
   const { patchHealth } = useApp();
+  const who = useWho();
   const h = q.data;
   const [edit, setEdit] = useState<{ kind: Kind; item: HistoryItem | null } | null>(null);
   const [conds, setConds] = useState<string[] | null>(null);
@@ -156,7 +158,7 @@ export default function Record() {
       </Section>
 
       <Sheet visible={!!conds} onClose={() => setConds(null)} title="Your conditions" footer={<Button label="Save" onPress={() => { void chart({ conditions: conds ?? [] }); setConds(null); confirm(); }} />}>
-        <ConditionPicker value={conds ?? []} onChange={setConds} />
+        <ConditionPicker cycles={who.cycles} value={conds ?? []} onChange={setConds} />
       </Sheet>
       <Sheet visible={allergy !== null} onClose={() => setAllergy(null)} title="Add an allergy" footer={<Button label="Add" disabled={(allergy ?? '').trim().length < 2} onPress={() => { const a = allergy!.trim(); void chart({ allergies: [...new Set([...(h.allergies ?? []), a])] }); setAllergy(null); confirm(); }} />}>
         <View style={{ gap: 12 }}>
