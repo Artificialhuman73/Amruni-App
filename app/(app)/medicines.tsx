@@ -114,7 +114,7 @@ export default function Medicines() {
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: d.taken }} accessibilityLabel={`${d.name}, ${clock(d.slot)}`} onPress={() => mark(d)}
                   style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: i === due.length - 1 ? 0 : 1, borderBottomColor: c.divider }}>
                   <View style={{ flex: 1 }}>
-                    <Text variant="body" weight="semi" color={d.taken ? 'inkMuted' : 'ink'}>{d.name}</Text>
+                    <Text variant="body" weight="semi" color={d.taken ? 'inkMuted' : 'ink'} asIs>{d.name}</Text>
                     <Text variant="bodySm" color="inkMuted">{[clock(d.slot), d.dose].filter(Boolean).join(' · ')}</Text>
                   </View>
                   <Tick on={d.taken} />

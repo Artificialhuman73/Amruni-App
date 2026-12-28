@@ -21,6 +21,7 @@ import { ALLOPATHY, CYCLE_SPECS, SYSTEMS, isCentre, matches, rupees, specLabel, 
 import { useWho } from '@/lib/who';
 import { useLayout } from '@/ui/layout';
 import type { Doctor } from '@/services/endpoints';
+import { useTr } from '@/lib/i18n';
 
 type Sort = 'usual' | 'soon' | 'fee' | 'years';
 const SORTS: { id: Sort; label: string }[] = [{ id: 'usual', label: 'As listed' }, { id: 'soon', label: 'Earliest time' }, { id: 'fee', label: 'Lowest fee' }, { id: 'years', label: 'Most experience' }];
@@ -52,6 +53,7 @@ function DoctorCard({ d, onPress }: { d: Doctor; onPress: () => void }) {
 }
 
 export default function Consult() {
+  const tr = useTr();
   const router = useRouter();
   const params = useLocalSearchParams<{ spec?: string }>();
   const { c } = useTheme();
@@ -132,7 +134,7 @@ export default function Consult() {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                   {shown.map((d) => <View key={d.id} style={{ width: wide ? '48.5%' : '100%' }}><DoctorCard d={d} onPress={() => (isCentre(d) ? router.push('/samadhana') : router.push({ pathname: '/doctor/[id]', params: { id: d.id } }))} /></View>)}
                 </View>
-              ) : spec && !count(spec) && !term ? <EmptyState icon={Stethoscope} title={`No ${specLabel(spec).toLowerCase()} doctor yet`} body="We are still adding one. Tell us what is troubling you, and we will show who can help today." action="Find who can help" onAction={() => router.push('/triage')} />
+              ) : spec && !count(spec) && !term ? <EmptyState icon={Stethoscope} title={tr('No {who} doctor yet', { who: tr(specLabel(spec)).toLowerCase() })} body="We are still adding one. Tell us what is troubling you, and we will show who can help today." action="Find who can help" onAction={() => router.push('/triage')} />
                 : <EmptyState icon={Stethoscope} title="No one matches" body="Try another word, or clear the filters." action="Clear" onAction={() => { setQ(''); setSpec(null); setLang(null); }} />}
           {!term && system !== 'allopathy' ? <Button label={`What is ${system === 'holistic' ? 'yoga and reiki' : system} for?`} variant="text" size="md" onPress={() => (holistic ? router.push('/therapies') : router.push({ pathname: '/therapies/[id]', params: { id: system } }))} /> : null}
         </View>

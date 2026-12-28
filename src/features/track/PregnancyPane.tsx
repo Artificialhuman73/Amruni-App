@@ -20,6 +20,7 @@ import { MILESTONES, babySize } from '@/data/pregnancyWeeks';
 import { URGENCY_COPY, flagsFor } from '@/data/pregnancyRedFlags';
 import { confirm, tap, warn } from '@/lib/haptics';
 import { useSnackbar } from '@/ui/Snackbar';
+import { useTr } from '@/lib/i18n';
 
 const R = 92, CIRC = 2 * Math.PI * R;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -50,6 +51,7 @@ function Ring({ progress, weeks, trimester }: { progress: number; weeks: number;
  * been seen" is logged either way, so it never feels like nagging.
  */
 export function PregnancyPane() {
+  const tr = useTr();
   const { c } = useTheme();
   const router = useRouter();
   const snack = useSnackbar();
@@ -111,9 +113,9 @@ export function PregnancyPane() {
 
           <Card padded={16}>
             <SectionLabel>This week</SectionLabel>
-            <Text variant="body" style={{ marginTop: 6 }}>Baby is about the size of a <Text variant="body" weight="bold">{babySize(pv.weeks).toLowerCase()}</Text>.</Text>
+            <Text variant="body" style={{ marginTop: 6 }}>{tr('Baby is about the size of a {size}.', { size: tr(babySize(pv.weeks)).toLowerCase() })}</Text>
             {next ? <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>Week {next.week}: {next.text}</Text> : null}
-            {next?.scanName ? <View style={{ marginTop: 12 }}><Button label={`Book your ${next.scanName}`} variant="tonal" size="sm" onPress={() => router.navigate('/(app)/(tabs)/consult')} /></View> : null}
+            {next?.scanName ? <View style={{ marginTop: 12 }}><Button label={tr('Book your {scan}', { scan: tr(next.scanName) })} variant="tonal" size="sm" onPress={() => router.navigate('/(app)/(tabs)/consult')} /></View> : null}
           </Card>
 
           {pv.weeks >= 24 ? <Card padded={16}>

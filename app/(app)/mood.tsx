@@ -22,6 +22,7 @@ import { useMoods } from '@/features/queries';
 import { fmt, today } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
+import { hasKannada, useTr } from '@/lib/i18n';
 import { confirm, light, tap } from '@/lib/haptics';
 import { fam } from '@/theme/type';
 
@@ -37,12 +38,15 @@ import { fam } from '@/theme/type';
  */
 const EXPO = Easing.bezier(0.16, 1, 0.3, 1);
 const THUMB = 44;
+/** These lines are animated, so they do not pass through Text, which picks the Kannada face. */
+const knFace = (s: string) => (hasKannada(s) ? { fontFamily: fam.kannada, letterSpacing: 0 } : null);
 
 const clamp = (x: number, lo: number, hi: number) => { 'worklet'; return Math.min(hi, Math.max(lo, x)); };
 
 export default function MoodPicker() {
   usePrivateScreen();
   const who = useWho();
+  const tr = useTr();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
@@ -202,12 +206,12 @@ export default function MoodPicker() {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: insets.top + 8, paddingHorizontal: 12, height: barH }}>
         {step > 0 ? (
           <Animated.View style={[styles.circle, circ]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Back a step" onPress={() => setStep(step - 1)} style={styles.circleHit}><ChevronLeft size={20} color={fv.ink} strokeWidth={2.2} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Back a step')} onPress={() => setStep(step - 1)} style={styles.circleHit}><ChevronLeft size={20} color={fv.ink} strokeWidth={2.2} /></Pressable>
           </Animated.View>
         ) : <View style={styles.circle} />}
-        <Animated.Text style={[{ fontFamily: fam.sansBold, fontSize: 16 }, ink]}>{title}</Animated.Text>
+        <Animated.Text style={[{ fontFamily: fam.sansBold, fontSize: 16 }, ink, knFace(tr(title))]}>{tr(title)}</Animated.Text>
         <Animated.View style={[styles.circle, circ]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close without logging" onPress={() => router.back()} style={styles.circleHit}><X size={18} color={fv.ink} strokeWidth={2.2} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Close without logging')} onPress={() => router.back()} style={styles.circleHit}><X size={18} color={fv.ink} strokeWidth={2.2} /></Pressable>
         </Animated.View>
       </View>
 
@@ -217,17 +221,17 @@ export default function MoodPicker() {
       </Animated.View>
       {step === 0 ? (
         <Animated.View key="feel" entering={FadeInRight.duration(340).easing(EXPO)} style={{ flex: 1 }}>
-          <Animated.Text style={[{ fontFamily: fam.sansBold, fontSize: 27, lineHeight: 34, letterSpacing: -0.5, textAlign: 'center', marginHorizontal: 32, marginTop: 20 }, ink]}>{headline}</Animated.Text>
+          <Animated.Text style={[{ fontFamily: fam.sansBold, fontSize: 27, lineHeight: 34, letterSpacing: -0.5, textAlign: 'center', marginHorizontal: 32, marginTop: 20 }, ink, knFace(tr(headline))]}>{tr(headline)}</Animated.Text>
           <View style={{ flex: 1 }} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; restY.value = y + height / 2; restK.value = Math.min(1, Math.max(0.2, height / bloomSize)); }} />
-          <Animated.Text accessibilityElementsHidden style={[{ fontFamily: fam.sansBold, fontSize: 27, letterSpacing: -0.5, textAlign: 'center' }, ink]}>{label}</Animated.Text>
+          <Animated.Text accessibilityElementsHidden style={[{ fontFamily: fam.sansBold, fontSize: 27, letterSpacing: -0.5, textAlign: 'center' }, ink, knFace(tr(label))]}>{tr(label)}</Animated.Text>
 
           <View style={{ marginHorizontal: 24, marginTop: 22 }}>
             <GestureDetector gesture={pan}>
               <Animated.View
                 accessible
                 accessibilityRole="adjustable"
-                accessibilityLabel="How you're feeling"
-                accessibilityValue={{ text: label }}
+                accessibilityLabel={tr("How you're feeling")}
+                accessibilityValue={{ text: tr(label) }}
                 accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
                 onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
                 onLayout={(e) => { trackW.value = e.nativeEvent.layout.width; }}
@@ -237,8 +241,8 @@ export default function MoodPicker() {
               </Animated.View>
             </GestureDetector>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingHorizontal: 8 }} accessibilityElementsHidden>
-              <Animated.Text style={[styles.end, ink]}>Very unpleasant</Animated.Text>
-              <Animated.Text style={[styles.end, ink]}>Very pleasant</Animated.Text>
+              <Animated.Text style={[styles.end, ink, knFace(tr('Very unpleasant'))]}>{tr('Very unpleasant')}</Animated.Text>
+              <Animated.Text style={[styles.end, ink, knFace(tr('Very pleasant'))]}>{tr('Very pleasant')}</Animated.Text>
             </View>
           </View>
         </Animated.View>
@@ -284,7 +288,7 @@ export default function MoodPicker() {
 
       <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 12 }}>
         <Animated.View style={[styles.cta, cta, { opacity: ctaOff ? 0.45 : 1 }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={ctaLabel} accessibilityState={{ disabled: ctaOff }} disabled={ctaOff} onPress={next} android_ripple={{ color: 'rgba(255,255,255,0.25)' }} style={styles.ctaHit}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr(ctaLabel)} accessibilityState={{ disabled: ctaOff }} disabled={ctaOff} onPress={next} android_ripple={{ color: 'rgba(255,255,255,0.25)' }} style={styles.ctaHit}>
             <Text variant="button" style={{ color: '#FFFFFF', fontSize: 18 }}>{ctaLabel}</Text>
           </Pressable>
         </Animated.View>

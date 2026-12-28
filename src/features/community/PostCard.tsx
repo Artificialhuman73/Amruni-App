@@ -32,7 +32,7 @@ function Option({ label, share, voted, mine, disabled, onPress }: { label: strin
       style={{ minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderColor: mine ? c.brand : c.border, overflow: 'hidden', justifyContent: 'center' }}>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: mine ? c.brandSoft : c.surface2 }, fill]} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10 }}>
-        <Text variant="body" weight={mine ? 'bold' : 'medium'} style={{ flex: 1 }}>{label}</Text>
+        <Text variant="body" weight={mine ? 'bold' : 'medium'} style={{ flex: 1 }} asIs>{label}</Text>
         {mine ? <Check size={16} color={c.brand} strokeWidth={2.6} /> : null}
         {voted ? <Text variant="label" color="inkMuted">{pct}</Text> : null}
       </View>
@@ -79,7 +79,7 @@ export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen
         {post.isMine ? null : <View style={{ marginRight: -12 }}><IconButton icon={MoreVertical} size={20} color={c.inkMuted} label="Report or block" onPress={() => setMenu('options')} /></View>}
       </View>
 
-      <Text variant={post.type === 'poll' ? 'bodyLg' : full ? 'bodyLg' : 'body'} weight={post.type === 'poll' ? 'bold' : undefined} numberOfLines={full ? undefined : 8} selectable={full}>{post.text}</Text>
+      <Text variant={post.type === 'poll' ? 'bodyLg' : full ? 'bodyLg' : 'body'} weight={post.type === 'poll' ? 'bold' : undefined} numberOfLines={full ? undefined : 8} selectable={full} asIs>{post.text}</Text>
 
       {post.poll ? (
         <View style={{ gap: 8 }}>

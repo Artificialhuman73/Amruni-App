@@ -36,7 +36,7 @@ function Row({ entry, labels, onPress }: { entry: JournalEntry; labels: Record<s
           {entry.bringToAppointment ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><FileText size={13} color={c.brand} /><Text variant="labelSm" color="brand">For my doctor</Text></View> : null}
           {entry.sharedAsPostId ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Globe size={13} color={c.inkMuted} /><Text variant="labelSm" color="inkMuted">Shared</Text></View> : null}
         </View>
-        <Text numberOfLines={2} style={[PROSE, { fontSize: 16, lineHeight: 25, color: c.ink }]}>{entry.text}</Text>
+        <Text numberOfLines={2} style={[PROSE, { fontSize: 16, lineHeight: 25, color: c.ink }]} asIs>{entry.text}</Text>
         {entry.tags.length ? <Text variant="bodySm" color="inkSubtle" numberOfLines={1}>{entry.tags.map((t) => tagLabel(t, labels[t])).join(' · ')}</Text> : null}
       </View>
     </Press>

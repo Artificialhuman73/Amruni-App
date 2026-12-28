@@ -28,6 +28,7 @@ import { addDays, fmt, today } from '@/lib/dates';
 import { play, warn } from '@/lib/haptics';
 import { holdPulses } from '@/lib/pulses';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTr } from '@/lib/i18n';
 
 /**
  * SOS. Hold the button for three seconds: the ring fills, the phone ticks once
@@ -45,6 +46,7 @@ const CIRC = 2 * Math.PI * R;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 export default function Sos() {
+  const tr = useTr();
   const router = useRouter();
   const { c } = useTheme();
   const qc = useQueryClient();
@@ -73,9 +75,11 @@ export default function Sos() {
 
   useEffect(() => {
     AccessibilityInfo.isScreenReaderEnabled().then(setReader);
+    // It can be turned on while this page is open.
+    const heard = AccessibilityInfo.addEventListener('screenReaderChanged', (on) => { stop.current(); setReader(on); });
     Location.getForegroundPermissionsAsync().then((p) => setAskFirst(!p.granted && p.canAskAgain)).catch(() => undefined);
     halo.value = withRepeat(withTiming(1, { duration: 2400, easing: Easing.out(Easing.quad) }), -1);
-    return () => stop.current();
+    return () => { stop.current(); heard.remove(); };
   }, [halo]);
 
   const list = useMemo(() => contacts.data ?? [], [contacts.data]);
@@ -199,7 +203,7 @@ export default function Sos() {
       <View style={{ alignItems: 'center', gap: 6, marginTop: -12 }}>
         <Text variant="headline" align="center">Emergency alert</Text>
         <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 300 }}>
-          {list.length ? `Hold the button. Your ${list.length} contact${list.length === 1 ? '' : 's'} will get an SMS with your location.` : 'Add someone first. They are who this alert reaches.'}
+          {list.length === 1 ? `${tr('Hold the button.')} ${tr('{who} will get an SMS with your location.', { who: list[0].name.trim().split(' ')[0] })}` : list.length ? `Hold the button. Your ${list.length} contacts will get an SMS with your location.` : 'Add someone first. They are who this alert reaches.'}
         </Text>
       </View>
 
@@ -219,7 +223,7 @@ export default function Sos() {
                 <Text variant="body" weight="bold">{x.name}{x.relation ? ` · ${x.relation.toLowerCase()}` : ''}</Text>
                 <Text variant="bodySm" color="inkSubtle">{maskPhone(x.phone)}{x.pending ? ' · saving when online' : ''}</Text>
               </View>
-              <IconButton icon={X} label={`Remove ${x.name}`} size={18} color={c.inkSubtle} onPress={() => void remove(x)} />
+              <IconButton icon={X} label={tr('Remove {who}', { who: x.name })} size={18} color={c.inkSubtle} onPress={() => void remove(x)} />
             </View>
           )) : <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>No emergency contacts yet. Add a partner, parent or friend.</Text>}
         </Card>

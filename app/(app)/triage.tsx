@@ -48,8 +48,8 @@ export default function Triage() {
 
       <Sheet visible={!!open} onClose={() => setOpen(null)} title={open?.label ?? ''} footer={open ? (
         <View style={{ gap: 8 }}>
-          <Button label={`See ${specLabel(open.spec).toLowerCase()}`} onPress={() => see(open.spec)} />
-          {open.second ? <Button label={`Or ${specLabel(open.second).toLowerCase()}`} variant="outlined" size="md" onPress={() => see(open.second!)} /> : null}
+          <Button label={tr('See {who}', { who: tr(specLabel(open.spec)).toLowerCase() })} onPress={() => see(open.spec)} />
+          {open.second ? <Button label={tr('Or {who}', { who: tr(specLabel(open.second)).toLowerCase() })} variant="outlined" size="md" onPress={() => see(open.second!)} /> : null}
         </View>
       ) : undefined}>
         {open ? (

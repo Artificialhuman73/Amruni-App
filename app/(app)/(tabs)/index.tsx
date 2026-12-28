@@ -12,7 +12,7 @@ import { Press } from '@/ui/Press';
 import { OfflineBanner, Skeleton } from '@/ui/Feedback';
 import { IconTile, LinkRow, useTone, type Tone } from '@/ui/Rows';
 import { useSnackbar } from '@/ui/Snackbar';
-import { Baby, BookOpen, Calendar, ClipboardList, Droplet, FileText, Flower2, HeartPulse, LayoutGrid, Leaf, MapPin, MessageCircle, Phone, Pill, ShieldCheck, Sprout, Stethoscope, UserPlus, Users, Video } from '@/ui/icons';
+import { Baby, BookOpen, Calendar, ClipboardList, Droplet, FileText, Flower2, HandHeart, HeartPulse, LayoutGrid, Leaf, MapPin, MessageCircle, Phone, Pill, ShieldCheck, Sprout, Stethoscope, UserPlus, Users, Video } from '@/ui/icons';
 import { PhotoAvatar } from '@/features/profile/PhotoAvatar';
 import { MoodCard } from '@/features/mood/MoodCard';
 import { LEAD, type Kind, type Thing } from '@/features/home/now';
@@ -143,8 +143,9 @@ function HomeUsual() {
 
         <Group>
           <LinkRow icon={BookOpen} tone="brand" title="Journal" onPress={() => go('/journal')} />
+          <LinkRow icon={HandHeart} tone="mauve" title="Community" onPress={() => go('/community')} />
           <LinkRow icon={FileText} tone="sky" title="Health record" onPress={() => go('/record')} />
-          <LinkRow icon={LayoutGrid} tone="mauve" title="More from Amruni" onPress={() => go('/more')} last />
+          <LinkRow icon={LayoutGrid} tone="brand" title="More from Amruni" onPress={() => go('/more')} last />
         </Group>
       </View>
     </Screen>
