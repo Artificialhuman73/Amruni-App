@@ -17,10 +17,17 @@ export type CycleView = {
   cycleDay: number | null;
   phase: Phase | null;
   nextPeriod: string | null;
+  /** Days past the expected start, 0 when it is not late. */
+  late: number;
+  /** So long past due that the dates say nothing any more: ask, do not predict. */
+  stale: boolean;
 };
 
+/** Six weeks past due is a gap in the log far more often than a late period. */
+const STALE = 42;
+
 const none: CycleView = {
-  periodDays: [], fertileDays: [], predictedDays: [], ovulationDate: null, cycleDay: null, phase: null, nextPeriod: null,
+  periodDays: [], fertileDays: [], predictedDays: [], ovulationDate: null, cycleDay: null, phase: null, nextPeriod: null, late: 0, stale: false,
 };
 
 const run = (from: string, n: number, offset = 0) => Array.from({ length: n }, (_, i) => addDays(from, offset + i));
@@ -35,7 +42,10 @@ export function cycleView(c: CycleState, now: string = today()): CycleView {
   const { lastPeriodStart: start, cycleLength: len, periodLength: plen } = c;
 
   const cycleDay = diffDays(start, now) + 1;
-  const normalized = ((((cycleDay - 1) % len) + len) % len) + 1;
+  // Past the due date the count keeps going: she is late, not on day 3 of a period that never came.
+  const over = Math.max(0, cycleDay - len - 1);
+  const stale = over > STALE;
+  const normalized = cycleDay > len ? cycleDay : ((((cycleDay - 1) % len) + len) % len) + 1;
   const ovulationDate = addDays(start, len - 14);
   const nextPeriod = addDays(start, len);
 
@@ -49,9 +59,11 @@ export function cycleView(c: CycleState, now: string = today()): CycleView {
     fertileDays: run(ovulationDate, 6, -5),
     predictedDays: run(nextPeriod, plen),
     ovulationDate,
-    cycleDay: normalized,
-    phase,
+    cycleDay: stale ? null : normalized,
+    phase: stale ? null : phase,
     nextPeriod,
+    late: stale ? 0 : over,
+    stale,
   };
 }
 

@@ -1,27 +1,34 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View , AccessibilityInfo } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccessibilityInfo } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius } from '@/theme/tokens';
 import { Text } from './Text';
 
 type Item = { id: number; text: string; action?: { label: string; onPress: () => void } };
-type Ctx = { show: (text: string, action?: Item['action']) => void; setOffset: (n: number) => void };
+type Ctx = { show: (text: string, action?: Item['action']) => void; reserve: (who: string, n: number) => void };
 
-const SnackbarContext = createContext<Ctx>({ show: () => undefined, setOffset: () => undefined });
+const SnackbarContext = createContext<Ctx>({ show: () => undefined, reserve: () => undefined });
 export const useSnackbar = () => useContext(SnackbarContext);
 
 /**
  * Transient feedback: a Material snackbar, 4 s, with an optional action ("Undo").
- * Announced to TalkBack. Sits above the navigation bar when a screen reports one.
+ * Announced to TalkBack. Sits above the dock or a page's button: whatever
+ * is there reserves its height.
  */
 export function SnackbarProvider({ children }: { children: ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const [item, setItem] = useState<Item | null>(null);
-  const [offset, setOffset] = useState(0);
+  const [held, setHeld] = useState<Record<string, number>>({});
+  const offset = Math.max(0, ...Object.values(held));
+  const reserve = useCallback((who: string, n: number) => setHeld((h) => {
+    if ((h[who] ?? 0) === n) return h;
+    const { [who]: _gone, ...rest } = h;
+    return n ? { ...rest, [who]: n } : rest;
+  }), []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const y = useSharedValue(120);
   const o = useSharedValue(0);
@@ -29,7 +36,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
 
   const hide = useCallback(() => {
     y.value = withTiming(40, { duration: motion.base });
-    o.value = withTiming(0, { duration: motion.base }, (done) => { if (done) setItem(null); });
+    o.value = withTiming(0, { duration: motion.base }, (done) => { if (done) scheduleOnRN(setItem, null); });
   }, [y, o]);
 
   const show = useCallback((text: string, action?: Item['action']) => {
@@ -45,7 +52,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }], opacity: o.value }));
-  const ctx = useMemo(() => ({ show, setOffset }), [show]);
+  const ctx = useMemo(() => ({ show, reserve }), [show, reserve]);
 
   return (
     <SnackbarContext.Provider value={ctx}>

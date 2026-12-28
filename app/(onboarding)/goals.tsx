@@ -1,50 +1,33 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Frame } from '@/features/onboarding/Frame';
-import { Text } from '@/ui/Text';
-import { Check } from '@/ui/icons';
-import { useTheme } from '@/theme/ThemeProvider';
-import { GOALS, type GoalId } from '@/lib/lifeStage';
-import { useDraft } from '@/store/onboarding';
-import { tap } from '@/lib/haptics';
+import { ChoiceRow } from '@/ui/Choice';
+import { useLayout } from '@/ui/layout';
+import { useTr } from '@/lib/i18n';
+import { goalsFor, suggestStage, type GoalId } from '@/lib/lifeStage';
+import { draftCycles, draftDob, useDraft } from '@/store/onboarding';
+import { ageFromDob } from '@/lib/dates';
 
 export default function Goals() {
   const router = useRouter();
-  const { c } = useTheme();
-  const { goals, set } = useDraft();
-  const toggle = (id: GoalId) => { tap(); set({ goals: goals.includes(id) ? goals.filter((g) => g !== id) : [...goals, id] }); };
+  const tr = useTr();
+  const { wide } = useLayout();
+  const d = useDraft();
+  const dob = draftDob(d);
+  const cycles = draftCycles(d);
+  const options = goalsFor(cycles, ageFromDob(dob), d.stage ?? suggestStage(dob, cycles));
+  const chosen = d.goals.filter((g) => options.some((o) => o.id === g));
+  const toggle = (id: GoalId) => d.set({ goals: chosen.includes(id) ? chosen.filter((g) => g !== id) : [...chosen, id] });
   return (
-    <Frame
-      step={6}
-      title="What brings you here?"
-      sub="Pick as many as fit. Home is arranged around them."
-      onNext={() => router.push('/(onboarding)/ready')}
-      next={goals.length ? `Finish · ${goals.length} chosen` : 'Finish'}
-    >
+    <Frame step={5} title="What would help most?" sub="Pick as many as you like. Home is arranged around them."
+      onNext={() => { d.set({ goals: chosen }); router.push('/(onboarding)/health'); }}
+      next={chosen.length ? tr('Continue with {n}', { n: chosen.length }) : 'Continue'}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {GOALS.map((g) => {
-          const on = goals.includes(g.id);
-          return (
-            <Pressable
-              key={g.id}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={`${g.label}. ${g.desc}`}
-              onPress={() => toggle(g.id)}
-              android_ripple={{ color: c.brandWash }}
-              style={{ width: '48.7%', minHeight: 96, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: on ? c.brand : c.border, backgroundColor: on ? c.surface : c.surface + 'B3' }}
-            >
-              <Text variant="body" weight="bold" style={{ paddingRight: 18 }}>{g.label}</Text>
-              <Text variant="labelSm" weight="regular" color="inkSubtle" style={{ marginTop: 4 }}>{g.desc}</Text>
-              {on ? (
-                <Animated.View entering={ZoomIn.duration(240)} style={{ position: 'absolute', top: 10, right: 10, width: 20, height: 20, borderRadius: 10, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
-                  <Check size={12} color={c.onBrand} strokeWidth={3} />
-                </Animated.View>
-              ) : null}
-            </Pressable>
-          );
-        })}
+        {options.map((g) => (
+          <View key={g.id} style={{ width: wide ? '49%' : '100%' }}>
+            <ChoiceRow kind="multi" label={g.label} desc={g.desc} selected={chosen.includes(g.id)} onPress={() => toggle(g.id)} />
+          </View>
+        ))}
       </View>
     </Frame>
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
@@ -14,16 +14,16 @@ import { IconButton } from '@/ui/IconButton';
 import { CircleCheck, Phone, Plus, X } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useSnackbar } from '@/ui/Snackbar';
-import { useSosAlerts, useSosContacts } from '@/features/queries';
+import { useSosAlerts, useSosContacts , qk } from '@/features/queries';
 import { ContactSheet } from '@/features/sos/ContactSheet';
 import { useApp } from '@/store/app';
 import { pregnancyView } from '@/lib/cycle';
-import { currentFix, maskPhone, mapsLink, medicalSummary, openComposer, smsBody, type Medical } from '@/lib/sos';
+import { currentFix, mapsLink, medicalSummary, openComposer, smsBody, type Medical } from '@/lib/sos';
+import { maskPhone } from '@/lib/phone';
 import { sosApi } from '@/services/endpoints';
 import { fmt } from '@/lib/dates';
 import { strong, warn } from '@/lib/haptics';
 import { useQueryClient } from '@tanstack/react-query';
-import { qk } from '@/features/queries';
 
 /**
  * SOS. Hold the button for three seconds: the ring fills, the phone ticks once
@@ -64,12 +64,14 @@ export default function Sos() {
     return () => timers.current.forEach(clearTimeout);
   }, [halo]);
 
-  const list = contacts.data ?? [];
-  const pv = pregnancyView(pregnancy);
-  const medical: Medical = {
-    pregnancy: pv.known ? { weeks: pv.weeks, trimester: pv.trimester } : null,
-    bloodGroup: health.bloodGroup, allergies: health.allergies, conditions: health.conditions,
-  };
+  const list = useMemo(() => contacts.data ?? [], [contacts.data]);
+  const medical = useMemo<Medical>(() => {
+    const pv = pregnancyView(pregnancy);
+    return {
+      pregnancy: pv.known ? { weeks: pv.weeks, trimester: pv.trimester } : null,
+      bloodGroup: health.bloodGroup, allergies: health.allergies, conditions: health.conditions,
+    };
+  }, [pregnancy, health]);
   const summary = medicalSummary(medical);
 
   const send = useCallback(async (test: boolean) => {
@@ -84,7 +86,7 @@ export default function Sos() {
     catch { snack.show('The alert was composed but could not be logged. You are offline.'); }
     setOutcome({ located: Boolean(fix), denied, opened: sent !== 'unavailable', test });
     setPhase('done');
-  }, [list, user.name, medical, qc, snack]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [list, user.name, medical, qc, snack]);  
 
   const fire = useCallback(() => { fired.current = true; void send(false); }, [send]);
 
@@ -136,7 +138,7 @@ export default function Sos() {
       <View style={{ alignItems: 'center', gap: 6, marginTop: -12 }}>
         <Text variant="headline" align="center">Emergency alert</Text>
         <Text variant="body" color="inkMuted" align="center" style={{ maxWidth: 300 }}>
-          {list.length ? `Hold the button. Your ${list.length} contact${list.length === 1 ? '' : 's'} get an SMS with your location.` : 'Add someone first. They are who this alert reaches.'}
+          {list.length ? `Hold the button. Your ${list.length} contact${list.length === 1 ? '' : 's'} will get an SMS with your location.` : 'Add someone first. They are who this alert reaches.'}
         </Text>
       </View>
 

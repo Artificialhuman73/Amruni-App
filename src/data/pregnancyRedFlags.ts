@@ -37,7 +37,7 @@ export const RED_FLAGS = [
     id: 'bleeding',
     label: 'Bleeding',
     urgency: 'now',
-    meaning: 'Any bleeding in pregnancy is checked, not waited on. Most causes are not dangerous, and the ones that are — the placenta separating, or lying low — are treated by how quickly they are seen.',
+    meaning: 'Any bleeding in pregnancy is checked, not waited on. Most causes are not dangerous, and the ones that are (the placenta separating, or lying low) are treated by how quickly they are seen.',
   },
   {
     id: 'severe-abdominal-pain',
@@ -61,7 +61,7 @@ export const RED_FLAGS = [
     id: 'headache-vision',
     label: 'Bad headache with blurred vision',
     urgency: 'now',
-    meaning: 'A severe headache with flashing lights, blurring or spots is the combination that matters — together they are the classic warning of pre-eclampsia.',
+    meaning: 'A severe headache with flashing lights, blurring or spots is the combination that matters. Together they are the classic warning of pre-eclampsia.',
   },
   {
     id: 'sudden-swelling',
@@ -74,7 +74,7 @@ export const RED_FLAGS = [
     label: 'Baby moving less than usual',
     urgency: 'now',
     from: 24,
-    meaning: 'There is no normal number of kicks — only your baby’s own pattern. A change from it is checked the same day, every time, and you should never feel you are making a fuss.',
+    meaning: 'There is no normal number of kicks, only your baby’s own pattern. A change from it is checked the same day, every time, and you should never feel you are making a fuss.',
   },
   {
     id: 'fever',
@@ -86,13 +86,13 @@ export const RED_FLAGS = [
     id: 'cant-keep-fluids',
     label: 'Cannot keep fluids down',
     urgency: 'today',
-    meaning: 'Vomiting that stops you drinking anything for a day risks dehydration, and it is treatable — you do not have to endure it.',
+    meaning: 'Vomiting that stops you drinking anything for a day risks dehydration, and it is treatable. You do not have to endure it.',
   },
   {
     id: 'burning-urine',
     label: 'Burning when passing urine',
     urgency: 'today',
-    meaning: 'A urine infection in pregnancy is common, easily treated, and worth catching — untreated it can bring labour on early.',
+    meaning: 'A urine infection in pregnancy is common, easily treated, and worth catching: untreated it can bring labour on early.',
   },
   {
     id: 'chest-pain',
@@ -121,7 +121,7 @@ export function isRedFlag(label) {
 export const URGENCY_COPY = {
   now: {
     title: 'This one is worth acting on now',
-    body: 'Go to your maternity unit or call for an ambulance. It is very often nothing — being checked is how that gets established.',
+    body: 'Go to your maternity unit or call for an ambulance. It is very often nothing, and being checked is how that gets established.',
   },
   today: {
     title: 'Worth a call today',

@@ -155,7 +155,7 @@ export type MoodLog = {
 
 export type MoodInsights = {
   ready: boolean; reason?: string; daysLogged?: number; totalLogs?: number; average?: number; lowStreak: number; needsSupport: boolean;
-  cycleCorrelation: { lowest: string; lowestLabel: string; highest: string; highestLabel: string; spread: number; phases: Record<string, { mean: number; days: number }>; preperiod?: unknown } | null;
+  cycleCorrelation: { lowest: string; lowestLabel: string; highest: string; highestLabel: string; spread: number; phases: Record<string, { mean: number; days: number }>; text?: string; prePeriod?: { text: string } | null } | null;
   factorImpact: { factor: string; mean: number; count: number; delta: number }[];
 };
 
@@ -174,17 +174,24 @@ export const moodApi = {
 
 /* ──────────────────────────────── journal ──────────────────────────────── */
 
-export type JournalContext = { weather?: { code?: number; id?: string; label?: string; mood?: string; isDay?: boolean; tempC?: number; place?: string }; cycleDay?: number | null; phase?: string | null };
+export type Weather = { code: number; id: string; label: string; mood: 'bright' | 'grey' | 'wet' | 'storm' | 'cold'; isDay: boolean; tempC: number | null; capturedAt?: string };
+/** Where she was when she wrote it. Stored with the entry and never worked out again. */
+export type JournalContext = {
+  capturedFor?: string; kind?: 'cycle' | 'pregnancy'; prompt?: string; weather?: Weather;
+  cycleDay?: number | null; phase?: string | null; flow?: string | null; symptoms?: string[];
+  weeks?: number; trimester?: 1 | 2 | 3; daysToGo?: number; kicks?: number;
+};
 export type JournalEntry = {
   id: string; date: string; text: string; tags: string[]; moodLogId?: string | null; context?: JournalContext;
   bringToAppointment?: boolean; sharedAsPostId?: string | null; createdAt?: string; updatedAt?: string; mood?: MoodLog | null;
 };
-type JournalBody = Pick<JournalEntry, 'date' | 'text' | 'tags'> & Partial<Pick<JournalEntry, 'moodLogId' | 'context' | 'bringToAppointment'>>;
+export type JournalBody = Pick<JournalEntry, 'date' | 'text' | 'tags'> & Partial<Pick<JournalEntry, 'moodLogId' | 'context' | 'bringToAppointment'>>;
 
 export const journalApi = {
   list: () => d<JournalEntry[]>(api.get('/journal')),
   create: (e: JournalBody) => d<JournalEntry>(api.post('/journal', { context: {}, moodLogId: null, bringToAppointment: false, ...e })),
-  update: (id: number | string, e: Partial<JournalBody>) => d<JournalEntry>(api.patch(`/journal/${id}`, e)),
+  /** The server replaces the whole entry, so the whole entry is sent. */
+  update: (id: number | string, e: Required<JournalBody>) => d<JournalEntry>(api.patch(`/journal/${id}`, e)),
   remove: (id: number | string) => d<unknown>(api.delete(`/journal/${id}`)),
   share: (id: number | string, isAnonymous: boolean) => d<Post>(api.post(`/journal/${id}/share`, { isAnonymous })),
 };
@@ -195,6 +202,8 @@ export type Post = {
   id: string; displayName: string; isAnonymous: boolean; isMine: boolean; tags: string[]; type: 'text' | 'poll'; text: string;
   poll: { label: string; votes: number }[] | null; myVote: number | null; replyToId: string | null;
   likeCount: number; likedByMe: boolean; replyCount: number; createdAt: string;
+  /** False when the safety check held the post back. Older servers do not say. */
+  published?: boolean;
 };
 export type CommunityTag = { id: string; label: string; restricted?: boolean };
 

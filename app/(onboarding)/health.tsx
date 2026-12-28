@@ -4,22 +4,16 @@ import { ConditionPicker } from '@/features/health/ConditionPicker';
 import { Text } from '@/ui/Text';
 import { useDraft } from '@/store/onboarding';
 
+/** Optional, and last: by now it is clear why a doctor would want to know. */
 export default function Health() {
   const router = useRouter();
   const { conditions, set } = useDraft();
-  const next = () => router.push('/(onboarding)/stage');
+  const next = () => router.push('/(onboarding)/ready');
   return (
-    <Frame
-      step={4}
-      title="Anything we should already know?"
-      sub="Conditions you already live with. Your doctor sees these at your first consultation, so you don't have to start by explaining them."
-      onNext={next}
-      next={conditions.length ? 'Continue' : 'Nothing to add'}
-    >
+    <Frame step={6} title="Anything you already live with?" sub="Optional. Doctors you book can see this, so you do not have to explain it each time."
+      onNext={next} next={conditions.length ? 'Finish' : 'Skip for now'}>
       <ConditionPicker value={conditions} onChange={(v) => set({ conditions: v })} />
-      {conditions.includes('pcos') ? (
-        <Text variant="bodySm" color="inkSubtle" style={{ marginTop: 14 }}>PCOS widens your period predictions to match how PCOS cycles actually behave.</Text>
-      ) : null}
+      {conditions.includes('pcos') ? <Text variant="bodySm" color="inkSubtle" style={{ marginTop: 14 }}>With PCOS we widen your period predictions, because cycles vary more.</Text> : null}
     </Frame>
   );
 }

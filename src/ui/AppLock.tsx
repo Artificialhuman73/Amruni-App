@@ -34,7 +34,10 @@ export function AppLock({ children }: { children: ReactNode }) {
     } finally { setBusy(false); }
   }, [busy]);
 
-  useEffect(() => { if (enabled) { setLocked(true); void unlock(); } else setLocked(false); }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [was, setWas] = useState(enabled);
+  if (was !== enabled) { setWas(enabled); setLocked(enabled); }
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- asks once when the lock turns on, not whenever `unlock` changes
+  useEffect(() => { if (enabled) void unlock(); }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return undefined;

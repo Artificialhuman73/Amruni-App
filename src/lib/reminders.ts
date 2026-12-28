@@ -1,0 +1,128 @@
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { useRouter, type Href } from 'expo-router';
+import { useApp } from '@/store/app';
+import { useAppointments, useCamps, useMeds, useMyCamps } from '@/features/queries';
+import { isUpcoming, startOf } from './appointments';
+import { cycleView } from './cycle';
+import { addDays } from './dates';
+import { useWho } from './who';
+import { translate } from './i18n';
+
+/**
+ * Reminders are scheduled on the phone, so they work offline and nothing about
+ * a person's health passes through a push service. The words on the lock
+ * screen never say what the reminder is about (SRS FR-081): details are behind
+ * the tap.
+ */
+const CHANNEL = 'reminders';
+const PREFIX = 'amruni:';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+});
+
+export type Want = { id: string; body: string; href: string; trigger: Notifications.SchedulableNotificationTriggerInput };
+const T = Notifications.SchedulableTriggerInputTypes;
+
+async function channel() {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(CHANNEL, {
+    name: 'Reminders', importance: Notifications.AndroidImportance.DEFAULT,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+  });
+}
+
+/** Asked at the moment a reminder would help, never at launch. */
+export async function askForReminders(): Promise<boolean> {
+  try {
+    await channel();
+    const now = await Notifications.getPermissionsAsync();
+    if (now.granted) return true;
+    if (!now.canAskAgain) return false;
+    return (await Notifications.requestPermissionsAsync()).granted;
+  } catch { return false; }
+}
+export const remindersAllowed = async () => { try { return (await Notifications.getPermissionsAsync()).granted; } catch { return false; } };
+
+let running: Promise<void> = Promise.resolve();
+/** Makes the phone's schedule match `want`: removes ours that no longer apply, adds what is new. One at a time. */
+export function applyReminders(want: Want[]) {
+  running = running.then(async () => {
+    try {
+      const have = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier).filter((id) => id.startsWith(PREFIX));
+      const ids = new Set(want.map((w) => PREFIX + w.id));
+      await Promise.all(have.filter((id) => !ids.has(id)).map((id) => Notifications.cancelScheduledNotificationAsync(id)));
+      if (!want.length || !(await remindersAllowed())) return;
+      await channel();
+      for (const w of want) {
+        if (have.includes(PREFIX + w.id)) continue;
+        await Notifications.scheduleNotificationAsync({ identifier: PREFIX + w.id, content: { title: 'Amruni', body: w.body, data: { href: w.href } }, trigger: w.trigger });
+      }
+    } catch { /* a phone that refuses alarms still has the app */ }
+  });
+  return running;
+}
+
+/** Keeps the schedule in step with appointments, medicines, cycle and the switches in Settings. */
+export function useReminderSync() {
+  const notify = useApp((s) => s.prefs.notify);
+  const lang = useApp((s) => s.prefs.language);
+  const cycle = useApp((s) => s.cycle);
+  const pregnant = useApp((s) => s.settings.pregnancyMode);
+  const { predictions } = useWho();
+  const appts = useAppointments().data;
+  const meds = useMeds().data;
+  const camps = useCamps().data;
+  const mine = useMyCamps().data;
+
+  useEffect(() => {
+    if (!appts || !meds) return;
+    const t = (s: string) => translate(lang, s);
+    const want: Want[] = [];
+    const at = (id: string, date: Date, body: string, href: string) => {
+      // The time and language are part of the id, so a moved appointment is rescheduled.
+      if (date.getTime() > Date.now() + 5000) want.push({ id: `${id}:${date.getTime()}:${lang}`, body: t(body), href, trigger: { type: T.DATE, date, channelId: CHANNEL } });
+    };
+    if (notify.appointments) for (const a of appts.filter((x) => isUpcoming(x))) {
+      const s = startOf(a); if (!s) continue;
+      at(`appt-day-${a.appointmentId}`, new Date(s.getTime() - 24 * 3600_000), 'You have an appointment tomorrow.', `/waiting/${a.appointmentId}`);
+      at(`appt-soon-${a.appointmentId}`, new Date(s.getTime() - 30 * 60_000), 'Your appointment is in 30 minutes.', `/waiting/${a.appointmentId}`);
+    }
+    if (notify.medicines) {
+      const times = new Set(meds.medications.filter((m) => m.active !== false).flatMap((m) => m.times ?? []));
+      for (const time of times) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(time); if (!m) continue;
+        want.push({ id: `med-${time}:${lang}`, body: t('It is time for a reminder you set.'), href: '/medicines', trigger: { type: T.DAILY, hour: Number(m[1]), minute: Number(m[2]), channelId: CHANNEL } });
+      }
+    }
+    if (notify.cycle && predictions && !pregnant) {
+      const next = cycleView(cycle).nextPeriod;
+      if (next) { const [y, mo, d] = addDays(next, -2).split('-').map(Number); at('cycle', new Date(y, mo - 1, d, 9), 'There is an update for you in Track.', '/(app)/(tabs)/track'); }
+    }
+    if (notify.checkins) want.push({ id: `checkin:${lang}`, body: t('A quiet minute for yourself?'), href: '/mood', trigger: { type: T.WEEKLY, weekday: 1, hour: 18, minute: 0, channelId: CHANNEL } });
+    if (notify.camps) for (const x of (camps ?? []).filter((c) => mine?.includes(c.id) && c.status === 'upcoming')) {
+      const [y, mo, d] = addDays(x.startsOn, -1).split('-').map(Number);
+      at(`camp-${x.id}`, new Date(y, mo - 1, d, 18), 'Something you signed up for is tomorrow.', `/camps/${x.id}`);
+    }
+    void applyReminders(want);
+  }, [appts, meds, camps, mine, notify, lang, cycle, pregnant, predictions]);
+}
+
+/** Signing out takes the signed-in area away, and its reminders with it. */
+export function useClearRemindersOnSignOut() {
+  useEffect(() => () => { if (!useApp.getState().token) void applyReminders([]); }, []);
+}
+
+/** A tapped reminder opens the thing it was about, once. */
+export function useReminderTaps() {
+  const router = useRouter();
+  const last = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    const href = last?.notification.request.content.data?.href;
+    if (typeof href !== 'string' || !href.startsWith('/')) return;
+    void Notifications.clearLastNotificationResponseAsync();
+    router.push(href as Href);
+  }, [last, router]);
+}

@@ -11,6 +11,7 @@ import { authApi } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { useApp } from '@/store/app';
 import { confirm, warn } from '@/lib/haptics';
+import { prettyPhone } from '@/lib/phone';
 
 const LEN = 6;
 const RESEND = 30;
@@ -68,15 +69,14 @@ export default function Otp() {
     } catch (e) { setError(apiError(e)); }
   };
 
-  const pretty = phone.length === 10 ? `${phone.slice(0, 5)} ${phone.slice(5)}` : phone;
   const m = String(Math.floor(left / 60)); const s = String(left % 60).padStart(2, '0');
 
   return (
-    <Screen soft scroll={false} footer={<Button label="Verify" onPress={() => verify(code)} loading={busy} disabled={code.length !== LEN} />}>
+    <Screen soft footer={<Button label="Verify" onPress={() => verify(code)} loading={busy} disabled={code.length !== LEN} />}>
       <AppBar />
       <Text variant="display" style={{ marginTop: 20 }}>Enter the code</Text>
       <Text variant="bodyLg" color="inkMuted" style={{ marginTop: 10 }}>
-        Sent to <Text variant="bodyLg" weight="bold">+91 {pretty}</Text>.{' '}
+        Sent to <Text variant="bodyLg" weight="bold">{prettyPhone(phone)}</Text>.{' '}
         <Text variant="bodyLg" weight="semi" color="brand" onPress={() => router.back()} accessibilityRole="link">Change number</Text>
       </Text>
 

@@ -1,43 +1,43 @@
 import { Skia, type SkPath } from '@shopify/react-native-skia';
 
 /**
- * The mood bloom's geometry and colour, read off the reference recording.
+ * The mood bloom's geometry, colour and light, measured from the reference
+ * recording of Apple's State of Mind picker (see Bloom.tsx for its motion).
  *
- * Everything here is a worklet: it runs on the UI thread, every frame, while
- * she drags the slider, so it allocates little and never touches React state.
+ * Everything here is a worklet. The costly part, an outline with its pleats and
+ * lit edges, depends only on the mood value, so `lookOf` keeps each one it has
+ * drawn: at rest a frame only moves transforms.
  *
- * A bloom is one polar curve per sheet:  r(θ) = 1 − amp + amp · peak(θ)
- *   n      petal count (a blend between neighbouring states is fractional)
- *   amp    how deep the valleys cut in
- *   k      petal fullness (low = round and open, high = pinched)
- *   point  0 → rounded lobe, 1 → sharp leaf tip on a broad base (Very Unpleasant)
- * `radiiOf` builds the petals slot by slot rather than as one waveform, so the
- * petal count can change between two states without anything jumping.
+ *   n      petals          amp    how deep the valleys cut in
+ *   k      petal fullness  point  0 rounded lobe, 1 leaf tip
+ *   rot    degrees a ring has turned by the time it reaches the rim
+ *   pleat  how strongly the petals fold
  */
 export type Band = {
-  label: string; n: number; amp: number; k: number; point: number; rot: number;
-  core: string; deep: string; line: string; shadow: string;
+  label: string; n: number; amp: number; k: number; point: number; rot: number; pleat: number;
+  /** Heart, centre to edge. */ deep: string; core: string; tip: string;
+  /** The coloured light around the heart, the dark side of a ring's edge, and the bud. */ glass: string; line: string; bud: string;
 };
 
 export const BANDS: Record<string, Band> = {
-  '-3': { label: 'Very Unpleasant', n: 7, amp: 0.6, k: 1.0, point: 1, rot: 1, core: '#B48CF2', deep: '#6B38C9', line: '#4B2196', shadow: '#3B1F7A' },
-  '-2': { label: 'Unpleasant', n: 8, amp: 0.16, k: 1.0, point: 0, rot: 0.5, core: '#7F9BF4', deep: '#2C4FD8', line: '#2443C8', shadow: '#1E3290' },
-  '-1': { label: 'Slightly Unpleasant', n: 8, amp: 0.07, k: 1.0, point: 0, rot: 0.35, core: '#8CCDF2', deep: '#2F86CF', line: '#2C7CC4', shadow: '#1F5C8F' },
-  '0': { label: 'Neutral', n: 5, amp: 0.045, k: 1.0, point: 0, rot: 0.15, core: '#A6E6DA', deep: '#34A895', line: '#3AA592', shadow: '#246E62' },
-  '1': { label: 'Slightly Pleasant', n: 5, amp: 0.12, k: 0.8, point: 0, rot: 0.05, core: '#C3EDA6', deep: '#4DB067', line: '#45A85C', shadow: '#2E6E3C' },
-  '2': { label: 'Pleasant', n: 5, amp: 0.3, k: 0.6, point: 0, rot: 0, core: '#F8E27A', deep: '#D9AE10', line: '#C9A40C', shadow: '#8A6E08' },
-  '3': { label: 'Very Pleasant', n: 5, amp: 0.42, k: 0.45, point: 0, rot: 0, core: '#FFCB73', deep: '#F27A1A', line: '#E86A10', shadow: '#9A4608' },
+  '-3': { label: 'Very Unpleasant', n: 8, amp: 0.35, k: 1.0, point: 1, rot: 17, pleat: 1, deep: '#3C2380', core: '#6A42AA', tip: '#A46DD8', glass: '#8570BC', line: '#4B2196', bud: '#9C86D6' },
+  '-2': { label: 'Unpleasant', n: 8, amp: 0.17, k: 1.0, point: 0, rot: 14, pleat: 0.95, deep: '#2C5CD8', core: '#5A8DFA', tip: '#9CCEFE', glass: '#5E90FB', line: '#1F4FC0', bud: '#8CC0FC' },
+  '-1': { label: 'Slightly Unpleasant', n: 8, amp: 0.075, k: 1.0, point: 0, rot: 4, pleat: 0.7, deep: '#3F84DA', core: '#6EAEF6', tip: '#B2E4FE', glass: '#70B0F8', line: '#2C78C4', bud: '#9ED6FC' },
+  '0': { label: 'Neutral', n: 5, amp: 0.05, k: 1.0, point: 0, rot: 0, pleat: 0.16, deep: '#70BE86', core: '#96D79D', tip: '#CBEFB9', glass: '#8AD6A0', line: '#2F8F55', bud: '#CDEFD8' },
+  '1': { label: 'Slightly Pleasant', n: 5, amp: 0.13, k: 0.85, point: 0, rot: 0, pleat: 0.4, deep: '#74C222', core: '#A0E242', tip: '#D4FD6C', glass: '#98D850', line: '#4E9A05', bud: '#C8EE8C' },
+  '2': { label: 'Pleasant', n: 5, amp: 0.21, k: 0.62, point: 0, rot: 0, pleat: 0.7, deep: '#FFB21A', core: '#FFD038', tip: '#FFEF6E', glass: '#FFCC4C', line: '#C98300', bud: '#FFEB84' },
+  '3': { label: 'Very Pleasant', n: 5, amp: 0.29, k: 0.48, point: 0, rot: 0, pleat: 0.95, deep: '#FE842B', core: '#FEB34E', tip: '#FFE377', glass: '#FFC566', line: '#D9761A', bud: '#FEE99A' },
 };
 
-/** The field behind the bloom, per state: background, ink, button, as in the reference. */
+/** The field behind the bloom: `base` at the corners (it lightens toward the flower), ink, and a button white text can sit on. */
 export const FIELDS: Record<string, { base: string; ink: string; btn: string }> = {
-  '-3': { base: '#B3A6D6', ink: '#211638', btn: '#22175F' },
-  '-2': { base: '#C3C9EB', ink: '#1E2547', btn: '#0B33A8' },
-  '-1': { base: '#CAD7E5', ink: '#1F2D3A', btn: '#1A6FA6' },
-  '0': { base: '#C6DCD4', ink: '#1D2D29', btn: '#2C8A7E' },
-  '1': { base: '#C9DDC4', ink: '#1E2E1F', btn: '#2E8B57' },
-  '2': { base: '#EBDC9F', ink: '#3A300A', btn: '#A8840A' },
-  '3': { base: '#F9CA9B', ink: '#4A2608', btn: '#F07010' },
+  '-3': { base: '#B7ADD0', ink: '#231A3C', btn: '#231468' },
+  '-2': { base: '#C0CCE8', ink: '#1C2746', btn: '#003EAE' },
+  '-1': { base: '#C3D0E1', ink: '#1D2A3A', btn: '#005AAC' },
+  '0': { base: '#C5D7C3', ink: '#1B2B20', btn: '#287C45' },
+  '1': { base: '#C2D8A6', ink: '#24320E', btn: '#217D00' },
+  '2': { base: '#F2DDA9', ink: '#3D2C08', btn: '#966100' },
+  '3': { base: '#FCD2A0', ink: '#47280B', btn: '#BF5200' },
 };
 
 export const STEPS = 168;
@@ -72,26 +72,18 @@ export function withAlpha(hex: string, a: number): string {
   return `rgba(${(i >> 16) & 255},${(i >> 8) & 255},${i & 255},${a})`;
 }
 
-export type Params = {
-  n: number; amp: number; k: number; point: number; rot: number; step: number;
-  core: string; deep: string; line: string; shadow: string;
-};
-
-/** Everything about a (possibly fractional) mood value: shape numbers and blended colours. */
-export function paramsOf(value: number): Params {
+export type Tones = { deep: string; core: string; tip: string; glass: string; line: string; bud: string };
+/** The colours of a (possibly fractional) mood value. */
+export function tonesOf(value: number): Tones {
   'worklet';
-  const v = clampV(value);
-  const lo = Math.floor(v);
-  const hi = Math.min(3, lo + 1);
-  const t = v - lo;
-  const a = BANDS[String(lo)];
-  const b = BANDS[String(hi)];
-  const L = (x: number, y: number) => x + (y - x) * t;
-  const n = L(a.n, b.n);
-  return {
-    n, amp: L(a.amp, b.amp), k: L(a.k, b.k), point: L(a.point, b.point), rot: L(a.rot, b.rot), step: 180 / n,
-    core: mixHex(a.core, b.core, t), deep: mixHex(a.deep, b.deep, t), line: mixHex(a.line, b.line, t), shadow: mixHex(a.shadow, b.shadow, t),
-  };
+  const v = clampV(value); const lo = Math.floor(v); const t = v - lo;
+  const a = BANDS[String(lo)]; const b = BANDS[String(Math.min(3, lo + 1))];
+  return { deep: mixHex(a.deep, b.deep, t), core: mixHex(a.core, b.core, t), tip: mixHex(a.tip, b.tip, t), glass: mixHex(a.glass, b.glass, t), line: mixHex(a.line, b.line, t), bud: mixHex(a.bud, b.bud, t) };
+}
+export function rotOf(value: number): number {
+  'worklet';
+  const v = clampV(value); const lo = Math.floor(v);
+  return BANDS[String(lo)].rot + (BANDS[String(Math.min(3, lo + 1))].rot - BANDS[String(lo)].rot) * (v - lo);
 }
 
 function reach(m: number): number {
@@ -166,24 +158,46 @@ export function pathOf(radii: number[], scale: number): SkPath {
   return p.detach();
 }
 
-/** The four glass sheets, outer (0) to heart (3). */
-export const SHEET_SCALE = (i: number, point: number): number => {
-  'worklet';
-  return i === 0 ? 1 : i === 1 ? 0.84 : i === 2 ? 0.66 : 0.38 + 0.1 * point;
-};
-export const SHEET_FILL = [0.62, 0.72, 0.84, 1];
-export const SHEET_RIM = [0.9, 0.9, 0.85, 0.6];
-export const SHEET_RIM_W = [1.4, 1.3, 1.2, 1];
-export const SHEET_LINE = [0.55, 0.55, 0.5, 0];
+/** Stops around the circle for the folded light. */
+const STOPS = 84;
+/** How one mood value is drawn: outline, folds across the petals, light along the rim. Colour is kept apart, because it changes everywhere at once while shape does not. */
+export type Look = { path: SkPath; folds: string[]; shade: string[]; rim: string[] };
 
-/** Light-to-deep gradient colours for sheet i; the heart is saturated and darker. */
-export function sheetColors(p: Params, i: number): [string, string] {
+export function lookOf(value: number): Look {
   'worklet';
-  const depth = i / 3;
-  const heart = i === 3 ? 0.6 + 0.4 * p.point : 0;
-  const hi = mixHex(mixHex('#FFFFFF', p.core, 0.25 + 0.45 * depth), p.core, heart);
-  const lo = mixHex(mixHex(mixHex('#FFFFFF', p.core, 0.7), p.deep, 0.25 + 0.75 * depth), p.deep, heart);
-  return [hi, lo];
+  // 1/64 of a step is under half a pixel at the rim.
+  const key = Math.round(clampV(value) * 64);
+  const g = globalThis as unknown as { __amruniLooks?: Record<string, Look> };
+  g.__amruniLooks ??= {};
+  const hit = g.__amruniLooks[key];
+  if (hit) return hit;
+  const v = key / 64;
+  const radii = radiiOf(v);
+  const lo = Math.floor(v); const a = BANDS[String(lo)]; const b = BANDS[String(Math.min(3, lo + 1))]; const t = v - lo;
+  const amp = a.amp + (b.amp - a.amp) * t; const pleat = a.pleat + (b.pleat - a.pleat) * t; const point = a.point + (b.point - a.point) * t;
+  const folds: string[] = []; const shade: string[] = []; const rim: string[] = [];
+  for (let i = 0; i <= STOPS; i++) {
+    // Sweep gradients start at three o'clock; the outline starts at twelve.
+    const phi = (i / STOPS) * TWO_PI;
+    const at = Math.round((i / STOPS + 0.25) * STEPS) % STEPS;
+    const r = radii[at]; const prev = radii[(at + STEPS - 1) % STEPS]; const next = radii[(at + 1) % STEPS];
+    const peak = (r - (1 - amp)) / amp;
+    const slope = (next - prev) / 2 / (TWO_PI / STEPS);
+    // Light falls from the lower left, as in the reference.
+    const lit = 0.5 + 0.5 * Math.cos(phi - 2.6);
+    const facet = Math.max(-1, Math.min(1, slope * 2.2)) * (0.05 + 0.1 * point);
+    const x = pleat * ((peak - 0.42) * (0.24 + 0.62 * lit) + facet) + (lit - 0.5) * 0.3;
+    folds.push(`rgba(255,255,255,${Math.max(0, Math.min(0.85, x)).toFixed(3)})`);
+    // Shade is a mask here; the drawing tints it with the mood's own dark tone, so yellow never turns olive.
+    shade.push(`rgba(0,0,0,${Math.max(0, Math.min(0.4, -x)).toFixed(3)})`);
+    // Glass catches light where its edge faces up-right or down-left, and is dark on the other diagonal.
+    const normal = phi - Math.atan2(slope, r);
+    const glint = 0.5 + 0.5 * Math.cos(2 * (normal + Math.PI / 4));
+    rim.push(`rgba(255,255,255,${Math.pow(glint, 1.3).toFixed(3)})`);
+  }
+  const look = { path: pathOf(radii, 1), folds, shade, rim };
+  g.__amruniLooks[key] = look;
+  return look;
 }
 
 /** Field colours for a mood value, blended between named states so the screen glides. */
@@ -196,4 +210,20 @@ export function fieldOf(value: number): { base: string; ink: string; btn: string
   const a = FIELDS[String(lo)];
   const b = FIELDS[String(hi)];
   return { base: mixHex(a.base, b.base, t), ink: mixHex(a.ink, b.ink, t), btn: mixHex(a.btn, b.btn, t) };
+}
+
+/** The page an entry is read on: the mood's field, let down with white until dark ink sits on it easily. */
+export function washOf(value: number): { top: string; body: string; ink: string } {
+  const f = fieldOf(value);
+  return { top: mixHex(f.base, '#FFFFFF', 0.72), body: mixHex(f.base, '#FFFFFF', 0.52), ink: f.ink };
+}
+
+const shapes: Record<string, string> = {};
+/** The bloom's outline as an SVG path in a 100-unit box, for the small marks in lists. */
+export function shapeOf(value: number): string {
+  const v = Math.round(clampV(value));
+  return (shapes[v] ??= `${radiiOf(v).map((r, i) => {
+    const a = (i / STEPS) * TWO_PI;
+    return `${i ? 'L' : 'M'}${(50 + Math.sin(a) * r * 48).toFixed(1)} ${(50 - Math.cos(a) * r * 48).toFixed(1)}`;
+  }).join('')}Z`);
 }

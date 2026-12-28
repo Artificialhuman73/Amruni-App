@@ -4,14 +4,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import Svg, { Circle, Path } from 'react-native-svg';
 import Animated, { Easing, FadeInDown, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import * as Calendar from 'expo-calendar';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Surface';
-import { Bell } from '@/ui/icons';
+import { Pair } from '@/ui/Rows';
+import { BeforeVisit } from '@/features/consult/BeforeVisit';
+import { rupees } from '@/lib/specialty';
 import { useTheme } from '@/theme/ThemeProvider';
-import { useSnackbar } from '@/ui/Snackbar';
 import { bookingApi } from '@/services/endpoints';
 import { startOf, whenLabel, doctorName } from '@/lib/appointments';
 import { fmt } from '@/lib/dates';
@@ -22,14 +22,13 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /**
  * "You're booked." The ring draws (600 ms), then the tick (350 ms), then a soft
- * burst; the success haptic lands as the tick does. The reminder it promises
- * is the discreet one: the notification never names a specialty.
+ * burst; the success haptic lands as the tick does.
+ * What follows is the useful part: the few things to do before the visit.
  */
 export default function Booked() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { c } = useTheme();
-  const snack = useSnackbar();
   const { data: a } = useQuery({ queryKey: ['appointment', id], queryFn: () => bookingApi.get(id) });
 
   const ring = useSharedValue(0);
@@ -45,25 +44,13 @@ export default function Booked() {
   const tickProps = useAnimatedProps(() => ({ strokeDashoffset: 48 * (1 - tick.value) }));
   const burstStyle = useAnimatedStyle(() => ({ opacity: 0.6 * (1 - burst.value), transform: [{ scale: 0.8 + burst.value * 0.7 }] }));
 
-  const addToCalendar = async () => {
-    const s = a ? startOf(a) : null;
-    if (!s) { snack.show('This chat has no fixed time.'); return; }
-    try {
-      await Calendar.createEventInCalendarAsync({
-        title: 'Your Amruni appointment', startDate: s, endDate: new Date(s.getTime() + 30 * 60_000),
-        notes: 'Open Amruni at the time to join.', // deliberately generic: calendars are often shared
-      });
-    } catch { snack.show('Could not open your calendar.'); }
-  };
-
   return (
-    <Screen bg={c.bgSoft} scroll={false} footer={(
-      <View style={{ gap: 10 }}>
-        {a && startOf(a) ? <Button label="Add to calendar" variant="outlined" size="md" onPress={addToCalendar} /> : null}
-        <Button label="Done" onPress={() => router.replace('/(app)/(tabs)/consult')} />
+    <Screen bg={c.bgSoft} footer={(
+      <View style={{ gap: 8 }}>
+        {a && !startOf(a) ? <Button label="Open the chat" onPress={() => router.replace({ pathname: '/waiting/[id]', params: { id } })} /> : <Button label="Done" onPress={() => router.replace('/(app)/(tabs)')} />}
       </View>
     )}>
-      <View style={{ flex: 1, alignItems: 'center', paddingTop: 72 }}>
+      <View style={{ flex: 1, alignItems: 'center', paddingTop: 48 }}>
         <View style={{ width: 96, height: 96 }}>
           <Animated.View style={[{ position: 'absolute', inset: 0, borderRadius: 48, backgroundColor: c.brandSoft }, burstStyle]} />
           <Svg width={96} height={96} viewBox="0 0 80 80" accessible accessibilityLabel="Booking confirmed">
@@ -79,16 +66,12 @@ export default function Booked() {
         {a ? (
           <Animated.View entering={FadeInDown.delay(1050).duration(500)} style={{ alignSelf: 'stretch', gap: 12, marginTop: 20 }}>
             <Card padded={16}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text variant="body" color="inkMuted">Paid</Text><Text variant="body" weight="bold">₹{a.amount}</Text></View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}><Text variant="bodySm" color="inkSubtle">Reference</Text><Text variant="bodySm" style={{ fontVariant: ['tabular-nums'] }}>{a.appointmentId.slice(-10).toUpperCase()}</Text></View>
-              {a.date ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}><Text variant="bodySm" color="inkSubtle">Date</Text><Text variant="bodySm">{fmt(a.date, { weekday: 'long', day: 'numeric', month: 'long' })}</Text></View> : null}
+              <Pair label="Paid" value={rupees(a.amount)} strong />
+              {a.date ? <Pair label="Date" value={fmt(a.date, { weekday: 'long', day: 'numeric', month: 'long' })} /> : null}
+              <Pair label="Reference" value={a.appointmentId.slice(-10).toUpperCase()} />
             </Card>
-            <Card padded={14}>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Bell size={18} color={c.brand} />
-                <Text variant="bodySm" color="inkMuted" style={{ flex: 1 }}>We'll remind you 30 minutes before. The notification only says <Text variant="bodySm" weight="bold" color="ink">"Your Amruni appointment is soon"</Text>.</Text>
-              </View>
-            </Card>
+            <View style={{ height: 4 }} />
+            <BeforeVisit a={a} />
           </Animated.View>
         ) : null}
       </View>

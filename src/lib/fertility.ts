@@ -177,7 +177,7 @@ export function windowHeadline(model) {
     return {
       title: 'Your window is open',
       body: toPeak === 1
-        ? 'One day until the two that matter most. Sperm can wait — starting now is not too early.'
+        ? 'One day until the two that matter most. Sperm can wait: starting now is not too early.'
         : `${toPeak} days until the two that matter most. Sperm can wait, so these early days count too.`,
       urgent: true,
     };
@@ -187,7 +187,7 @@ export function windowHeadline(model) {
   }
   return {
     title: `Your window opens in ${daysToWindow} days`,
-    body: 'Six days, ending the day you ovulate. Nothing to do until then — that is the point of knowing.',
+    body: 'Six days, ending the day you ovulate. Nothing to do until then. That is the point of knowing.',
   };
 }
 
@@ -205,7 +205,7 @@ export function fertileAlert(model, today = todayIso()) {
     return {
       key: `fertile-open-${today}`,
       title: 'Your window opens today',
-      body: 'Six days from here. Every day or two is plenty — nobody needs to keep score.',
+      body: 'Six days from here. Every day or two is plenty. Nobody needs to keep score.',
     };
   }
   if (today === model.peakStart) {
@@ -232,25 +232,25 @@ export const CONCEIVE_EVIDENCE = [
   {
     id: 'frequency',
     title: 'Every one to two days through the window',
-    body: 'Couples who have sex every day or every other day during the fertile window conceive fastest. Saving up does not help — longer gaps lower the count that reaches the egg, and abstinence beyond about five days makes sperm quality worse, not better.',
+    body: 'Couples who have sex every day or every other day during the fertile window conceive fastest. Saving up does not help: longer gaps lower the count that reaches the egg, and abstinence beyond about five days makes sperm quality worse, not better.',
     source: 'ASRM, Optimizing natural fertility',
   },
   {
     id: 'mucus',
     title: 'Your own signs beat the calendar',
-    body: 'Cervical mucus that turns clear, slippery and stretchy — like raw egg white — is the most reliable free sign that the window is open now. Urine ovulation (LH) strips pick up the surge about a day or two before ovulation. Temperature only confirms ovulation after it has happened, so it teaches you your pattern but cannot time this cycle.',
+    body: 'Cervical mucus that turns clear, slippery and stretchy, like raw egg white, is the most reliable free sign that the window is open now. Urine ovulation (LH) strips pick up the surge about a day or two before ovulation. Temperature only confirms ovulation after it has happened, so it teaches you your pattern but cannot time this cycle.',
     source: 'ASRM; NICE CG156',
   },
   {
     id: 'folate',
     title: 'Folic acid, starting before you conceive',
-    body: '400 micrograms daily, from at least a month before conceiving through the first twelve weeks. It cuts the risk of neural tube defects like spina bifida, and it has to be on board before the neural tube closes — by week four, often before a pregnancy is confirmed. A higher dose is only on medical advice, such as a previous affected pregnancy, diabetes or epilepsy medicines.',
+    body: '400 micrograms daily, from at least a month before conceiving through the first twelve weeks. It cuts the risk of neural tube defects like spina bifida, and it has to be on board before the neural tube closes, by week four, often before a pregnancy is confirmed. A higher dose is only on medical advice, such as a previous affected pregnancy, diabetes or epilepsy medicines.',
     source: 'WHO; CDC; ACOG',
   },
   {
     id: 'smoking',
     title: 'Smoking and alcohol, both partners',
-    body: 'Smoking lowers fertility in women and damages sperm in men, and the effect on time-to-pregnancy is one of the largest that behaviour can change. Heavy drinking does the same. Keep caffeine under about 200 mg a day — roughly two cups of coffee.',
+    body: 'Smoking lowers fertility in women and damages sperm in men, and the effect on time-to-pregnancy is one of the largest that behaviour can change. Heavy drinking does the same. Keep caffeine under about 200 mg a day, roughly two cups of coffee.',
     source: 'ASRM; NICE CG156',
   },
   {
@@ -268,7 +268,7 @@ export const CONCEIVE_EVIDENCE = [
   {
     id: 'myths',
     title: 'Things you have permission to stop doing',
-    body: 'No position works better than another, and lying still with your hips propped up has never been shown to help — sperm reach the cervix within minutes of arriving. Nor does any particular food, or timing by the moon. Dropping all of it frees you from treating conception as a performance with a technique to get right.',
+    body: 'No position works better than another, and lying still with your hips propped up has never been shown to help: sperm reach the cervix within minutes of arriving. Nor does any particular food, or timing by the moon. Dropping all of it frees you from treating conception as a performance with a technique to get right.',
     source: 'ASRM',
   },
   {
@@ -290,7 +290,7 @@ export function seekHelpAfter(age) {
   if (age != null && age >= 35) {
     return {
       months: 6,
-      line: 'At 35 or over, ask after six months of trying rather than twelve — the same advice, moved earlier because time counts for more.',
+      line: 'At 35 or over, ask after six months of trying rather than twelve. It is the same advice, moved earlier because time counts for more.',
     };
   }
   return {
@@ -304,5 +304,5 @@ export const SEEK_HELP_SOONER = [
   'Known PCOS, endometriosis, thyroid disease or diabetes',
   'Previous pelvic surgery, infection, chemotherapy or radiotherapy',
   'Two or more miscarriages',
-  'A known issue on your partner’s side — around half of all cases involve a male factor, so a semen analysis is part of the first set of tests, not a last resort',
+  'A known issue on your partner’s side. Around half of all cases involve a male factor, so a semen analysis is part of the first set of tests, not a last resort',
 ];

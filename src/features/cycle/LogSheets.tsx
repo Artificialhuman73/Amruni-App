@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Sheet } from '@/ui/Sheet';
 import { Chip, Field } from '@/ui/Controls';
@@ -23,11 +23,12 @@ export function LogDaySheet({ date, onClose }: { date: string | null; onClose: (
   const [flow, setFlow] = useState<string>('none');
   const [syms, setSyms] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (!date) return;
-    const cur = cycle.loggedDays[date];
-    setFlow(cur?.flow ?? 'none'); setSyms(cur?.symptoms ?? []);
-  }, [date]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each opening starts from what that day already holds.
+  const [seen, setSeen] = useState<string | null>(null);
+  if (date !== seen) {
+    setSeen(date);
+    if (date) { const cur = cycle.loggedDays[date]; setFlow(cur?.flow ?? 'none'); setSyms(cur?.symptoms ?? []); }
+  }
 
   const save = async () => {
     if (!date) return;

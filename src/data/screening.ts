@@ -47,7 +47,7 @@ export const PHQ9 = {
     { max: 9, level: 'Mild', cls: 'mild', msg: 'Mild symptoms. Talking to someone you trust, or a counsellor, can help.' },
     { max: 14, level: 'Moderate', cls: 'moderate', msg: 'Moderate symptoms. This is worth talking through with a professional.' },
     { max: 19, level: 'Moderately severe', cls: 'severe', msg: 'Moderately severe symptoms. Please consider speaking to a doctor soon.' },
-    { max: 27, level: 'Severe', cls: 'severe', msg: 'Severe symptoms. Please speak to a doctor — you deserve support with this.' },
+    { max: 27, level: 'Severe', cls: 'severe', msg: 'Severe symptoms. Please speak to a doctor. You deserve support with this.' },
   ],
 };
 
@@ -116,7 +116,7 @@ export const EPDS = {
   ],
   bands: [
     { max: 8, level: 'Lower', cls: 'minimal', msg: 'Your answers suggest you are coping well at the moment. Check in again if that changes.' },
-    { max: 12, level: 'Higher', cls: 'mild', msg: 'Your answers are in a range where many women find it helps to talk to someone. This is very common after birth, and support works.' },
+    { max: 12, level: 'Higher', cls: 'mild', msg: 'Your answers are in a range where many people find it helps to talk to someone. This is very common after birth, and support works.' },
     { max: 30, level: 'Highest', cls: 'severe', msg: 'Your answers are in the range where we would like you to talk to a doctor or counsellor soon. It is not a diagnosis, it is not a failing, and it responds well to support.' }, // AMRUNI-MOBILE: the web copy named a likely diagnosis; SRS FR-055 forbids labelling a user from a questionnaire.
   ],
 };

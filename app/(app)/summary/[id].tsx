@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -11,6 +12,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { bookingApi } from '@/services/endpoints';
 import { doctorName, whenLabel } from '@/lib/appointments';
 import { fmt } from '@/lib/dates';
+import { markNotesRead } from '@/features/consult/notesRead';
 
 /**
  * Consultation summary. Authorship is the point (SRS FR-035): what the doctor
@@ -23,6 +25,8 @@ export default function Summary() {
   const { c } = useTheme();
   const q = useQuery({ queryKey: ['appointment', id], queryFn: () => bookingApi.get(id) });
   const a = q.data;
+  const has = !!a?.record;
+  useEffect(() => { if (has) void markNotesRead(id); }, [has, id]);
 
   if (q.isLoading) return <Screen><AppBar /><Loading /></Screen>;
   if (!a) return <Screen><AppBar /><EmptyState icon={CircleAlert} title="Summary not found" action="Back" onAction={() => router.back()} /></Screen>;
@@ -42,7 +46,7 @@ export default function Summary() {
     <Screen footer={(
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}><Button label="Share" variant="outlined" size="md" onPress={() => Share.share({ message: text })} /></View>
-        <View style={{ flex: 1.2 }}><Button label="Claim receipt" variant="outlined" size="md" onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: a.appointmentId } })} /></View>
+        <View style={{ flex: 1.2 }}><Button label="Receipt" variant="outlined" size="md" onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: a.appointmentId } })} /></View>
       </View>
     )}>
       <AppBar title="Consultation summary" />
@@ -82,7 +86,7 @@ export default function Summary() {
         )}
 
         {r?.followUp ? (
-          <Card padded={14} onPress={() => router.push({ pathname: '/doctor/[id]', params: { id: String(a.doctorId) } })} label="Book a follow-up">
+          <Card padded={16} onPress={() => router.push({ pathname: '/doctor/[id]', params: { id: String(a.doctorId) } })} label="Book a follow-up">
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View><Text variant="body" weight="bold">Follow-up</Text><Text variant="bodySm" color="inkMuted">{r.followUp}</Text></View>
               <Text variant="label" weight="bold" color="brand">Book</Text>

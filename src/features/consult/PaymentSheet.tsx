@@ -19,13 +19,14 @@ import type { Payment } from '@/services/endpoints';
  */
 export type PaidResult = { providerPaymentId: string; signature: string };
 
-const html = (p: Payment, name: string, phone: string) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#FAF6F7;font-family:sans-serif}</style></head><body>
+const js = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+const html = (p: Payment, name: string, phone: string, what: string) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#FAF6F7;font-family:sans-serif}</style></head><body>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
   function post(o){ window.ReactNativeWebView.postMessage(JSON.stringify(o)); }
   var rzp = new Razorpay({
-    key: ${JSON.stringify(p.keyId ?? '')}, order_id: ${JSON.stringify(p.orderId)}, amount: ${Math.round(p.amount * 100)}, currency: 'INR',
-    name: 'Amruni', description: 'Consultation', prefill: { name: ${JSON.stringify(name)}, contact: ${JSON.stringify(phone)} },
+    key: ${js(p.keyId ?? '')}, order_id: ${js(p.orderId)}, amount: ${Math.round(p.amount * 100)}, currency: 'INR',
+    name: 'Amruni', description: ${js(what)}, prefill: { name: ${js(name)}, contact: ${js(phone)} },
     theme: { color: '#A42A5E' },
     handler: function (r) { post({ ok: true, id: r.razorpay_payment_id, sig: r.razorpay_signature }); },
     modal: { ondismiss: function () { post({ ok: false, dismissed: true }); } }
@@ -34,11 +35,11 @@ const html = (p: Payment, name: string, phone: string) => `<!doctype html><html>
   rzp.open();
 </script></body></html>`;
 
-export function PaymentSheet({ visible, payment, name, phone, onPaid, onClose }: {
-  visible: boolean; payment: Payment | null; name: string; phone: string; onPaid: (r: PaidResult) => void; onClose: (reason?: string) => void;
+export function PaymentSheet({ visible, payment, name, phone, what = 'Consultation', onPaid, onClose }: {
+  visible: boolean; payment: Payment | null; name: string; phone: string; what?: string; onPaid: (r: PaidResult) => void; onClose: (reason?: string) => void;
 }) {
   const { c } = useTheme();
-  const source = useMemo(() => (payment ? { html: html(payment, name, phone), baseUrl: 'https://checkout.razorpay.com' } : null), [payment, name, phone]);
+  const source = useMemo(() => (payment ? { html: html(payment, name, phone, what), baseUrl: 'https://checkout.razorpay.com' } : null), [payment, name, phone, what]);
 
   const onMessage = (e: WebViewMessageEvent) => {
     try {
@@ -49,7 +50,7 @@ export function PaymentSheet({ visible, payment, name, phone, onPaid, onClose }:
   };
 
   return (
-    <Sheet visible={visible && !!source} onClose={() => onClose()} title="Pay for your consultation" max={0.92}>
+    <Sheet visible={visible && !!source} onClose={() => onClose()} title="Payment" max={0.92} scroll={false}>
       <View style={{ height: 520, marginTop: 8, borderRadius: 16, overflow: 'hidden', backgroundColor: c.bg }}>
         {source ? (
           <WebView

@@ -1,12 +1,14 @@
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { useTheme } from '@/theme/ThemeProvider';
 import { GUTTER } from '@/theme/tokens';
 import { IconButton } from './IconButton';
 import { ChevronLeft } from './icons';
 import { Text } from './Text';
+import { useSnackbar } from './Snackbar';
 import { COLUMN, useLayout, WIDE } from './layout';
 
 type ScreenProps = {
@@ -53,7 +55,7 @@ export function Screen({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       {...scrollProps}
-      contentContainerStyle={[{ paddingTop: top + (padded ? 8 : 0), paddingBottom: footer ? 16 : below, flexGrow: 1 }, sides, scrollProps?.contentContainerStyle]}
+      contentContainerStyle={[{ paddingTop: top + (padded ? 8 : 0), paddingBottom: footer ? 24 : below, flexGrow: 1 }, sides, scrollProps?.contentContainerStyle]}
     >
       <View style={[column, { flexGrow: 1 }, contentStyle]}>{children}</View>
     </ScrollView>
@@ -61,10 +63,21 @@ export function Screen({
     <View style={[{ flex: 1, paddingTop: top + (padded ? 8 : 0) }, sides]}><View style={[column, { flex: 1 }, contentStyle]}>{children}</View></View>
   );
 
+  const id = useId();
+  const { reserve } = useSnackbar();
+  const [tall, setTall] = useState(0);
+  // Messages sit above this page's button, but only while the page is the one in view.
+  const room = footer ? tall : 0;
+  useFocusEffect(useCallback(() => { reserve(id, room); return () => reserve(id, 0); }, [reserve, id, room]));
+
   const inner = (
     <>
-      <View style={{ flex: 1 }}>{body}</View>
-      {footer ? <View style={[sides, { paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 8 }]}><View style={column}>{footer}</View></View> : null}
+      <View style={{ flex: 1 }}>
+        {body}
+        {/* The same soft edge where the page meets the button below it. */}
+        {scroll && footer ? <LinearGradient pointerEvents="none" colors={[`${background}00`, background]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 20 }} /> : null}
+      </View>
+      {footer ? <View onLayout={(e) => setTall(Math.max(0, Math.round(e.nativeEvent.layout.height - insets.bottom - 8)))} style={[sides, { paddingTop: 4, paddingBottom: Math.max(insets.bottom, 12) + 8 }]}><View style={column}>{footer}</View></View> : null}
     </>
   );
 
@@ -73,6 +86,13 @@ export function Screen({
       <StatusBar style={statusStyle} />
       {/* Edge-to-edge windows are not resized for the keyboard, so both platforms pad for it. */}
       {keyboard ? <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">{inner}</KeyboardAvoidingView> : inner}
+      {/* Scrolled content fades out before the clock and battery instead of running through them. */}
+      {scroll && !bare && insets.top ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+          <View style={{ height: insets.top, backgroundColor: background }} />
+          <LinearGradient colors={[background, `${background}00`]} style={{ height: 14 }} />
+        </View>
+      ) : null}
     </View>
   );
 }

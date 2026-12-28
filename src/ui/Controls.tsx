@@ -108,7 +108,6 @@ export function Field({ label, hint, error, prefix, suffix, multiline, height, s
             minHeight: h, backgroundColor: c.surface, borderColor: error ? c.emergency : focused ? c.brandMid : c.borderStrong,
             borderWidth: 1.5, alignItems: multiline ? 'flex-start' : 'center', paddingVertical: multiline ? 12 : 0,
           },
-          focused && { shadowColor: c.brandMid, shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 0 }, elevation: 0 },
         ]}
       >
         {prefix}
@@ -136,24 +135,28 @@ export function Field({ label, hint, error, prefix, suffix, multiline, height, s
 
 /* ────────────────────────────────── Segmented ─────────────────────────────── */
 
-export function Segmented<T extends string>({ options, value, onChange, label }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label?: string }) {
+export function Segmented<T extends string>({ options, value, onChange, label }: { options: { id: T; label: string }[]; value: T | null; onChange: (v: T) => void; label?: string }) {
   const { c } = useTheme();
   const [w, setW] = useState(0);
-  const seg = w ? (w - 8 - 4 * (options.length - 1)) / options.length : 0;
-  const index = Math.max(0, options.findIndex((o) => o.id === value));
+  // Room follows the length of the words, so "Homeopathy" is not squeezed into a "Yoga" sized slot.
+  const weight = options.map((o) => 5 + o.label.length);
+  const unit = w ? (w - 8 - 4 * (options.length - 1)) / weight.reduce((n, x) => n + x, 0) : 0;
+  const index = options.findIndex((o) => o.id === value);
+  const left = index < 0 ? 0 : weight.slice(0, index).reduce((n, x) => n + x * unit + 4, 0);
+  const wide = index < 0 ? 0 : weight[index] * unit;
   const x = useSharedValue(0);
+  const thick = useSharedValue(0);
   const placed = useRef(false);
   useEffect(() => {
-    if (!seg) return;
-    const to = index * (seg + 4);
-    if (placed.current) x.value = withSpring(to, spring.settle); else { x.value = to; placed.current = true; }
-  }, [index, seg, x]);
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+    if (!wide) return;
+    if (placed.current) { x.value = withSpring(left, spring.settle); thick.value = withSpring(wide, spring.settle); } else { x.value = left; thick.value = wide; placed.current = true; }
+  }, [left, wide, x, thick]);
+  const thumb = useAnimatedStyle(() => ({ width: thick.value, transform: [{ translateX: x.value }] }));
   return (
     <View accessibilityRole="tablist" accessibilityLabel={label} onLayout={(e) => setW(e.nativeEvent.layout.width)}
       style={{ flexDirection: 'row', gap: 4, padding: 4, backgroundColor: c.surface2, borderRadius: 22 }}>
-      {seg ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, width: seg, borderRadius: 18, backgroundColor: c.surface }, thumb]} /> : null}
-      {options.map((o) => {
+      {wide ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 18, backgroundColor: c.surface }, thumb]} /> : null}
+      {options.map((o, i) => {
         const on = o.id === value;
         return (
           <Pressable
@@ -162,7 +165,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
             accessibilityState={{ selected: on }}
             hitSlop={{ top: 6, bottom: 6 }}
             onPress={() => { if (!on) { tap(); onChange(o.id); } }}
-            style={{ flex: 1, minHeight: 40, paddingHorizontal: 4, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' }}
+            style={{ flexGrow: weight[i], flexBasis: 0, minHeight: 40, paddingHorizontal: 2, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' }}
           >
             <Text variant="label" weight={on ? 'bold' : 'semi'} align="center" color={on ? 'ink' : 'inkMuted'} style={{ fontSize: 13.5 }}>{o.label}</Text>
           </Pressable>

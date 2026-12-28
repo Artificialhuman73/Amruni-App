@@ -88,7 +88,9 @@ type State = Data & {
 
 const STORE_KEY = 'amruni_state_v2';
 /** Unsent drafts and per-person device notes. They go when the person signs out. */
-export const DEVICE_KEYS = ['amruni_onboarding', 'amruni_form_drafts', 'amruni_program_days', 'amruni_reminders'];
+export const DEVICE_KEYS = ['amruni_onboarding', 'amruni_form_drafts', 'amruni_journal_draft', 'amruni_last_weather', 'amruni_program_days', 'amruni_cart', 'amruni_reminders', 'amruni_notes_read',
+  // Half-finished self-checks: answers about someone's mind must not outlive their sign-in.
+  ...['phq9', 'gad7', 'epds', 'dass21', 'pcl5', 'cssrs', 'asrm', 'olife', 'vanderbilt', 'hamd', 'srq20', 'menopause'].map((t) => `amruni_screening_${t}`)];
 
 function fromServer(p: MePayload, phone: string | null, prev: Data): Data {
   const stage = prev.prefs.stage ?? stageFromServer(p.user.lifeStage, p.user.dob);
@@ -221,8 +223,8 @@ export const useApp = create<State>((set, get) => {
     },
     patchPrefs: (p) => set({ prefs: { ...get().prefs, ...p } }),
     patchProfile: (p) => { set({ profile: { ...get().profile, ...p }, profileDirty: true }); syncProfileSoon(); },
-    setIntent: (intent) => set({ intent }),
 
+    setIntent: (intent) => set({ intent }),
     completeOnboarding: ({ stage, goals, settings, profile }) => {
       const s = get();
       set({

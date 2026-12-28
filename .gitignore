@@ -1,10 +1,14 @@
 node_modules/
 .expo/
 dist/
-android/
-ios/
+/android/
+/ios/
 *.keystore
 *.jks
 .env
 .env.local
 expo-env.d.ts
+
+# Local module build output
+modules/*/android/build/
+modules/*/android/.gradle/

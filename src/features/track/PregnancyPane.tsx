@@ -158,7 +158,7 @@ export function PregnancyPane() {
             <SectionLabel>Your people</SectionLabel>
             <Text variant="bodySm" color="inkMuted" style={{ marginTop: 6 }}>{contacts.data?.length ? `${contacts.data.length} emergency contact${contacts.data.length === 1 ? '' : 's'} get your SOS alert and can see what you share.` : 'Add a partner or family member to keep them in the loop. They are also who your SOS button reaches.'}</Text>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-              <View style={{ flex: 1 }}><Button label="Share updates" variant="outlined" size="sm" onPress={() => router.push('/care/share')} /></View>
+              <View style={{ flex: 1 }}><Button label="Share updates" variant="outlined" size="sm" onPress={() => router.push('/care')} /></View>
               <View style={{ flex: 1 }}><Button label="Emergency alert" variant="dangerSoft" size="sm" icon={Siren} onPress={() => router.push('/sos')} /></View>
             </View>
           </Card>

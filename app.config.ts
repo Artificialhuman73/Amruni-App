@@ -27,7 +27,7 @@ const config: ExpoConfig = {
     permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'VIBRATE'],
   },
   plugins: [
-    'expo-router',
+    ['expo-router', { sitemap: false }],
     'expo-secure-store',
     'expo-font',
     ['expo-splash-screen', {

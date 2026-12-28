@@ -1,49 +1,52 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Screen } from '@/ui/Screen';
+import { Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
-import { Card, Avatar } from '@/ui/Surface';
-import { Chip, Field, Segmented } from '@/ui/Controls';
+import { Card, Avatar, Group } from '@/ui/Surface';
+import { Button } from '@/ui/Button';
+import { Chip, Field, ListRow, Segmented } from '@/ui/Controls';
+import { ChoiceRow } from '@/ui/Choice';
+import { Sheet } from '@/ui/Sheet';
 import { EmptyState, OfflineBanner, Skeleton } from '@/ui/Feedback';
-import { Check, Search, Stethoscope, Video, WifiOff } from '@/ui/icons';
+import { LinkRow } from '@/ui/Rows';
+import { Check, ChevronDown, HeartPulse, Search, Stethoscope, WifiOff } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAppointments, useDoctors } from '@/features/queries';
-import { doctorName, isPast, isUpcoming, startOf, whenLabel } from '@/lib/appointments';
+import { doctorName, isPast, isUpcoming, minutesOf, startOf, whenLabel } from '@/lib/appointments';
+import { fmt } from '@/lib/dates';
+import { ALLOPATHY, CYCLE_SPECS, SYSTEMS, isCentre, matches, rupees, specLabel, systemOf, type System } from '@/lib/specialty';
+import { useWho } from '@/lib/who';
+import { useLayout } from '@/ui/layout';
 import type { Doctor } from '@/services/endpoints';
 
-/**
- * Doctors the web app lists, shown as the design draws them. "Registration
- * verified" appears only when the server holds a current licence for her; a
- * doctor with none on file is simply shown without the badge. Amruni never
- * claims a verification it cannot point to (SRS FR-030, FR-091).
- */
-const hasCurrentLicence = (d: Doctor) => (d.licences ?? []).some((l) => !l.expired);
-const TRADITIONAL = ['Homeopathy', 'Ayurveda', 'Yoga', 'Reiki'];
+type Sort = 'usual' | 'soon' | 'fee' | 'years';
+const SORTS: { id: Sort; label: string }[] = [{ id: 'usual', label: 'As listed' }, { id: 'soon', label: 'Earliest time' }, { id: 'fee', label: 'Lowest fee' }, { id: 'years', label: 'Most experience' }];
+const years = (d: Doctor) => Number(/\d+/.exec(d.exp)?.[0] ?? 0);
+/** "Tomorrow, 10:30 AM" from the server, as something that sorts. */
+const soon = (d: Doctor) => { const s = d.nextSlot ?? ''; if (!s) return Infinity; const [day, ...rest] = s.split(', '); return (/^today/i.test(day) ? 0 : /^tomorrow/i.test(day) ? 1 : 2) * 1440 + (minutesOf(rest.join(', ')) ?? 0); };
+const by: Record<Sort, (a: Doctor, b: Doctor) => number> = { usual: () => 0, soon: (a, b) => soon(a) - soon(b), fee: (a, b) => a.videoFee - b.videoFee, years: (a, b) => years(b) - years(a) };
 
+/** "Registration checked" shows only when the server holds a current licence. Nothing is claimed that cannot be pointed to. */
 function DoctorCard({ d, onPress }: { d: Doctor; onPress: () => void }) {
   const { c } = useTheme();
-  const verified = hasCurrentLicence(d);
+  const checked = (d.licences ?? []).some((l) => !l.expired);
   return (
-    <Card onPress={onPress} label={`${d.name}, ${d.specialty}`} padded={14}>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Avatar name={d.name} />
+    <Card onPress={onPress} label={`${d.name}, ${specLabel(d.specialty)}, ${rupees(d.videoFee)}`} padded={16}>
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        <Avatar name={d.name} size={56} tone={systemOf(d.specialty) === 'allopathy' ? 'sky' : 'success'} />
         <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <Text variant="titleSm" style={{ flex: 1 }} numberOfLines={1}>{d.name}</Text>
-            <Text variant="label" weight="bold">₹{d.videoFee}</Text>
-          </View>
-          <Text variant="bodySm" color="inkMuted" style={{ marginTop: 2 }}>{d.specialty} · {d.exp}</Text>
-          <Text variant="labelSm" weight="regular" color="inkSubtle" style={{ marginTop: 2 }}>{d.lang.join(', ')}</Text>
-          {verified ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>
-              <Check size={13} color={c.success} strokeWidth={2.8} />
-              <Text variant="labelSm" weight="bold" color="success" style={{ fontSize: 11.5 }}>Registration verified</Text>
-            </View>
-          ) : null}
+          <Text variant="titleSm">{d.name}</Text>
+          <Text variant="bodySm" color="inkMuted">{[specLabel(d.specialty), d.exp].filter(Boolean).join(' · ')}</Text>
+          <Text variant="bodySm" color="inkMuted">{d.lang.join(', ')}</Text>
+          {checked ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}><Check size={14} color={c.success} strokeWidth={2.8} /><Text variant="labelSm" weight="bold" color="success">Registration checked</Text></View> : null}
         </View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.divider }}>
+        <Text variant="bodySm" weight="semi" color={d.nextSlot ? 'successInk' : 'inkMuted'} style={{ flex: 1 }}>{d.nextSlot ? `Next: ${d.nextSlot.replace(/ (AM|PM)$/, (x) => x.toLowerCase())}` : 'No open times'}</Text>
+        <Text variant="body" weight="bold">{rupees(d.videoFee)}</Text>
       </View>
     </Card>
   );
@@ -51,87 +54,104 @@ function DoctorCard({ d, onPress }: { d: Doctor; onPress: () => void }) {
 
 export default function Consult() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ spec?: string }>();
   const { c } = useTheme();
+  const { wide } = useLayout();
   const qc = useQueryClient();
+  const who = useWho();
   const doctors = useDoctors();
   const appts = useAppointments();
   const [q, setQ] = useState('');
-  const [spec, setSpec] = useState('All');
+  const [system, setSystem] = useState<System>('allopathy');
+  const [spec, setSpec] = useState<string | null>(null);
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
-  const [refreshing, setRefreshing] = useState(false);
+  const [sort, setSort] = useState<Sort>('usual');
+  const [lang, setLang] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'spec' | 'sort' | null>(null);
+  const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const specialties = useMemo(() => {
-    const present = new Set((doctors.data ?? []).map((d) => d.specialty));
-    const main = ['Gynaecology', 'Fertility', 'Mental Health', 'Pregnancy', 'Menopause'].filter((s) => present.has(s));
-    const trad = TRADITIONAL.filter((s) => present.has(s));
-    const other = [...present].filter((s) => !main.includes(s) && !trad.includes(s));
-    return ['All', ...main, ...other, ...trad];
-  }, [doctors.data]);
+  // Another screen can send someone here for one specialty.
+  const [asked, setAsked] = useState<string | undefined>();
+  if (params.spec !== asked) {
+    setAsked(params.spec);
+    if (params.spec) { setSystem(systemOf(params.spec)); setSpec(params.spec); setQ(''); }
+  }
+  // Cleared once read, so the same link works a second time.
+  useEffect(() => { if (params.spec) router.setParams({ spec: undefined }); }, [params.spec, router]);
 
-  const shown = useMemo(() => (doctors.data ?? []).filter((d) => {
-    if (spec !== 'All' && d.specialty !== spec) return false;
-    const t = q.trim().toLowerCase();
-    return !t || `${d.name} ${d.specialty} ${d.lang.join(' ')} ${d.bio ?? ''}`.toLowerCase().includes(t);
-  }), [doctors.data, spec, q]);
-
+  const all = useMemo(() => doctors.data ?? [], [doctors.data]);
+  const count = (s: string) => all.filter((d) => d.specialty === s).length;
+  const specs = [...ALLOPATHY, ...new Set(all.map((d) => d.specialty).filter((s) => systemOf(s) === 'allopathy' && !ALLOPATHY.includes(s)))].filter((s) => who.cycles || !CYCLE_SPECS.has(s) || s === 'Fertility');
+  const term = q.trim();
+  const shown = all.filter((d) => (term ? matches(d, term) : systemOf(d.specialty) === system && (!spec || d.specialty === spec)) && (!lang || d.lang.includes(lang)) && (who.cycles || !CYCLE_SPECS.has(d.specialty) || d.specialty === 'Fertility')).sort(by[sort]);
+  const langs = [...new Set(all.flatMap((d) => d.lang))].sort((a, b) => Number(b === 'Kannada') - Number(a === 'Kannada') || a.localeCompare(b));
   const mine = appts.data ?? [];
   const upcoming = mine.filter((a) => isUpcoming(a)).sort((a, b) => (startOf(a)?.getTime() ?? 0) - (startOf(b)?.getTime() ?? 0));
   const past = mine.filter(isPast).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   const list = tab === 'upcoming' ? upcoming : past;
-
-  const refresh = async () => { setRefreshing(true); await qc.invalidateQueries(); setRefreshing(false); };
+  const refresh = async () => { setBusy(true); try { await qc.invalidateQueries(); } finally { setBusy(false); } };
+  const holistic = system === 'holistic';
 
   return (
-    <Screen tabbed scrollProps={{ refreshControl: <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.brand} colors={[c.brand]} /> }}>
+    <Screen tabbed wide scrollProps={{ refreshControl: <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.brand} colors={[c.brand]} />, keyboardShouldPersistTaps: 'handled' }}>
       <View style={{ marginHorizontal: -20, marginTop: -8 }}><OfflineBanner /></View>
-      <View style={{ gap: 14, paddingTop: 12 }}>
-        <Text variant="headline">Consult a specialist</Text>
-
-        {mine.length ? (
-          <View style={{ gap: 10 }}>
-            <Segmented value={tab} onChange={setTab} label="Your appointments" options={[{ id: 'upcoming', label: `Upcoming${upcoming.length ? ` (${upcoming.length})` : ''}` }, { id: 'past', label: 'Past' }]} />
-            {list.length ? list.map((a) => (
-              <Card key={a.appointmentId} padded={14} label={`${doctorName(a)}, ${whenLabel(a)}`}
-                onPress={() => router.push(tab === 'upcoming' ? { pathname: '/waiting/[id]', params: { id: a.appointmentId } } : { pathname: '/summary/[id]', params: { id: a.appointmentId } })}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Avatar name={doctorName(a)} size={44} tone="sky" />
-                  <View style={{ flex: 1 }}>
-                    <Text variant="body" weight="bold">{doctorName(a)}</Text>
-                    <Text variant="bodySm" color="inkSubtle">{tab === 'upcoming' ? whenLabel(a) : `${a.date} · ${a.doctor?.specialty ?? ''}`}</Text>
-                  </View>
-                  {tab === 'upcoming' ? <Video size={20} color={c.brand} /> : <Text variant="label" weight="bold" color="brand">Summary</Text>}
-                </View>
-              </Card>
-            )) : <Text variant="bodySm" color="inkSubtle" style={{ paddingVertical: 4 }}>{tab === 'upcoming' ? 'Nothing coming up.' : 'No past consultations yet.'}</Text>}
-          </View>
-        ) : null}
-
-        <Field value={q} onChangeText={setQ} placeholder="Search by name or concern" accessibilityLabel="Search doctors" prefix={<Search size={18} color={c.inkSubtle} />} returnKeyType="search" height={48} />
-        <View style={{ marginHorizontal: -20 }}>
-          <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
-            {specialties.map((s) => <Chip key={s} kind="filter" label={s} selected={spec === s} onPress={() => setSpec(s)} />)}
-          </Animated.ScrollView>
+      <View style={{ gap: 22, paddingTop: 12 }}>
+        <View style={{ gap: 14 }}>
+          <Text variant="headline" accessibilityRole="header">Find someone to talk to</Text>
+          <Field value={q} onChangeText={setQ} placeholder="Name, concern or language" accessibilityLabel="Search doctors" prefix={<Search size={18} color={c.inkMuted} />} returnKeyType="search" height={50} />
+          {!term ? <Group><LinkRow icon={HeartPulse} tone="brand" title="Not sure who to see?" value="Tell us what is troubling you" onPress={() => router.push('/triage')} last /></Group> : null}
         </View>
 
-        {doctors.isLoading ? (
-          <View style={{ gap: 10 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={108} r={18} />)}</View>
-        ) : doctors.isError && !doctors.data ? (
-          <EmptyState icon={WifiOff} tone="error" title="Doctors couldn't load" body="Check your connection and try again." action="Try again" onAction={() => doctors.refetch()} />
-        ) : shown.length ? (
-          <View style={{ gap: 10 }}>
-            {shown.map((d, i) => (
-              <Animated.View key={d.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(380)}>
-                <DoctorCard d={d} onPress={() => router.push({ pathname: '/doctor/[id]', params: { id: String(d.id) } })} />
-              </Animated.View>
-            ))}
-          </View>
-        ) : (
-          <EmptyState icon={Stethoscope} title="No one matches" body="Try another specialty or a different word." action="Clear filters" onAction={() => { setQ(''); setSpec('All'); }} />
-        )}
+        {mine.length && !term ? (
+          <Section title="Your appointments">
+            {past.length ? <Segmented value={tab} onChange={(t) => { setTab(t); setMore(false); }} label="Your appointments" options={[{ id: 'upcoming', label: `Upcoming${upcoming.length ? ` (${upcoming.length})` : ''}` }, { id: 'past', label: 'Past' }]} /> : null}
+            {list.length ? (
+              <Group>{(more ? list : list.slice(0, 3)).map((a, i, x) => (
+                <ListRow key={a.appointmentId} title={doctorName(a)} minHeight={68} last={i === x.length - 1}
+                  value={tab === 'upcoming' ? whenLabel(a) : `${fmt(a.date, { day: 'numeric', month: 'short', year: 'numeric' })}, ${specLabel(a.doctor?.specialty).toLowerCase()}`}
+                  leading={<Avatar name={doctorName(a)} size={44} tone="sky" />} trailing={<Text variant="label" weight="bold" color="brand">{tab === 'upcoming' ? 'Open' : a.record ? 'Notes' : 'View'}</Text>}
+                  onPress={() => router.push(tab === 'upcoming' ? { pathname: '/waiting/[id]', params: { id: a.appointmentId } } : { pathname: '/summary/[id]', params: { id: a.appointmentId } })} />
+              ))}</Group>
+            ) : <Text variant="body" color="inkMuted">Nothing coming up.</Text>}
+            {list.length > 3 && !more ? <Button label={`Show all ${list.length}`} variant="text" size="md" onPress={() => setMore(true)} /> : null}
+          </Section>
+        ) : null}
 
-        <Text variant="bodySm" color="inkSubtle" align="center" style={{ paddingTop: 6 }}>Doctors give advice and support. In an emergency call 112.</Text>
+        <View style={{ gap: 14 }}>
+          {!term ? <Segmented value={system} onChange={(s) => { setSystem(s); setSpec(null); }} label="Kind of care" options={SYSTEMS} /> : null}
+          {!term && system === 'allopathy' ? <Group><ListRow title={spec ? specLabel(spec) : 'All specialties'} value="Specialty" last onPress={() => setSheet('spec')} trailing={<ChevronDown size={20} color={c.brand} />} /></Group> : null}
+          {!term && holistic ? <View style={{ flexDirection: 'row', gap: 8 }}>{[null, 'Yoga', 'Reiki'].map((s) => <Chip key={s ?? 'all'} kind="filter" label={s ?? 'All'} selected={spec === s} onPress={() => setSpec(s)} />)}</View> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text variant="bodySm" color="inkMuted" style={{ flex: 1 }} accessibilityLiveRegion="polite">{doctors.data ? `${shown.length} ${shown.length === 1 ? 'person' : 'people'}${lang ? ` who speak${shown.length === 1 ? 's' : ''} ${lang}` : ''}` : ' '}</Text>
+            <Chip kind="filter" label={sort === 'usual' && !lang ? 'Sort and filter' : [sort !== 'usual' ? SORTS.find((s) => s.id === sort)!.label : null, lang].filter(Boolean).join(', ')} selected={sort !== 'usual' || !!lang} onPress={() => setSheet('sort')} />
+          </View>
+
+          {doctors.isLoading ? <View style={{ gap: 12 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={142} r={18} />)}</View>
+            : !doctors.data ? <EmptyState icon={WifiOff} tone="error" title="Doctors couldn't load" body="Check your connection and try again." action="Try again" onAction={() => void doctors.refetch()} />
+              : shown.length ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                  {shown.map((d) => <View key={d.id} style={{ width: wide ? '48.5%' : '100%' }}><DoctorCard d={d} onPress={() => (isCentre(d) ? router.push('/samadhana') : router.push({ pathname: '/doctor/[id]', params: { id: d.id } }))} /></View>)}
+                </View>
+              ) : spec && !count(spec) && !term ? <EmptyState icon={Stethoscope} title={`No ${specLabel(spec).toLowerCase()} doctor yet`} body="We are still adding one. Tell us what is troubling you, and we will show who can help today." action="Find who can help" onAction={() => router.push('/triage')} />
+                : <EmptyState icon={Stethoscope} title="No one matches" body="Try another word, or clear the filters." action="Clear" onAction={() => { setQ(''); setSpec(null); setLang(null); }} />}
+          {!term && system !== 'allopathy' ? <Button label={`What is ${system === 'holistic' ? 'yoga and reiki' : system} for?`} variant="text" size="md" onPress={() => (holistic ? router.push('/therapies') : router.push({ pathname: '/therapies/[id]', params: { id: system } }))} /> : null}
+        </View>
+        <Text variant="bodySm" color="inkMuted" align="center">In an emergency, call 112.</Text>
       </View>
+
+      <Sheet visible={sheet === 'spec'} onClose={() => setSheet(null)} title="Specialty">
+        <View style={{ gap: 8 }} accessibilityRole="radiogroup">
+          <ChoiceRow label="All specialties" selected={!spec} onPress={() => { setSpec(null); setSheet(null); }} />
+          {specs.map((s) => { const n = count(s); return <ChoiceRow key={s} label={specLabel(s)} desc={n ? `${n} available` : 'Joining soon'} selected={spec === s} onPress={() => { setSpec(s); setSheet(null); }} />; })}
+        </View>
+      </Sheet>
+      <Sheet visible={sheet === 'sort'} onClose={() => setSheet(null)} title="Sort and filter" footer={<Button label={`Show ${shown.length}`} onPress={() => setSheet(null)} />}>
+        <View style={{ gap: 22 }}>
+          <Section title="Sort by"><View style={{ gap: 8 }} accessibilityRole="radiogroup">{SORTS.map((s) => <ChoiceRow key={s.id} label={s.label} selected={sort === s.id} onPress={() => setSort(s.id)} />)}</View></Section>
+          <Section title="Speaks"><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip kind="filter" label="Any language" selected={!lang} onPress={() => setLang(null)} />{langs.map((l) => <Chip key={l} kind="filter" label={l} selected={lang === l} onPress={() => setLang(l)} />)}</View></Section>
+        </View>
+      </Sheet>
     </Screen>
   );
 }
-

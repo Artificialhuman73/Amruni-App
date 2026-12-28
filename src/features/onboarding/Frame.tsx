@@ -40,8 +40,8 @@ export function Frame({ step, title, sub, children, onNext, next = 'Continue', n
         </View>
         <Text variant="labelSm" color="inkSubtle" style={{ marginLeft: 12, marginRight: 4, color: c.inkSubtle }}>{step} of {STEPS}</Text>
       </View>
-      <Animated.View entering={FadeInDown.duration(380).springify().damping(22)} style={{ marginTop: 20 }}>
-        <Text variant="display">{title}</Text>
+      <Animated.View entering={FadeInDown.duration(320)} style={{ marginTop: 20 }}>
+        <Text variant="display" accessibilityRole="header">{title}</Text>
         {sub ? <Text variant="bodyLg" color="inkMuted" style={{ marginTop: 10 }}>{sub}</Text> : null}
       </Animated.View>
       <View style={{ marginTop: 24 }}>{children}</View>

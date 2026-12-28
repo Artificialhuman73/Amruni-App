@@ -9,5 +9,5 @@ export {
   Pencil, Phone, Pill, Plus, RefreshCw, Search, Send, Settings, Share2, Shield, ShieldCheck, Smile, Sprout, Stethoscope,
   Sun, Trash2, Upload, User, UserPlus, Users, Video, VideoOff, WifiOff, X, Wind, Activity, Scale, BookOpen, FlaskConical,
   Receipt, Landmark, Sparkles, Hand, Siren, LogOut, Star, Languages, Smartphone, Download, Image as ImageIcon, FileUp, Brain,
-  CloudRain, Flame, Sofa, Wallet, Flag, UserX, NotebookPen, Syringe, Footprints, TrendingUp, Utensils, Ban, ClipboardList,
+  CloudRain, Flame, Sofa, Wallet, Flag, UserX, NotebookPen, Syringe, Footprints, TrendingUp, Utensils, Ban, ClipboardList, Milk, Compass, GraduationCap, Headphones, Dumbbell, Bed, Quote, Minus, Package, ShoppingBag,
 } from 'lucide-react-native';

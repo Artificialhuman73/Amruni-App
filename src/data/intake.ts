@@ -42,7 +42,7 @@ export const HOMEOPATHY = {
   specialty: 'Homeopathy',
   minutes: 12,
   intro:
-    'A homeopath prescribes on the whole picture, not the complaint alone — which is why this asks about your sleep and your temperament as well as your symptoms.',
+    'A homeopath prescribes on the whole picture, not the complaint alone, which is why this asks about your sleep and your temperament as well as your symptoms.',
   sections: [
     {
       id: 'complaint',
@@ -93,7 +93,7 @@ export const HOMEOPATHY = {
           kind: 'long',
           label: 'What makes it worse?',
           placeholder: 'Time of day, weather, food, movement, rest, before or during your period…',
-          hint: 'Modalities — what worsens and what relieves — often decide the prescription.',
+          hint: 'What worsens it and what relieves it often decides the prescription.',
         },
         {
           id: 'amelioration',
@@ -118,7 +118,7 @@ export const HOMEOPATHY = {
           id: 'alternating',
           kind: 'long',
           label: 'Does anything take its place when this settles down?',
-          placeholder: 'Some complaints trade off — skin clears and the breathing tightens, for instance.',
+          placeholder: 'Some complaints trade off: skin clears and the breathing tightens, for instance.',
         },
       ],
     },
@@ -159,7 +159,7 @@ export const HOMEOPATHY = {
     {
       id: 'family',
       title: 'Your family',
-      note: 'Blood relatives only — parents, grandparents, brothers and sisters.',
+      note: 'Blood relatives only: parents, grandparents, brothers and sisters.',
       fields: [
         {
           id: 'familyHistory',
@@ -442,7 +442,7 @@ export const AYURVEDA = {
   specialty: 'Ayurveda',
   minutes: 10,
   intro:
-    'Ayurveda treats the person before the complaint. These questions build your prakriti — your constitution — which is what the prescription is fitted to.',
+    'Ayurveda treats the person before the complaint. These questions build your prakriti, or constitution, which is what the prescription is fitted to.',
   sections: [
     {
       id: 'concern',
@@ -476,7 +476,7 @@ export const AYURVEDA = {
           id: 'currentMedicines',
           kind: 'long',
           label: 'Anything you are taking now',
-          placeholder: 'Allopathic, ayurvedic, supplements — all of it, so nothing clashes.',
+          placeholder: 'Allopathic, ayurvedic, supplements: all of it, so nothing clashes.',
           hint: 'Ayurvedic and allopathic medicines can interact. This is the question that prevents it.',
         },
       ],
@@ -571,7 +571,7 @@ export const AYURVEDA = {
     {
       id: 'agni',
       title: 'Digestion',
-      note: 'Agni and koshta — how you digest, and how you eliminate.',
+      note: 'Agni and koshta: how you digest, and how you eliminate.',
       fields: [
         {
           id: 'digestion',

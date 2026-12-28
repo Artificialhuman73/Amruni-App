@@ -1,0 +1,119 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Text } from '@/ui/Text';
+import { Chip, Field } from '@/ui/Controls';
+import { ChoiceRow } from '@/ui/Choice';
+import { Button } from '@/ui/Button';
+import { DateFields } from '@/ui/DateFields';
+import { Sheet } from '@/ui/Sheet';
+import { X, Plus } from '@/ui/icons';
+import { AddDocument } from '@/features/record/AddDocument';
+import { bmiBand, bmiOf } from '@/features/profile/fields';
+import { useHistory } from '@/features/queries';
+import { useApp } from '@/store/app';
+import { fmt } from '@/lib/dates';
+import { optionLabel, type FieldDef } from '@/data/caseHistory';
+
+// The stored answer keeps the clinic's wording, which the web app shares. Only the drawing differs.
+const shown = (o: string) => o.replace(' \u2014 ', ', ');
+
+/** One question, drawn by its kind. Short option lists are chips, long labels are rows. */
+export function FieldView({ f, value, onChange, error, bilingual }: { f: FieldDef; value: unknown; onChange: (v: unknown) => void; error?: string | null; bilingual?: boolean }) {
+  const kn = useApp((s) => s.prefs.language) === 'kn';
+  const opts = (f.options ?? []).map(optionLabel);
+  const list = Array.isArray(value) ? (value as string[]) : [];
+  const toggle = (o: string) => {
+    if (o === f.exclusive) return onChange(list.includes(o) ? [] : [o]);
+    const rest = list.filter((x) => x !== f.exclusive);
+    onChange(rest.includes(o) ? rest.filter((x) => x !== o) : [...rest, o]);
+  };
+  const pick = (o: string) => onChange(value === o && !f.required ? undefined : o);
+  const inline = ['text', 'long', 'number'].includes(f.kind);
+  const label = kn && bilingual && f.sub ? f.sub : f.label;
+
+  return (
+    <View style={{ gap: 10 }}>
+      {!inline ? (
+        <View style={{ gap: 2 }}>
+          <Text variant="body" weight="bold">{label}</Text>
+          {bilingual && f.sub ? <Text variant="bodySm" color="inkMuted">{kn ? f.label : f.sub}</Text> : null}
+          {f.hint ? <Text variant="bodySm" color="inkMuted">{f.hint}</Text> : null}
+        </View>
+      ) : null}
+
+      {f.kind === 'text' ? <Field label={label} hint={f.hint ?? (bilingual ? f.sub : undefined)} value={String(value ?? '')} onChangeText={onChange} placeholder={f.placeholder} maxLength={300} error={error} /> : null}
+      {f.kind === 'long' ? <Field label={label} hint={f.hint ?? (bilingual ? f.sub : undefined)} value={String(value ?? '')} onChangeText={onChange} placeholder={f.placeholder} multiline maxLength={2000} error={error} /> : null}
+      {f.kind === 'number' ? <Field label={label} hint={f.hint} value={value == null ? '' : String(value)} onChangeText={(t) => onChange(t.replace(/[^\d.]/g, '').slice(0, 5) || undefined)} keyboardType="decimal-pad" suffix={f.unit ? <Text variant="body" color="inkMuted">{f.unit}</Text> : undefined} error={error} /> : null}
+
+      {f.kind === 'choice' || f.kind === 'multi' ? (
+        opts.some((o) => o.length > 34) ? (
+          <View style={{ gap: 8 }}>{opts.map((o) => <ChoiceRow key={o} kind={f.kind === 'multi' ? 'multi' : 'single'} label={shown(o)} selected={f.kind === 'multi' ? list.includes(o) : value === o} onPress={() => (f.kind === 'multi' ? toggle(o) : pick(o))} />)}</View>
+        ) : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{opts.map((o) => <Chip key={o} label={shown(o)} selected={f.kind === 'multi' ? list.includes(o) : value === o} onPress={() => (f.kind === 'multi' ? toggle(o) : pick(o))} />)}</View>
+      ) : null}
+
+      {f.kind === 'bool' ? <View style={{ flexDirection: 'row', gap: 8 }}>{[true, false].map((v) => <Chip key={String(v)} label={v ? 'Yes' : 'No'} selected={value === v} onPress={() => onChange(value === v ? undefined : v)} style={{ flex: 1, maxWidth: 160 }} />)}</View> : null}
+      {f.kind === 'scale' ? <Scale f={f} value={value as number | undefined} onChange={onChange} /> : null}
+      {f.kind === 'date' ? <DateFields value={String(value ?? '')} onChange={(v) => onChange(v || undefined)} maxToday /> : null}
+      {f.kind === 'dates' ? <Dates value={list} onChange={onChange} max={f.max ?? 6} /> : null}
+      {f.kind === 'bmi' ? <Bmi value={value as { heightCm?: string; weightKg?: string } | undefined} onChange={onChange} /> : null}
+      {f.kind === 'files' ? <Files /> : null}
+      {error && !inline ? <Text variant="bodySm" color="emergency" accessibilityLiveRegion="polite">{error}</Text> : null}
+    </View>
+  );
+}
+
+/** Numbered steps rather than a slider: exact, one tap, and reachable by every screen reader. */
+function Scale({ f, value, onChange }: { f: FieldDef; value?: number; onChange: (v: unknown) => void }) {
+  const min = f.min ?? 0; const max = f.max ?? 10;
+  const n = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  const rows = n.length > 6 ? [n.slice(0, 6), n.slice(6)] : [n];
+  return (
+    <View style={{ gap: 8 }}>
+      {rows.map((r) => <View key={r[0]} style={{ flexDirection: 'row', gap: 6 }}>{r.map((x) => <Chip key={x} label={String(x)} selected={value === x} onPress={() => onChange(value === x ? undefined : x)} style={{ flex: 1, minWidth: 0, paddingHorizontal: 0 }} />)}{r.length < rows[0].length ? <View style={{ flex: rows[0].length - r.length }} /> : null}</View>)}
+      {f.ends ? <Text variant="bodySm" color="inkMuted">{`${min} is “${f.ends[0].toLowerCase()}”, ${max} is “${f.ends[1].toLowerCase()}”`}</Text> : null}
+    </View>
+  );
+}
+
+function Dates({ value, onChange, max }: { value: string[]; onChange: (v: unknown) => void; max: number }) {
+  const [open, setOpen] = useState(false);
+  const [d, setD] = useState('');
+  const add = () => { if (d) onChange([...new Set([...value, d])].sort().reverse()); setD(''); setOpen(false); };
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {value.map((x) => <Chip key={x} label={fmt(x, { day: 'numeric', month: 'short', year: 'numeric' })} icon={X} selected onPress={() => onChange(value.filter((y) => y !== x))} />)}
+        {value.length < max ? <Chip label="Add a date" icon={Plus} selected={false} onPress={() => setOpen(true)} /> : null}
+      </View>
+      <Sheet visible={open} onClose={() => setOpen(false)} title="A period started on" footer={<Button label="Add" onPress={add} disabled={!d} />}><DateFields value={d} onChange={setD} maxToday autoFocus /></Sheet>
+    </View>
+  );
+}
+
+function Bmi({ value, onChange }: { value?: { heightCm?: string; weightKg?: string }; onChange: (v: unknown) => void }) {
+  const p = useApp((s) => s.profile);
+  const h = value?.heightCm ?? (p.heightCm ? String(p.heightCm) : ''); const w = value?.weightKg ?? (p.weightKg ? String(p.weightKg) : '');
+  const bmi = bmiOf(Number(h), Number(w));
+  const clean = (t: string) => t.replace(/[^\d.]/g, '').slice(0, 5);
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ flex: 1 }}><Field label="Height (cm)" value={h} keyboardType="decimal-pad" onChangeText={(t) => onChange({ heightCm: clean(t), weightKg: w })} /></View>
+        <View style={{ flex: 1 }}><Field label="Weight (kg)" value={w} keyboardType="decimal-pad" onChangeText={(t) => onChange({ heightCm: h, weightKg: clean(t) })} /></View>
+      </View>
+      {bmi ? <Text variant="bodySm" color="inkMuted">{`BMI ${bmi}. ${bmiBand(bmi)} for Indian adults.`}</Text> : null}
+    </View>
+  );
+}
+
+function Files() {
+  const [open, setOpen] = useState(false);
+  const n = useHistory().data?.documents?.length ?? 0;
+  return (
+    <View style={{ gap: 8 }}>
+      {n ? <Text variant="bodySm" color="inkMuted">{`${n} already in your record.`}</Text> : null}
+      <Button label="Add a report" icon={Plus} variant="outlined" size="sm" onPress={() => setOpen(true)} />
+      <AddDocument visible={open} onClose={() => setOpen(false)} />
+    </View>
+  );
+}

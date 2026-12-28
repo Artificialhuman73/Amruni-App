@@ -16,8 +16,10 @@ import { useConsentGate } from '@/features/consent/ConsentGate';
 import { useHistory, useInsurance, qk } from '@/features/queries';
 import { bookingApi, doctorApi, type Payment, type ShareChoice } from '@/services/endpoints';
 import { apiError, statusOf } from '@/services/http';
+import { prettyPhone } from '@/lib/phone';
 import { useApp } from '@/store/app';
 import { fmt } from '@/lib/dates';
+import { rupees, specLabel } from '@/lib/specialty';
 import { confirm, warn } from '@/lib/haptics';
 
 /**
@@ -45,7 +47,7 @@ export default function Book() {
 
   const [reason, setReason] = useState('');
   const [share, setShare] = useState<ShareChoice>({ mode: 'all', categories: [], documentIds: [] });
-  const [anonymous, setAnonymous] = useState(false);
+  const [anonymous, setAnonymous] = useState(useApp.getState().settings.anonymousMode);
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState<Payment | null>(null);
   const pending = useRef<{ appointmentId: string; payment: Payment } | null>(null);
@@ -55,14 +57,17 @@ export default function Book() {
 
   const amount = mode === 'video' ? slot?.price ?? d.videoFee : d.chatFee;
   const mental = d.specialty === 'Mental Health';
-  const effectiveShare: ShareChoice = anonymous ? { mode: 'none' } : share;
+  const hidden = mental && anonymous;
+  const effectiveShare: ShareChoice = hidden ? { mode: 'none' } : share;
   const ready = reason.trim().length >= 3 && (mode === 'chat' || !!slot);
 
   const finish = async (appointmentId: string, details?: { providerPaymentId?: string; signature?: string }, paymentId?: string) => {
+    const testing = pending.current?.payment.provider === 'mock' && amount > 0;
     const appt = await bookingApi.confirmPayment(paymentId ?? pending.current!.payment.paymentId, details);
     await qc.invalidateQueries({ queryKey: qk.appointments });
     pending.current = null;
     confirm();
+    if (testing) snack.show('Test payment. No money was taken.');
     router.replace({ pathname: '/booked/[id]', params: { id: appt.appointmentId ?? appointmentId } });
   };
 
@@ -74,7 +79,7 @@ export default function Book() {
       if (!pending.current) {
         const res = await bookingApi.create({
           mode, slotId: mode === 'video' ? slot!.id : undefined, doctorId: mode === 'chat' ? d.id : undefined,
-          reason: reason.trim(), anonymous: mental ? anonymous : false, historyShare: effectiveShare,
+          reason: reason.trim(), anonymous: hidden, historyShare: effectiveShare,
         });
         pending.current = { appointmentId: res.appointmentId, payment: res.payment };
       }
@@ -90,7 +95,7 @@ export default function Book() {
   };
 
   return (
-    <Screen footer={<Button label={`Pay ₹${amount} and book`} onPress={pay} loading={busy} disabled={!ready} />}>
+    <Screen footer={<Button label={amount > 0 ? `Pay ${rupees(amount)} and book` : 'Book free session'} onPress={pay} loading={busy} disabled={!ready} />}>
       <AppBar title="Book appointment" />
       <View style={{ gap: 20, paddingTop: 8 }}>
         <Card padded={16}>
@@ -98,9 +103,9 @@ export default function Book() {
             <Avatar name={d.name} size={48} />
             <View style={{ flex: 1 }}>
               <Text variant="titleSm">{d.name}</Text>
-              <Text variant="bodySm" color="inkMuted">{d.specialty} · {mode === 'chat' ? 'Instant chat' : 'Video'}</Text>
+              <Text variant="bodySm" color="inkMuted">{specLabel(d.specialty)} · {mode === 'chat' ? 'Instant chat' : 'Video'}</Text>
             </View>
-            <Text variant="title">₹{amount}</Text>
+            <Text variant="title">{rupees(amount)}</Text>
           </View>
           {slot ? <Text variant="label" weight="semi" style={{ marginTop: 12 }}>{fmt(slot.date, { weekday: 'long', day: 'numeric', month: 'long' })} · {slot.time.toLowerCase()}</Text> : null}
         </Card>
@@ -119,7 +124,7 @@ export default function Book() {
           </Card>
         ) : null}
 
-        {!anonymous ? (
+        {!hidden ? (
           <View style={{ gap: 10 }}>
             <SectionLabel>What {d.name} will see</SectionLabel>
             <ShareChooser value={share} onChange={setShare} history={history.data} doctorName={d.name} />
@@ -133,8 +138,8 @@ export default function Book() {
         ) : null}
 
         <Text variant="bodySm" color="inkSubtle">
-          {mode === 'chat' ? 'After you pay, you connect on WhatsApp straight away.' : 'Your slot is reserved for 10 minutes while you pay. Your video link is made the moment payment succeeds.'}
-          {' '}Booked as {user.name ?? 'you'}{phone ? ` · +91 ${phone}` : ''}.
+          {mode === 'chat' ? 'You connect on WhatsApp straight after booking.' : 'We hold your time for 10 minutes. Your video link is made as soon as the booking is complete.'}
+          {hidden ? ' The counsellor sees a nickname.' : ` Booked as ${user.name || 'you'}${phone ? `, ${prettyPhone(phone)}` : ''}.`}
         </Text>
       </View>
 

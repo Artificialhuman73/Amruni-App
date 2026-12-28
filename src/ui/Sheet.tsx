@@ -44,9 +44,9 @@ export function Sheet({ visible, onClose, title, children, max = 0.9, bg, scroll
   const scrollY = useSharedValue(0);
   const base = useSharedValue(0);
 
+  if (visible && !mounted) setMounted(true);
   useEffect(() => {
     if (visible) {
-      setMounted(true);
       scrollY.value = 0;
       y.value = reduce ? 0 : withSpring(0, spring.settle);
       shade.value = withTiming(1, { duration: motion.slow });

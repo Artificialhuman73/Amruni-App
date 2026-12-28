@@ -1,85 +1,61 @@
 import { Linking, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
 import { Screen } from '@/ui/Screen';
+import { Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
-import { Card, SectionLabel } from '@/ui/Surface';
-import { ListRow, Switch } from '@/ui/Controls';
-import { ChevronRight, Lock, MessageCircle, Phone } from '@/ui/icons';
-import { useTheme } from '@/theme/ThemeProvider';
-import { useApp } from '@/store/app';
-import { meApi } from '@/services/endpoints';
+import { Group } from '@/ui/Surface';
+import { LinkRow, Note } from '@/ui/Rows';
+import { BookOpen, ClipboardList, Globe, HandHeart, Lock, MessageCircle, Phone, User } from '@/ui/icons';
+import { useScreenings } from '@/features/queries';
 import { fmt } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
+import { useWho } from '@/lib/who';
 
-/**
- * Help. Support first, scores second. The crisis card is the first thing and
- * is always one tap from a human voice; nothing on this tab shows on Home, on
- * her profile or in a notification, and the screen is blocked from screenshots.
- */
-const TOOLS = [
-  { id: 'phq9', title: 'Mood check · PHQ-9', sub: '9 questions · about 2 minutes' },
-  { id: 'gad7', title: 'Worry check · GAD-7', sub: '7 questions · about 2 minutes' },
-  { id: 'epds', title: 'Post-natal check · EPDS', sub: '10 questions · during or after pregnancy' },
-] as const;
+const call = (n: string) => () => void Linking.openURL(`tel:${n}`);
 
+/** A human voice first, scores second. Blocked from screenshots, and nothing here shows on Home or in a notification. */
 export default function Help() {
   usePrivateScreen();
   const router = useRouter();
-  const { c, dark } = useTheme();
-  const anonymous = useApp((s) => s.settings.anonymousMode);
-  const patchSettings = useApp((s) => s.patchSettings);
-  const stage = useApp((s) => s.prefs.stage);
-  const taken = useQuery({ queryKey: ['screenings'], queryFn: meApi.screenings });
-
-  const last = (tool: string) => taken.data?.find((t) => t.tool === tool);
-  const tools = TOOLS.filter((t) => t.id !== 'epds' || stage === 'pregnancy' || stage === 'postnatal' || last('epds'));
-  const panel = dark ? '#33202B' : '#2A1420';
-
+  const who = useWho();
+  const last = (useScreenings().data ?? []).map((x) => x.createdAt).sort().pop();
+  const ink = '#FBEFF4';
   return (
     <Screen tabbed>
-      <View style={{ gap: 16, paddingTop: 12 }}>
-        <Text variant="headline">How can we help?</Text>
-
-        <View style={{ borderRadius: 20, padding: 18, backgroundColor: panel }}>
-          <Text variant="titleSm" style={{ color: '#F6ECF0' }}>I need to talk to someone now</Text>
-          <Text variant="bodySm" style={{ color: '#D9C6CE', marginTop: 4 }}>Free, confidential, 24 hours. Kannada, English and more.</Text>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-            <View style={{ flex: 1 }}><Button label="Tele-MANAS 14416" icon={Phone} size="md" bg="#F6ECF0" fg="#26121C" onPress={() => Linking.openURL('tel:14416')} /></View>
-            <View style={{ width: 88 }}><Button label="112" size="md" variant="outlined" bg="transparent" fg="#F6ECF0" style={{ borderColor: '#6B4A5A' }} onPress={() => Linking.openURL('tel:112')} /></View>
+      <View style={{ gap: 26, paddingTop: 12 }}>
+        <Text variant="headline" accessibilityRole="header">You are not alone</Text>
+        <View style={{ borderRadius: 26, padding: 22, backgroundColor: '#3A1828' }}>
+          <Text variant="headline" style={{ color: ink, fontSize: 25, lineHeight: 31 }}>Talk to someone now</Text>
+          <Text variant="body" style={{ color: '#E3CDD7', marginTop: 6 }}>Tele-MANAS is free and open day and night, in Kannada, English and more.</Text>
+          <View style={{ gap: 10, marginTop: 20 }}>
+            <Button label="Call 14416" icon={Phone} bg={ink} fg="#3A1828" onPress={call('14416')} />
+            <Button label="In danger? Call 112" size="md" variant="outlined" bg="transparent" fg={ink} style={{ borderColor: '#8A6274' }} onPress={call('112')} />
           </View>
-          <Text variant="label" weight="bold" style={{ color: '#F2B9C6', marginTop: 12, paddingVertical: 6 }} onPress={() => Linking.openURL('tel:08046110007')} accessibilityRole="link">NIMHANS helpline · 080-46110007</Text>
         </View>
-
-        <Card padded={16}>
-          <ListRow title="Talk to a counsellor" value="Samadhana Center · about 10 minutes · Kannada and English" onPress={() => router.push('/samadhana')} last
-            leading={<View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.mauveSoft, alignItems: 'center', justifyContent: 'center' }}><MessageCircle size={22} color={c.mauve} /></View>}
-            trailing={<ChevronRight size={18} color={c.inkSubtle} />} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, padding: 12, borderRadius: 12, backgroundColor: c.bg }}>
-            <View style={{ flex: 1 }}>
-              <Text variant="label" weight="bold">Anonymous mode</Text>
-              <Text variant="bodySm" color="inkMuted">The counsellor sees a nickname, not your name or number.</Text>
-            </View>
-            <Switch label="Anonymous mode" value={anonymous} onChange={(v) => patchSettings({ anonymousMode: v })} />
-          </View>
-        </Card>
-
-        <View style={{ gap: 8 }}>
-          <SectionLabel>Check in with yourself</SectionLabel>
-          <Card padded={false} style={{ paddingHorizontal: 14 }}>
-            {tools.map((t, i) => {
-              const l = last(t.id);
-              return <ListRow key={t.id} title={t.title} value={l ? `${t.sub.split(' · ')[1] ?? ''} · last taken ${fmt(l.createdAt.slice(0, 10))}` : t.sub} minHeight={64}
-                onPress={() => router.push({ pathname: '/screening/[tool]', params: { tool: t.id } })} last={i === tools.length - 1} trailing={<ChevronRight size={18} color={c.inkSubtle} />} />;
-            })}
-          </Card>
-        </View>
-
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Lock size={16} color={c.inkSubtle} style={{ marginTop: 2 }} />
-          <Text variant="bodySm" color="inkSubtle" style={{ flex: 1 }}>Nothing on this tab shows on Home, on your profile, or in notifications. These checks are screening tools, not a diagnosis.</Text>
-        </View>
+        <Section title="Talk it through">
+          <Group>
+            <LinkRow icon={MessageCircle} tone="mauve" title="Free counselling" value="Samadhana Center, by video or chat" onPress={() => router.push('/samadhana')} />
+            <LinkRow icon={User} tone="sky" title="Psychiatric consultation" value="See a mental health doctor" onPress={() => router.navigate({ pathname: '/(app)/(tabs)/consult', params: { spec: 'Mental Health' } })} />
+            <LinkRow icon={HandHeart} tone="brand" title="Community" value="People who have been there" onPress={() => router.push('/community')} last />
+          </Group>
+        </Section>
+        <Section title="Understand how you feel">
+          <Group>
+            <LinkRow icon={ClipboardList} tone="brand" title="Self-checks" value={last ? `Last one on ${fmt(last.slice(0, 10), { day: 'numeric', month: 'short' })}` : 'Mood, worry, stress and more'} onPress={() => router.push('/checks')} />
+            <LinkRow icon={BookOpen} tone="sky" title="Is it sadness, or depression?" value="3 minutes to read" onPress={() => router.push({ pathname: '/learn/[id]', params: { id: 'low-mood' } })} last />
+          </Group>
+        </Section>
+        <Section title="More helplines">
+          <Group>
+            <LinkRow icon={Phone} title="Vandrevala Foundation" value="9999 666 555, day and night" onPress={call('+919999666555')} />
+            <LinkRow icon={Phone} title="NIMHANS" value="080 4611 0007" onPress={call('08046110007')} />
+            {who.gender !== 'male' ? <LinkRow icon={Phone} title="Women's helpline" value="181, if you are not safe at home" onPress={call('181')} /> : null}
+            <LinkRow icon={Phone} title="Childline" value="1098, for anyone under 18" onPress={call('1098')} />
+            <LinkRow icon={Globe} title="NIMHANS website" value="Opens in your browser" onPress={() => void Linking.openURL('https://nimhans.ac.in')} last />
+          </Group>
+        </Section>
+        <Note icon={Lock}>Nothing you do here shows on Home or in a notification.</Note>
       </View>
     </Screen>
   );

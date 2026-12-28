@@ -21,8 +21,8 @@ export const CONSENTS: ConsentDef[] = [
   { purpose: 'account', title: 'Run my account', body: 'Your number, name and birth date, to sign you in and keep your record.', required: true },
   { purpose: 'health_data', title: 'Process my health details', body: "Cycles, symptoms, moods and history, encrypted before they're stored.", required: true },
   { purpose: 'teleconsultation', title: 'Teleconsultation', body: 'Share what you choose with the doctor you book, and meet by video or chat.', moment: 'booking' },
-  { purpose: 'assessment', title: 'Screening with models', body: 'Score your answers with Amruni\'s screening model. Results are support, never a diagnosis.', moment: 'screening' },
-  { purpose: 'research', title: 'Help improve screening models', body: 'De-identified answers, reviewed by our clinical board. Off unless you turn it on.' },
+  { purpose: 'assessment', title: 'Self-checks', body: 'Score your answers and keep the result in your record. Results are support, never a diagnosis.', moment: 'screening' },
+  { purpose: 'research', title: 'Help improve screening models', body: 'Your answers without your name. Off unless you turn it on.' },
   { purpose: 'analytics', title: 'Anonymous usage insights', body: 'Which screens are used. Never what you enter.' },
   { purpose: 'sharing', title: 'Share with a doctor, clinic or camp', body: 'Asked each time, showing exactly what will be shared and with whom.', moment: 'sharing' },
 ];
