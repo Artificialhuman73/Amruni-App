@@ -77,7 +77,7 @@ export default function ProgramPage() {
             <IconTile icon={rest ? CircleCheck : ICON[task.kind]} tone={rest ? 'success' : 'brand'} size={48} />
             <Text variant="body" color="inkMuted" style={{ flex: 1 }}>{rest ? 'Done for today' : `Day ${show}${task.minutes ? `, about ${task.minutes} min` : ''}`}</Text>
           </View>
-          {rest ? <View style={{ alignItems: 'center', gap: 4, marginTop: 12 }}><Bloom value={-1 + (4 * n) / p.days} size={132} live /><Text variant="bodySm" color="inkMuted" align="center">It opens a little more with every day you do.</Text></View> : null}
+          {rest ? <View style={{ alignItems: 'center', gap: 4, marginTop: 12 }}><Bloom value={(3 * n) / p.days} size={132} live /><Text variant="bodySm" color="inkMuted" align="center">It opens a little more with every day you do.</Text></View> : null}
           <Text variant="headline" style={{ marginTop: 16 }}>{task.title}</Text>
           <Text variant="bodyLg" color="inkMuted" style={{ marginTop: 8 }}>{task.body}</Text>
           {!rest && task.kind === 'write' ? <View style={{ marginTop: 16 }}><Button label="Open my journal" variant="tonal" size="md" onPress={() => router.push('/journal/write')} /></View> : null}
