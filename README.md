@@ -26,6 +26,10 @@ EXPO_PUBLIC_API_URL=http://10.0.2.2:4000/api AMRUNI_DEV_CLEARTEXT=1 npx expo run
 
 Please test with a local server and made-up data, not real people's details.
 
+## Server and website
+
+`backend/` holds the FastAPI server (`backend/server`) and the patient, doctor and admin websites (`backend/amruni-app`). It is a copy of the work in the Amruni-Internship repo, plus everything this app needs that is not in that repo's main yet. The two training datasets are left out: put them in `backend/server/datasets/` to have cycle prediction and PCOS screening trained on them. See `backend/server/README.md` to run it.
+
 ## Where things are
 
 | Path | What is there |
