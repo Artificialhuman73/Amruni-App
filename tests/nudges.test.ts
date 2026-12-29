@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, diffDays } from '../src/lib/dates.ts';
-import { GENTLE, GOODBYE, PLAYFUL, planNudges, WEEKLY, type Nudge } from '../src/lib/nudges.ts';
+import { TOOLS } from '../src/data/tools.ts';
+import { GENTLE, GOODBYE, PLAYFUL, heavyCheck, planNudges, WEEKLY, type Nudge } from '../src/lib/nudges.ts';
 import { KN } from '../src/data/kn.ts';
 
 const today = '2026-12-29'; // a Tuesday
@@ -32,7 +33,14 @@ test('nudges: ignored, they thin out, say goodbye and stop', () => {
 test('nudges: no line twice running, and none are jokes after a hard day', () => {
   const all = plan(nudge('daily'));
   all.slice(1).forEach((x, i) => { if (x.body !== WEEKLY) assert.notEqual(x.body, all[i].body); });
-  assert.ok(plan(nudge('daily'), [], { low: true }).slice(0, 3).every((x) => GENTLE.includes(x.body)));
+  assert.ok(plan(nudge('daily'), [], { low: true }).every((x) => GENTLE.includes(x.body)));
+});
+test('nudges: the hardest answers to a self-check count as a hard time, the lightest do not', () => {
+  for (const id of ['phq9', 'gad7', 'epds', 'dass21', 'pcl5', 'srq20', 'cssrs']) {
+    const t = TOOLS.find((x) => x.id === id)!;
+    const run = (pick: (v: number[]) => number) => { const r = t.result(t.items.map((q: any) => pick((q.options ?? t.options).map((o: any) => o.value)))); return heavyCheck({ tool: id, score: r.score, summary: r.summary }); };
+    assert.ok(run((v) => Math.max(...v)), id); assert.ok(!run((v) => Math.min(...v)), id);
+  }
 });
 test('nudges: a lock screen gives nothing away, and every line has its Kannada', () => {
   for (const s of [...PLAYFUL, ...GENTLE, WEEKLY, GOODBYE]) {
