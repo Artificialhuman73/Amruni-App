@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { movedOn } from '../src/data/known.ts';
 import { answered, askAgain, carryOver, fieldsFor, formForSpecialty, FORMS, optionLabel, redFlagged, sectionsFor, selfHarmFlag, type Answers, type Ctx } from '../src/data/caseHistory.ts';
 
 const woman: Ctx = { cycles: true, gender: 'female', age: 32, periods: 'yes' };
@@ -55,4 +56,11 @@ test('Last answers on a new visit: what goes out of date is dropped and asked ag
     if (f.sections.some((s) => s.id === 'safety')) assert.equal(parts[0], 'safety', `${f.id}: emergencies come first`);
     assert.ok(Object.keys(a).length > 3, `${f.id}: the history itself stays`);
   }
+});
+
+test('Last answers never carry an old medicine list past a newer one', () => {
+  const known = { medsNow: { value: 'Metformin 500 mg', from: 'x' }, periodState: { value: 'Pregnant now', from: 'x' } };
+  assert.deepEqual(movedOn({ medsNow: 'Iron tablets', periodState: 'Regular' }, known), ['medsNow', 'periodState']);
+  assert.deepEqual(movedOn({ medsNow: 'Metformin 500 mg', medAllergy: 'Penicillin' }, known), []);
+  assert.deepEqual(movedOn({}, known), [], 'nothing said last time is simply filled in');
 });

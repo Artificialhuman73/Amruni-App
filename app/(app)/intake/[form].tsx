@@ -17,7 +17,7 @@ import { FormPicture, FormThumb } from '@/features/forms/FormList';
 import { FieldView } from '@/features/forms/FieldView';
 import { useConsentGate } from '@/features/consent/ConsentGate';
 import { askAgain, carryOver, answered, dangerIn, fieldsFor, formById, sectionsFor, selfHarmFlag, showAnswer, VERSION, type Answers, type Ctx, type Danger } from '@/data/caseHistory';
-import { fillIn, knownFor, sourceOf, type Known } from '@/data/known';
+import { fillIn, knownFor, movedOn, sourceOf, type Known } from '@/data/known';
 import { useHistory, useMeds, usePredictions } from '@/features/queries';
 import { DOSHA, needsSupport, scorePrakriti } from '@/data/intake';
 import { srqResult, SRQ_BANDS } from '@/data/counselling';
@@ -80,6 +80,8 @@ export default function Intake() {
   const [changing, setChanging] = useState(false);
   // Parts still to be asked again when last time's answers are used for a new visit.
   const [due, setDue] = useState<string[]>([]);
+  // The start page opens in front of whoever is near, so private answers wait for a tap.
+  const [bare, setBare] = useState(false);
   const [draft, setDraft] = useState<Drafts[string] | null>(null);
   const last = useQuery({ queryKey: ['intake-latest', id], queryFn: () => intakeApi.latest(id), enabled: !!form, retry: 1 });
   const earlier = last.data?.answers && Object.keys(last.data.answers).length ? last.data : null;
@@ -124,7 +126,9 @@ export default function Intake() {
   // Last time's answers, for this visit: ask what may have changed since, then read it all back.
   const reuse = async (old: Answers) => {
     if (!(await gate.ensure())) return;
-    const a = carryOver(old); const list = sectionsFor(form, a, ctx); const again = askAgain(form, a, ctx);
+    const a = carryOver(old); const stale = movedOn(a, known); for (const x of stale) delete a[x];
+    const list = sectionsFor(form, a, ctx); const now = askAgain(form, a, ctx);
+    const again = list.filter((x) => now.includes(x.id) || x.fields.some((f) => stale.includes(f.id))).map((x) => x.id);
     setSkipped([]); setOpened([]); setAnswers(fillIn(list.filter((x) => again.includes(x.id)), a, ctx, known)); setDue(again); setChanging(again.length > 0);
     goTo(again.length ? list.findIndex((x) => x.id === again[0]) : list.length);
   };
@@ -198,6 +202,9 @@ export default function Intake() {
     );
   }
 
+  const all = earlier ? calm(earlier.answers) : {};
+  const open = Object.fromEntries(Object.entries(all).filter(([k]) => k !== 'redFlags' && !hidden.has(k)));
+  const covered = Object.keys(all).some((k) => !(k in open) && answered(all[k]));
   if (step < 0) return (
     <Page title={form.label} intro={earlier ? undefined : form.intro} footer={(
       <View style={{ gap: 8 }}>
@@ -223,7 +230,8 @@ export default function Intake() {
       )}
       {earlier ? (
         <>
-          <AnswerList formId={form.id} answers={calm(earlier.answers)} />
+          <AnswerList formId={form.id} answers={bare ? calm(earlier.answers) : open} />
+          {!bare && covered ? <Button label="Show private answers" variant="tonal" size="md" onPress={() => setBare(true)} /> : null}
           <Text variant="body" color="inkMuted">Use these answers and we ask again only what may be different now. You can change any part before it is sent.</Text>
         </>
       ) : null}

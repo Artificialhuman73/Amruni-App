@@ -108,3 +108,8 @@ export function fillIn(sections: SectionDef[], a: Answers, c: Ctx, known: Known)
 
 /** Where an answer came from, for as long as it is still the one we filled in. */
 export const sourceOf = (known: Known, id: string, v: unknown): string | undefined => (known[id] && JSON.stringify(known[id].value) === JSON.stringify(v) ? known[id].from : undefined);
+
+/** What a doctor must not read an old version of. */
+const FRESH = ['medsNow', 'currentMedicines', 'medAllergy', 'periodState'];
+/** Last time's answers that the app now knows better: these are filled in anew and shown again before anything is sent. */
+export const movedOn = (a: Answers, known: Known): string[] => FRESH.filter((id) => known[id] && answered(a[id]) && JSON.stringify(a[id]) !== JSON.stringify(known[id].value));
