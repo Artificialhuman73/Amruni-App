@@ -9,7 +9,8 @@ import { Button } from '@/ui/Button';
 import { BloomTick } from '@/ui/BloomTick';
 import { Card } from '@/ui/Surface';
 import { Pair } from '@/ui/Rows';
-import { BeforeVisit } from '@/features/consult/BeforeVisit';
+import { FormPicture } from '@/features/forms/FormList';
+import { BeforeVisit, useVisitForm } from '@/features/consult/BeforeVisit';
 import { rupees } from '@/lib/specialty';
 import { useTheme } from '@/theme/ThemeProvider';
 import { bookingApi } from '@/services/endpoints';
@@ -23,6 +24,10 @@ export default function Booked() {
   const { c } = useTheme();
   const { data: a, isError } = useQuery({ queryKey: ['appointment', id], queryFn: () => bookingApi.get(id) });
 
+  const { form, done, known } = useVisitForm(a);
+  const ask = !!a && known && !done;
+  const fill = () => router.push({ pathname: '/intake/[form]', params: { form: form.id, appointmentId: id } });
+
   const qc = useQueryClient();
   // The doctor's page is still open underneath, and must not offer this time again.
   useEffect(() => { void qc.invalidateQueries({ queryKey: ['slots'] }); }, [qc]);
@@ -30,24 +35,34 @@ export default function Booked() {
   return (
     <Screen bg={c.bgSoft} footer={(
       <View style={{ gap: 8 }}>
-        {a && !startOf(a) ? <Button label="Open the chat" onPress={() => router.replace({ pathname: '/waiting/[id]', params: { id } })} /> : <Button label="Done" onPress={() => router.replace('/(app)/(tabs)')} />}
+        {ask ? <Button label="Fill my health form" onPress={fill} /> : null}
+        {a && !startOf(a) ? <Button label="Open the chat" variant={ask ? 'outlined' : 'filled'} onPress={() => router.replace({ pathname: '/waiting/[id]', params: { id } })} /> : <Button label={ask ? 'Skip for now' : 'Done'} variant={ask ? 'text' : 'filled'} onPress={() => router.replace('/(app)/(tabs)')} />}
       </View>
     )}>
       <View style={{ flex: 1, alignItems: 'center', paddingTop: 16 }}>
         <BloomTick label="Booking confirmed" />
         <Animated.View entering={FadeInDown.delay(900).duration(500)} style={{ alignItems: 'center' }}>
-          <Text variant="display" style={{ marginTop: 12 }}>You're booked</Text>
+          <Text variant="display" align="center" style={{ marginTop: 12 }}>You're booked</Text>
           {a ? <Text variant="bodyLg" color="inkMuted" align="center" style={{ marginTop: 8 }}>{whenLabel(a)}{'\n'}with {doctorName(a)}</Text> : isError ? <Text variant="bodyLg" color="inkMuted" align="center" style={{ marginTop: 8 }}>The details are in Consult.</Text> : null}
         </Animated.View>
         {a ? (
           <Animated.View entering={FadeInDown.delay(1050).duration(500)} style={{ alignSelf: 'stretch', gap: 12, marginTop: 20 }}>
+            {ask ? (
+              <View style={{ gap: 14, marginBottom: 12 }}>
+                <View style={{ gap: 4 }}>
+                  <Text variant="title" accessibilityRole="header">While you wait, tell your story</Text>
+                  <Text variant="body" color="inkMuted">{`The questions fit this visit, and your answers are read before you meet. About ${form.minutes} minutes.`}</Text>
+                </View>
+                <FormPicture id={form.id} />
+              </View>
+            ) : null}
             <Card padded={16}>
               <Pair label="Paid" value={rupees(a.amount)} strong />
               {a.date ? <Pair label="Date" value={fmt(a.date, { weekday: 'long', day: 'numeric', month: 'long' })} /> : null}
               <Pair label="Reference" value={a.appointmentId.slice(-10).toUpperCase()} />
             </Card>
             <View style={{ height: 4 }} />
-            <BeforeVisit a={a} />
+            <BeforeVisit a={a} asked={ask} />
           </Animated.View>
         ) : null}
       </View>

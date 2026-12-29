@@ -15,8 +15,8 @@ import { usePrivateScreen } from '@/lib/privacy';
 import { useApp } from '@/store/app';
 
 const STEPS = [
-  ['Tell us a little, if you like', 'Ten minutes, in Kannada and English. Skip anything you want to.'],
   ['Pick a time', 'Video or chat. You can use a nickname.'],
+  ['Tell us a little, if you like', 'Ten minutes, in Kannada and English. Skip anything you want to.'],
   ['Talk', 'A trained counsellor listens first. You decide what happens next.'],
 ];
 export default function Samadhana() {
@@ -40,7 +40,7 @@ export default function Samadhana() {
         ))}</View>
       </Section>
       <Group>
-        <LinkRow icon={ClipboardList} tone="mauve" title={filled ? 'Update my answers' : 'Answer a few questions first'} value={filled ? `Sent ${fmt(dayFrom(filled), { day: 'numeric', month: 'short', year: 'numeric' })}` : 'ಕನ್ನಡ and English, about 10 minutes'} onPress={() => router.push({ pathname: '/intake/[form]', params: { form: 'counselling' } })} />
+        {filled ? <LinkRow icon={ClipboardList} tone="mauve" title="Update my answers" value={`Sent ${fmt(dayFrom(filled), { day: 'numeric', month: 'short', year: 'numeric' })}`} onPress={() => router.push({ pathname: '/intake/[form]', params: { form: 'counselling' } })} /> : null}
         <SwitchRow title="Stay anonymous" desc="The counsellor sees a nickname, not your name or number." value={anonymous} onChange={(v) => patch({ anonymousMode: v })} last />
       </Group>
       <Section title="Need someone now?">
