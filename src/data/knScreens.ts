@@ -1103,6 +1103,12 @@ export const KN_SCREENS: Record<string, string> = {
   'Skip for now': 'ಸದ್ಯಕ್ಕೆ ಬಿಡಿ',
   'Fill my health form': 'ನನ್ನ ಆರೋಗ್ಯ ಫಾರ್ಮ್ ತುಂಬುತ್ತೇನೆ',
   'While you wait, tell your story': 'ಕಾಯುವಾಗ, ನಿಮ್ಮ ವಿವರ ಹೇಳಿ',
+  'Use my last answers': 'ನನ್ನ ಹಿಂದಿನ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ',
+  'Fill it newly': 'ಹೊಸದಾಗಿ ತುಂಬುತ್ತೇನೆ',
+  'Same as last time?': 'ಹಿಂದಿನ ಬಾರಿಯಂತೆಯೇ ಇದೆಯೇ?',
+  'Use your last answers, or fill it newly.': 'ಹಿಂದಿನ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ, ಅಥವಾ ಹೊಸದಾಗಿ ತುಂಬಿ.',
+  'You have filled this form before. Use those answers for this visit, or fill it newly.': 'ಈ ಫಾರ್ಮ್ ಅನ್ನು ನೀವು ಮೊದಲು ತುಂಬಿದ್ದೀರಿ. ಈ ಭೇಟಿಗೆ ಅದೇ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ, ಅಥವಾ ಹೊಸದಾಗಿ ತುಂಬಿ.',
+  'If little has changed, use those answers. We ask again only what may be different now, and you read it all before it is sent.': 'ಹೆಚ್ಚು ಬದಲಾಗಿಲ್ಲದಿದ್ದರೆ ಅದೇ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ. ಈಗ ಬೇರೆಯಾಗಿರಬಹುದಾದದ್ದನ್ನು ಮಾತ್ರ ಮತ್ತೆ ಕೇಳುತ್ತೇವೆ. ಕಳುಹಿಸುವ ಮೊದಲು ನೀವು ಎಲ್ಲವನ್ನೂ ಓದಿ ನೋಡಬಹುದು.',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */
