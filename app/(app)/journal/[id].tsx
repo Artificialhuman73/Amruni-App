@@ -19,7 +19,7 @@ import { useLayout, COLUMN } from '@/ui/layout';
 import { useSnackbar } from '@/ui/Snackbar';
 import { Bloom } from '@/ui/bloom/Bloom';
 import { labelOf, washOf } from '@/ui/bloom/bloomMath';
-import { journalApi, type JournalEntry } from '@/services/endpoints';
+import { journalApi, type Held, type JournalEntry } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { qk, useCommunityTags, useJournal } from '@/features/queries';
 import { describeContext } from '@/features/journal/context';
@@ -29,6 +29,7 @@ import { WeatherScene } from '@/features/journal/WeatherScene';
 import { IdentityWarning, useIdentityGuard } from '@/features/community/identity';
 import { tagLabel } from '@/features/community/tags';
 import { HeldBack } from '@/features/community/HeldBack';
+import { isUnkind } from '@/lib/kind';
 import { fmt, timeLabel } from '@/lib/dates';
 import { useSpoken } from '@/lib/i18n';
 import { fam } from '@/theme/type';
@@ -101,15 +102,16 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
       await journalApi.update(entry.id, { date: entry.date, text: entry.text, tags: entry.tags, moodLogId: entry.moodLogId ?? null, context: entry.context ?? {}, bringToAppointment: p.bringToAppointment ?? !!entry.bringToAppointment });
     } catch (e) { put(entry); snack.show(apiError(e, 'Could not change that. Try again.')); }
   };
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState<Held | null>(null);
   const publish = async () => {
+    if (isUnkind(entry.text)) { setShare(false); setHeld('unkind'); return; }
     setBusy(true);
     try {
       const post = await journalApi.share(entry.id, anonymous);
       await qc.invalidateQueries({ queryKey: qk.journal }); void qc.invalidateQueries({ queryKey: ['feed'] });
       setShare(false); confirm();
       // The safety check held it: help first, as it is for a post written in Community.
-      if (post.published === false) setHeld(true);
+      if (post.published === false) setHeld(post.heldFor ?? 'care');
       else router.push({ pathname: '/community/[id]', params: { id: post.id } });
     } catch (e) { snack.show(apiError(e, 'Could not share this. Try again.')); } finally { setBusy(false); }
   };
@@ -212,7 +214,7 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
           </View>
         )}
       </Sheet>
-      <HeldBack visible={held} onClose={() => setHeld(false)} />
+      <HeldBack why={held} onClose={() => setHeld(null)} />
       <Sheet visible={remove} onClose={() => setRemove(false)} title="Delete this entry?">
         <View style={{ gap: 10 }}>
           <Text variant="body" color="inkMuted">{entry.sharedAsPostId ? 'It will be gone for good. The copy you shared stays in the community.' : 'It will be gone for good.'}</Text>

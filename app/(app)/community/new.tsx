@@ -11,11 +11,12 @@ import { SwitchRow } from '@/ui/Rows';
 import { IconButton } from '@/ui/IconButton';
 import { Plus, X } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
-import { communityApi } from '@/services/endpoints';
+import { communityApi, type Held } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { useCommunityTags } from '@/features/queries';
 import { usePostActions } from '@/features/community/feed';
 import { HeldBack } from '@/features/community/HeldBack';
+import { isUnkind } from '@/lib/kind';
 import { IdentityWarning, useIdentityGuard } from '@/features/community/identity';
 import { useWho } from '@/lib/who';
 import { tagLabel, tagsFor } from '@/features/community/tags';
@@ -44,7 +45,7 @@ export default function NewPost() {
   const [tags, setTags] = useState<string[]>(tag ? [tag] : []);
   const [anonymous, setAnonymous] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState<Held | null>(null);
   const [guard, setGuard] = useState(true);
   const [leave, setLeave] = useState<(() => void) | null>(null);
 
@@ -54,10 +55,11 @@ export default function NewPost() {
   usePreventRemove(guard && !!text.trim() && !busy, ({ data }) => setLeave(() => () => { setGuard(false); requestAnimationFrame(() => nav.dispatch(data.action)); }));
 
   const post = async () => {
+    if (isUnkind(text, ...(type === 'poll' ? filled : []))) { setHeld('unkind'); return; }
     setBusy(true);
     try {
       const p = await communityApi.create({ type, text: text.trim(), tags, pollOptions: type === 'poll' ? filled : [], isAnonymous: anonymous, replyToId: null });
-      if (p.published === false) { setBusy(false); setHeld(true); return; }
+      if (p.published === false) { setBusy(false); setHeld(p.heldFor ?? 'care'); return; }
       confirm(); setGuard(false); void act.refresh();
       snack.show('Your post is up.');
       // Someone who went back while it was being sent is already where they want to be.
@@ -99,7 +101,7 @@ export default function NewPost() {
       <Text variant="bodySm" color="inkMuted">Be kind, and leave out names and phone numbers. Advice here is from members, not doctors.</Text>
 
       <Sheet visible={id.asking} onClose={id.cancel} title="You're about to post as yourself"><IdentityWarning onConfirm={id.confirm} onCancel={id.cancel} /></Sheet>
-      <HeldBack visible={held} onClose={() => setHeld(false)} />
+      <HeldBack why={held} onClose={() => setHeld(null)} />
       <Sheet visible={!!leave} onClose={() => setLeave(null)} title="Leave without posting?">
         <View style={{ gap: 10 }}><Text variant="body" color="inkMuted">What you wrote will be lost.</Text><Button label="Keep writing" onPress={() => setLeave(null)} /><Button label="Leave" variant="outlined" size="md" onPress={() => leave?.()} /></View>
       </Sheet>

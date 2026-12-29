@@ -204,12 +204,15 @@ export const journalApi = {
 
 /* ─────────────────────────────── community ─────────────────────────────── */
 
+export type Held = 'care' | 'unkind';
 export type Post = {
   id: string; displayName: string; isAnonymous: boolean; isMine: boolean; tags: string[]; type: 'text' | 'poll'; text: string;
   poll: { label: string; votes: number }[] | null; myVote: number | null; replyToId: string | null;
   likeCount: number; likedByMe: boolean; replyCount: number; createdAt: string;
   /** False when the safety check held the post back. Older servers do not say. */
   published?: boolean;
+  /** Why it was held: the writer may need help, or it is aimed at somebody. */
+  heldFor?: Held | null;
 };
 export type CommunityTag = { id: string; label: string; restricted?: boolean };
 
