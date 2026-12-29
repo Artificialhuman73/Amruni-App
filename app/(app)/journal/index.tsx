@@ -12,6 +12,7 @@ import { MoodMark } from '@/ui/bloom/MoodMark';
 import { labelOf } from '@/ui/bloom/bloomMath';
 import { useCommunityTags, useJournal } from '@/features/queries';
 import { tagLabel } from '@/features/community/tags';
+import { SkyThumb } from '@/features/journal/SkyCard';
 import { PROSE } from '@/features/journal/type';
 import type { JournalEntry } from '@/services/endpoints';
 import { fmt, monthYear } from '@/lib/dates';
@@ -40,6 +41,7 @@ function Row({ entry, labels, onPress }: { entry: JournalEntry; labels: Record<s
         <Text numberOfLines={2} style={[PROSE, { fontSize: 16, lineHeight: 25, color: c.ink }]} asIs>{entry.text}</Text>
         {entry.tags.length ? <Text variant="bodySm" color="inkSubtle" numberOfLines={1}>{entry.tags.map((t) => tagLabel(t, labels[t])).join(' · ')}</Text> : null}
       </View>
+      {entry.context?.weather ? <SkyThumb weather={entry.context.weather} /> : null}
     </Press>
   );
 }

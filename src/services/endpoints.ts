@@ -180,7 +180,7 @@ export const moodApi = {
 
 /* ──────────────────────────────── journal ──────────────────────────────── */
 
-export type Weather = { code: number; id: string; label: string; mood: 'bright' | 'grey' | 'wet' | 'storm' | 'cold'; isDay: boolean; tempC: number | null; capturedAt?: string };
+export type Weather = { code: number; id: string; label: string; mood: 'bright' | 'grey' | 'wet' | 'storm' | 'cold'; isDay: boolean; tempC: number | null; light?: 'dawn' | 'day' | 'dusk' | 'night'; capturedAt?: string };
 /** Where she was when she wrote it. Stored with the entry and never worked out again. */
 export type JournalContext = {
   capturedFor?: string; kind?: 'cycle' | 'pregnancy'; prompt?: string; weather?: Weather;
