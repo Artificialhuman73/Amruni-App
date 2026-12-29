@@ -11,11 +11,12 @@ import { IconButton } from '@/ui/IconButton';
 import { EmptyState, Skeleton } from '@/ui/Feedback';
 import { Eye, EyeOff, MessageCircle, Send } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
-import { communityApi } from '@/services/endpoints';
+import { communityApi, type Held } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { PostCard } from '@/features/community/PostCard';
 import { usePostActions } from '@/features/community/feed';
 import { HeldBack } from '@/features/community/HeldBack';
+import { isUnkind } from '@/lib/kind';
 import { IdentityWarning, useIdentityGuard } from '@/features/community/identity';
 import { useTr } from '@/lib/i18n';
 import { confirm, tap } from '@/lib/haptics';
@@ -36,14 +37,15 @@ export default function Thread() {
   const [text, setText] = useState('');
   const [anonymous, setAnonymous] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState<Held | null>(null);
   const home = () => (router.canGoBack() ? router.back() : router.replace('/community'));
 
   const reply = async () => {
+    if (isUnkind(text)) { setHeld('unkind'); return; }
     setBusy(true);
     try {
       const p = await communityApi.create({ type: 'text', text: text.trim(), tags: [], isAnonymous: anonymous, replyToId: id });
-      if (p.published === false) { setHeld(true); return; }
+      if (p.published === false) { setHeld(p.heldFor ?? 'care'); return; }
       setText(''); Keyboard.dismiss(); confirm(); act.replied(id);
     } catch (e) { snack.show(apiError(e, 'Not sent yet. Your words are still here.')); } finally { setBusy(false); }
   };
@@ -84,7 +86,7 @@ export default function Thread() {
         }
       />
       <Sheet visible={who.asking} onClose={who.cancel} title="You're about to post as yourself"><IdentityWarning onConfirm={who.confirm} onCancel={who.cancel} /></Sheet>
-      <HeldBack visible={held} onClose={() => setHeld(false)} />
+      <HeldBack why={held} onClose={() => setHeld(null)} />
     </Screen>
   );
 }
