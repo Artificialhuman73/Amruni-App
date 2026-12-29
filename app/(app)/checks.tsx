@@ -10,7 +10,7 @@ import { Sheet } from '@/ui/Sheet';
 import { Skeleton } from '@/ui/Feedback';
 import { useSnackbar } from '@/ui/Snackbar';
 import { Baby, ClipboardList, CloudRain, Leaf, Phone, Smile, Stethoscope } from '@/ui/icons';
-import { CheckRow, LeadCheck } from '@/features/checks/CheckList';
+import { CheckPicture, CheckRow, LeadCheck } from '@/features/checks/CheckList';
 import { leadOf } from '@/features/checks/art';
 import { TOOLS, toolById, toolFits, type Tool } from '@/data/tools';
 import { useScreenings } from '@/features/queries';
@@ -65,6 +65,7 @@ export default function Checks() {
         {past.length || part === 'results' ? <Chip kind="filter" icon={ClipboardList} label="Your results" selected={part === 'results'} onPress={() => setPart('results')} /> : null}
         {parts.map((g) => <Chip key={g.id} kind="filter" icon={g.icon} label={g.title} selected={part === g.id} onPress={() => setPart(g.id)} />)}
       </ScrollView>
+      {part === 'results' ? <CheckPicture id="mirror" /> : null}
       {part === 'results' ? (
         rows.isLoading ? <Skeleton h={96} /> : past.length ? (
           <View key="results">{past.map((r, i) => <CheckRow key={r.id ?? r.createdAt} tool={toolById(r.tool)!} at={i} value={`${day(r.createdAt)}${r.summary ? `. ${r.summary}` : `. Score ${r.score}`}`} onPress={() => setOpen(r)} last={i === past.length - 1} />)}</View>

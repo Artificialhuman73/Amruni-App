@@ -15,7 +15,7 @@ import { HOOKS } from './hooks';
 const THUMB = 76;
 
 /** The wide picture. It settles into its frame as it arrives. */
-export function CheckPicture({ id, ratio = 4 / 3 }: { id: string; ratio?: number }) {
+export function CheckPicture({ id }: { id: string }) {
   const { c, dark } = useTheme();
   const reduce = useReducedMotion();
   const s = useSharedValue(reduce ? 1 : 1.08);
@@ -23,7 +23,7 @@ export function CheckPicture({ id, ratio = 4 / 3 }: { id: string; ratio?: number
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   if (!ART[id]) return null;
   return (
-    <View style={{ width: '100%', aspectRatio: ratio, maxHeight: 420, borderRadius: 28, overflow: 'hidden', backgroundColor: c.surface2 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    <View style={{ width: '100%', aspectRatio: 4 / 3, maxHeight: 420, borderRadius: 28, overflow: 'hidden', backgroundColor: c.surface2 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Animated.View style={[{ flex: 1, opacity: dark ? 0.9 : 1 }, a]}>
         <Image source={ART[id].big} style={{ flex: 1 }} contentFit="cover" transition={160} />
       </Animated.View>

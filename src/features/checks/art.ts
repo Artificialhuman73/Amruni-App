@@ -20,6 +20,8 @@ export const ART: Record<string, Art> = {
   vanderbilt: { big: require('../../../assets/checks/vanderbilt.webp'), small: require('../../../assets/checks/vanderbilt-s.webp') },
   hamd: { big: require('../../../assets/checks/hamd.webp'), small: require('../../../assets/checks/hamd-s.webp') },
   olife: { big: require('../../../assets/checks/olife.webp'), small: require('../../../assets/checks/olife-s.webp') },
+  /** Over the past results. Not a check. */
+  mirror: { big: require('../../../assets/checks/mirror.webp'), small: require('../../../assets/checks/mirror-s.webp') },
 };
 
 /** Shown to everyone in turn, one a day. */
