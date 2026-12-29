@@ -8,11 +8,12 @@ import { Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Card } from '@/ui/Surface';
 import { Button } from '@/ui/Button';
-import { EmptyState, ProgressBar } from '@/ui/Feedback';
+import { EmptyState, ProgressBar, Skeleton } from '@/ui/Feedback';
 import { Note } from '@/ui/Rows';
 import { FileText, Lock, Phone } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
-import { FormPicture } from '@/features/forms/FormList';
+import { AnswerList, say } from '@/features/forms/Answers';
+import { FormPicture, FormThumb } from '@/features/forms/FormList';
 import { FieldView } from '@/features/forms/FieldView';
 import { useConsentGate } from '@/features/consent/ConsentGate';
 import { askAgain, carryOver, answered, dangerIn, fieldsFor, formById, sectionsFor, selfHarmFlag, showAnswer, VERSION, type Answers, type Ctx, type Danger } from '@/data/caseHistory';
@@ -35,6 +36,8 @@ type Drafts = Record<string, { answers: Answers; at: number; step: number }>;
 type Prakriti = { label: string; percent: Record<string, number>; dominant: 'vata' | 'pitta' | 'kapha'; answered: number; total: number };
 
 const stamp = () => Date.now();
+/** "None of these" to the emergency question says nothing worth reading first. A real tick stays. */
+const calm = ({ redFlags, ...a }: Answers): Answers => (Array.isArray(redFlags) && redFlags.some((x) => x !== 'None of these') ? { redFlags, ...a } : a);
 
 /** One topic per page, saved as you go, checked for emergencies before anything else, read back before it is sent. */
 export default function Intake() {
@@ -90,6 +93,9 @@ export default function Intake() {
     if (a) all[id] = { answers: Object.fromEntries(Object.entries(a).filter(([k]) => !hidden.has(k))), at: stamp(), step: at }; else delete all[id];
     await writeJSON(KEY, all);
   };
+
+  // Filling it newly: what was said last time stands under each question. Private parts and answers true only on the day are left out.
+  const before: Answers = useMemo(() => (earlier ? carryOver(earlier.answers) : {}), [earlier]);
 
   const sections = form ? sectionsFor(form, answers, ctx) : [];
   const review = step === sections.length;
@@ -193,7 +199,7 @@ export default function Intake() {
   }
 
   if (step < 0) return (
-    <Page title={form.label} intro={form.intro} footer={(
+    <Page title={form.label} intro={earlier ? undefined : form.intro} footer={(
       <View style={{ gap: 8 }}>
         <Button label={draft ? 'Carry on where I left off' : earlier ? 'Use my last answers' : 'Begin'} loading={last.isLoading && !draft} onPress={() => void (draft ? begin(draft.answers, draft.step) : earlier ? reuse(earlier.answers) : begin())} />
         {draft && earlier ? <Button label="Use my last answers" variant="outlined" size="md" onPress={() => void reuse(earlier.answers)} /> : null}
@@ -201,10 +207,26 @@ export default function Intake() {
         {appointmentId ? <Button label="Skip for now" variant="text" size="md" onPress={() => router.back()} /> : null}
       </View>
     )}>
-      <FormPicture id={form.id} />
-      <Text variant="body" color="inkMuted">{`About ${form.minutes} minutes. Stop any time, and pick up later.`}</Text>
-      {earlier?.submittedAt ? <Text variant="body" color="inkMuted">{`You last filled this on ${fmt(dayFrom(earlier.submittedAt), { day: 'numeric', month: 'long', year: 'numeric' })}.`}</Text> : null}
-      {earlier ? <Text variant="body" color="inkMuted">If little has changed, use those answers. We ask again only what may be different now, and you read it all before it is sent.</Text> : null}
+      {last.isLoading ? <Skeleton h={220} r={28} /> : earlier ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <FormThumb id={form.id} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="titleSm" accessibilityRole="header">What you said last time</Text>
+            {earlier.submittedAt ? <Text variant="bodySm" color="inkMuted">{`Filled ${fmt(dayFrom(earlier.submittedAt), { day: 'numeric', month: 'long', year: 'numeric' })}`}</Text> : null}
+          </View>
+        </View>
+      ) : (
+        <>
+          <FormPicture id={form.id} />
+          <Text variant="body" color="inkMuted">{`About ${form.minutes} minutes. Stop any time, and pick up later.`}</Text>
+        </>
+      )}
+      {earlier ? (
+        <>
+          <AnswerList formId={form.id} answers={calm(earlier.answers)} />
+          <Text variant="body" color="inkMuted">Use these answers and we ask again only what may be different now. You can change any part before it is sent.</Text>
+        </>
+      ) : null}
       <Note icon={Lock}>Stored encrypted. Only you, and a doctor you book and share with, can read it.</Note>
       {gate.sheet}
     </Page>
@@ -233,7 +255,8 @@ export default function Intake() {
       ) : (
         <Animated.View key={s.id} entering={FadeInDown.duration(280)} onLayout={(e) => { top.current = e.nativeEvent.layout.y; }} style={{ gap: 28, paddingTop: 24 }}>
           <View style={{ gap: 6 }}><Text variant="headline" accessibilityRole="header">{shut ? s.gate?.title ?? s.title : s.title}</Text>{shut ? <Text variant="bodyLg" color="inkMuted">{[s.gate?.body, s.gate?.who].filter(Boolean).join(' ')}</Text> : s.note ? <Text variant="body" color="inkMuted">{s.note}</Text> : null}</View>
-          {shut ? null : fieldsFor(s, answers, ctx).map((f) => <View key={f.id} onLayout={(e) => { spots.current[f.id] = top.current + e.nativeEvent.layout.y; }}><FieldView f={f} value={answers[f.id]} from={sourceOf(known, f.id, answers[f.id])} bilingual={form.bilingual} error={tried || f.kind === 'number' ? problem(f.id) : null} onChange={(v) => { const a = { ...answers, [f.id]: v }; if (v === undefined) delete a[f.id]; setAnswers(a); void keep(a, step); }} /></View>)}
+          {shut ? null : fieldsFor(s, answers, ctx).map((f) => <View key={f.id} onLayout={(e) => { spots.current[f.id] = top.current + e.nativeEvent.layout.y; }}><FieldView f={f} value={answers[f.id]} from={sourceOf(known, f.id, answers[f.id])}
+            last={!s.sensitive && answered(before[f.id]) && JSON.stringify(before[f.id]) !== JSON.stringify(answers[f.id]) ? say(f, before[f.id]) : undefined} onLast={() => setAnswers((a) => ({ ...a, [f.id]: before[f.id] }))} bilingual={form.bilingual} error={tried || f.kind === 'number' ? problem(f.id) : null} onChange={(v) => { const a = { ...answers, [f.id]: v }; if (v === undefined) delete a[f.id]; setAnswers(a); void keep(a, step); }} /></View>)}
         </Animated.View>
       )}
     </Screen>
