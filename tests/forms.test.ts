@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answered, fieldsFor, formForSpecialty, FORMS, optionLabel, redFlagged, sectionsFor, selfHarmFlag, type Answers, type Ctx } from '../src/data/caseHistory.ts';
+import { answered, askAgain, carryOver, fieldsFor, formForSpecialty, FORMS, optionLabel, redFlagged, sectionsFor, selfHarmFlag, type Answers, type Ctx } from '../src/data/caseHistory.ts';
 
 const woman: Ctx = { cycles: true, gender: 'female', age: 32, periods: 'yes' };
 const man: Ctx = { cycles: false, gender: 'male', age: 40 };
@@ -43,4 +43,16 @@ test('emergency answers are caught', () => {
 test('specialties find their form', () => {
   assert.equal(formForSpecialty('Homeopathy').id, 'homeopathy');
   assert.equal(formForSpecialty('Something new').id, FORMS[0].id);
+});
+
+test('Last answers on a new visit: what goes out of date is dropped and asked again, the rest stays', () => {
+  for (const f of FORMS) for (const c of [woman, man]) {
+    const old = { ...walk(f, c), _version: 1 }; const a = carryOver(old); const parts = askAgain(f, a, c);
+    for (const x of all(a, c, f)) if (/^(redFlags|lmp|pregNow|pregState|harmPast|srq\d+)$/.test(x.id)) {
+      assert.ok(!(x.id in a), `${f.id}: ${x.id} is not carried over`);
+      assert.ok(sectionsFor(f, a, c).some((s) => parts.includes(s.id) && s.fields.some((y) => y.id === x.id)), `${f.id}: ${x.id} is asked again`);
+    }
+    if (f.sections.some((s) => s.id === 'safety')) assert.equal(parts[0], 'safety', `${f.id}: emergencies come first`);
+    assert.ok(Object.keys(a).length > 3, `${f.id}: the history itself stays`);
+  }
 });
