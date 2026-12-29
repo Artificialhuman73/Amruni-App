@@ -41,7 +41,7 @@ const config: ExpoConfig = {
     }],
     ['expo-build-properties', { android: { usesCleartextTraffic: devCleartext } }],
     ['expo-location', {
-      locationWhenInUsePermission: 'Amruni uses your approximate location once, to add the weather to a journal entry or to include it in an SOS alert you send.',
+      locationWhenInUsePermission: 'Amruni uses your approximate location to add the weather to your journal entries, or to include it in an SOS alert you send.',
     }],
     ['expo-notifications', { icon: './assets/notification.png', color: '#A42A5E' }],
     ['expo-local-authentication', { faceIDPermission: 'Unlock Amruni with your face.' }],

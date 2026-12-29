@@ -896,6 +896,7 @@ export const KN_SCREENS: Record<string, string> = {
   'No to all': 'ಎಲ್ಲಕ್ಕೂ ಇಲ್ಲ', 'Support advised': 'ಸಹಾಯ ಪಡೆಯುವುದು ಒಳ್ಳೆಯದು', performance: 'ಶಾಲೆ ಮತ್ತು ಸಂಬಂಧಗಳು', 'Scoring is done by a clinician': 'ಅಂಕವನ್ನು ವೈದ್ಯರು ಲೆಕ್ಕ ಹಾಕುತ್ತಾರೆ', 'Answers saved for a clinician': 'ಉತ್ತರಗಳನ್ನು ವೈದ್ಯರಿಗಾಗಿ ಉಳಿಸಲಾಗಿದೆ',
   'Higher range': 'ಹೆಚ್ಚಿನ ಮಟ್ಟ', 'Highest range': 'ಅತಿ ಹೆಚ್ಚಿನ ಮಟ್ಟ', 'Lower range': 'ಕಡಿಮೆ ಮಟ್ಟ',
   'High: urgent support advised': 'ಹೆಚ್ಚು: ತಕ್ಷಣ ಸಹಾಯ ಪಡೆಯಿರಿ', 'Some yes answers: support advised': 'ಕೆಲವು ಹೌದು ಉತ್ತರಗಳು: ಸಹಾಯ ಪಡೆಯುವುದು ಒಳ್ಳೆಯದು',
+  'Weather added': 'ಹವಾಮಾನ ಸೇರಿಸಲಾಗಿದೆ', 'Looked up from your rough area': 'ನೀವು ಇರುವ ಸುಮಾರು ಪ್ರದೇಶದಿಂದ ನೋಡಿದ್ದು',
   'Kept with this entry': 'ಈ ಬರಹದೊಂದಿಗೆ ಇರುತ್ತದೆ',
   Clear: 'ಶುಭ್ರ ಆಕಾಶ', 'Mostly clear': 'ಬಹುತೇಕ ಶುಭ್ರ ಆಕಾಶ', 'Partly cloudy': 'ಅಲ್ಲಲ್ಲಿ ಮೋಡ', Overcast: 'ಮೋಡ ಕವಿದಿದೆ', Fog: 'ಮಂಜು',
   'Light drizzle': 'ಸಣ್ಣ ತುಂತುರು', Drizzle: 'ತುಂತುರು ಮಳೆ', 'Freezing drizzle': 'ಹೆಪ್ಪುಗಟ್ಟುವ ತುಂತುರು',
@@ -1057,6 +1058,8 @@ export const KN_SCREENS: Record<string, string> = {
   'It has been a heavy few days. What would you want someone to understand about it?': 'ಕೆಲವು ದಿನಗಳಿಂದ ಮನಸ್ಸು ಭಾರವಾಗಿದೆ. ಅದರ ಬಗ್ಗೆ ಇತರರು ಏನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಬೇಕು ಎನಿಸುತ್ತದೆ?',
   'Your mood tends to dip around now in your cycle. Does today feel like that, or like something else?': 'ಋತುಚಕ್ರದ ಈ ಸಮಯದಲ್ಲಿ ನಿಮ್ಮ ಮನಸ್ಸು ಕುಗ್ಗುವುದು ಸಾಮಾನ್ಯ. ಇಂದು ಹಾಗೆಯೇ ಇದೆಯೇ, ಅಥವಾ ಬೇರೆ ಏನಾದರೂ ಇದೆಯೇ?',
   'You logged some symptoms today. How did they actually affect your day?': 'ಇಂದು ಕೆಲವು ಲಕ್ಷಣಗಳನ್ನು ದಾಖಲಿಸಿದ್ದೀರಿ. ಅವು ನಿಮ್ಮ ದಿನದ ಮೇಲೆ ಹೇಗೆ ಪರಿಣಾಮ ಬೀರಿದವು?',
+  // Case history
+  'A good one to start with': 'ಮೊದಲು ಇದನ್ನು ತುಂಬಿದರೆ ಒಳ್ಳೆಯದು',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */

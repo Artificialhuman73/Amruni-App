@@ -4,10 +4,10 @@ import type { Weather } from '@/services/endpoints';
 import { kindOf, lightAt } from './sky';
 
 /**
- * The sky an entry was written under. It needs a rough location, and a private
- * journal is the last place to spring a permission prompt, so nothing is asked
- * for silently: with permission already given it is added by itself, otherwise
- * the page offers it. An entry always saves without it.
+ * The sky an entry was written under. It needs a rough location. With permission
+ * already given it is looked up while she writes; the first time, the question comes
+ * on the second step, beside the weather itself, never in the middle of a sentence.
+ * It can be removed, and an entry always saves without it.
  *
  * Open-Meteo has no key and no account, and is sent no identifier. The position is
  * rounded to about a kilometre before it leaves the phone.
@@ -40,7 +40,19 @@ async function read(): Promise<Weather | null> {
   } catch { return last(); }
 }
 
-/** Only ever on a tap: the rough place goes to a weather service, and nobody should find that out afterwards. */
+/**
+ * By itself, while she writes. Never raises the location question unless `ask` is set, and never
+ * after a no: then the button on the page is the only way.
+ */
+export async function autoWeather(ask: boolean): Promise<Weather | null> {
+  try {
+    let p = await Location.getForegroundPermissionsAsync();
+    if (p.status === Location.PermissionStatus.UNDETERMINED && ask) p = await Location.requestForegroundPermissionsAsync();
+    return p.granted ? await read() : null;
+  } catch { return null; }
+}
+
+/** On a tap, so it may ask, and says why when it cannot. */
 export async function askWeather(): Promise<{ weather: Weather } | { why: string }> {
   try {
     const p = await Location.requestForegroundPermissionsAsync();
