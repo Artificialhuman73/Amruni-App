@@ -4,12 +4,14 @@ import { create } from 'zustand';
 import * as Notifications from 'expo-notifications';
 import { useRouter, type Href } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { meApi } from '@/services/endpoints';
+import { journalApi, meApi, moodApi } from '@/services/endpoints';
 import { useApp } from '@/store/app';
 import { qk, useAppointments, useCamps, useMeds, useMyCamps } from '@/features/queries';
 import { isUpcoming, startOf } from './appointments';
 import { cycleView } from './cycle';
 import { addDays } from './dates';
+import { planNudges } from './nudges';
+import { useDay } from './useDay';
 import { useWho } from './who';
 import { translate } from './i18n';
 
@@ -100,12 +102,20 @@ export function useReminderSync() {
   const learned = ml.data?.ready ? ml.data.nextPeriod?.likely ?? null : null;
   const waiting = learn && ml.isLoading;
   const n = useAgain((s) => s.n);
+  // Only the days written on, and whether lately was hard. The words themselves are never looked at.
+  const nudge = useApp((s) => s.prefs.nudge);
+  const today = useDay();
+  const nudging = !!nudge && nudge.pace !== 'off';
+  const journal = useQuery({ queryKey: qk.journal, queryFn: journalApi.list, enabled: nudging });
+  const since = addDays(today, -2);
+  const moods = useQuery({ queryKey: qk.moods(since), queryFn: () => moodApi.list({ since }), enabled: nudging });
+  const unread = nudging && (journal.isLoading || moods.isLoading);
   const [onTime, setOnTime] = useState<boolean | null>(null);
   useEffect(() => { void remindersOnTime().then(setOnTime); }, [n]);
   useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') again(); }); return () => sub.remove(); }, []);
 
   useEffect(() => {
-    if (!appts || !meds || waiting || onTime == null) return;
+    if (!appts || !meds || waiting || unread || onTime == null) return;
     const t = (s: string) => translate(lang, s);
     const want: Want[] = [];
     const at = (id: string, date: Date, body: string, href: string) => {
@@ -133,8 +143,13 @@ export function useReminderSync() {
       const [y, mo, d] = addDays(x.startsOn, -1).split('-').map(Number);
       at(`camp-${x.id}`, new Date(y, mo - 1, d, 18), 'Something you signed up for is tomorrow.', `/camps/${x.id}`);
     }
+    const low = [...(journal.data ?? []).filter((e) => e.date >= since).map((e) => e.mood?.valence), ...(moods.data ?? []).map((m) => m.valence)].some((v) => v != null && v <= -2);
+    for (const x of planNudges({ nudge, today, written: (journal.data ?? []).map((e) => e.date), low, sundayTaken: notify.checkins })) {
+      const [y, mo, d] = x.date.split('-').map(Number); const [h, mi] = nudge!.at.split(':').map(Number);
+      at(`nudge-${x.key}`, new Date(y, mo - 1, d, h, mi), x.body, '/journal/write');
+    }
     void applyReminders(want, onTime);
-  }, [appts, meds, camps, mine, notify, lang, cycle, learn, learned, waiting, n, onTime]);
+  }, [appts, meds, camps, mine, notify, lang, cycle, learn, learned, waiting, n, onTime, nudge, today, since, unread, journal.data, moods.data]);
 }
 
 /** A tapped reminder opens the thing it was about, once. */

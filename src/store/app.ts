@@ -1,3 +1,4 @@
+import type { Nudge } from '@/lib/nudges';
 import { create } from 'zustand';
 import { loadToken, readJSON, saveToken, writeJSON, removeKey } from '@/lib/storage';
 import { setAuthToken, setUnauthorizedHandler } from '@/services/http';
@@ -24,6 +25,8 @@ export type Prefs = {
   largeUi: boolean;
   bloomSeen: boolean;
   notify: { appointments: boolean; cycle: boolean; medicines: boolean; checkins: boolean; camps: boolean };
+  /** A nudge to write in the journal. Missing until she has answered the offer. */
+  nudge?: Nudge;
   channels: { sms: boolean; whatsapp: boolean; email: boolean };
   /** Purposes she has agreed to on this phone, with the notice version. Mirrors the server record so the app never asks twice, even before the server route is live. */
   consented: Record<string, string>;
