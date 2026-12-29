@@ -5,7 +5,7 @@ import { useLocked } from '@/lib/lock';
 import { Modal, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Card, Group } from '@/ui/Surface';
@@ -18,12 +18,13 @@ import { IconButton } from '@/ui/IconButton';
 import { FileText, Pencil, Plus, ShieldCheck, Trash2, WifiOff, X } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
 import { ConditionPicker } from '@/features/health/ConditionPicker';
+import { FilledForms, useFilledForms } from '@/features/forms/Filled';
 import { AddDocument } from '@/features/record/AddDocument';
 import { PICKS } from '@/features/profile/fields';
 import { qk, useAppointments, useHistory, useHistoryRequests } from '@/features/queries';
 import { CATEGORY_BY_ID, DOC_KIND_BY_ID, groupDocuments, type HistoryDoc, type HistoryItem } from '@/data/history';
 import { conditionLabel } from '@/data/conditions';
-import { intakeApi, historyApi } from '@/services/endpoints';
+import { historyApi } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -74,7 +75,7 @@ export default function Record() {
   const tr = useTr();
   const locked = useLocked();
   usePrivateScreen();
-  const forms = useQuery({ queryKey: ['intakes'], queryFn: intakeApi.list, retry: 0 });
+  const forms = useFilledForms();
   const router = useRouter();
   const { c } = useTheme();
   const qc = useQueryClient();
@@ -135,6 +136,10 @@ export default function Record() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{PICKS.bloodGroup.map((b) => <Chip key={b} label={b} selected={h.bloodGroup === b} onPress={() => void chart({ bloodGroup: h.bloodGroup === b ? null : b })} />)}</View>
       </Section>
 
+      <Section title="Your health forms" action={forms.list.length > 3 ? <Button label="See all" variant="text" size="sm" onPress={() => router.push('/forms')} /> : undefined}>
+        {forms.list.length ? <FilledForms list={forms.list.slice(0, 3)} /> : forms.loading ? <Skeleton h={96} /> : <Text variant="body" color="inkMuted">{forms.failed ? "Your forms couldn't load. Pull down to try again." : 'What you answer for a doctor after booking is kept here.'}</Text>}
+      </Section>
+
       <Section title="Reports and prescriptions" action={<IconButton icon={Plus} label="Add a document" onPress={() => setAdding(true)} />}>
         {docs.length ? docs.map((g) => (
           <View key={g.id} style={{ gap: 6 }}>
@@ -160,7 +165,6 @@ export default function Record() {
 
       <Section title="More">
         <Group>
-          {forms.data?.length ? <LinkRow title="Forms you have filled" value="Case history for doctors" onPress={() => router.push('/forms')} /> : null}
           <LinkRow title="Self-check results" value="Mood, worry and other checks" onPress={() => router.push({ pathname: '/checks', params: { show: 'results' } })} last />
         </Group>
       </Section>
