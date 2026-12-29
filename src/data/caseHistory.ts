@@ -16,7 +16,9 @@ export type Option = string | { label: string; trait?: string; dosha?: string };
 export type FieldDef = {
   id: string; kind: Kind; label: string; sub?: string; hint?: string; placeholder?: string; options?: Option[]; exclusive?: string;
   /** Choices offered only where cycle questions apply. */
-  cycleOptions?: string[]; min?: number; max?: number; ends?: [string, string]; unit?: string; optional?: boolean; required?: boolean; when?: (a: Answers, c: Ctx) => boolean;
+  cycleOptions?: string[]; min?: number; max?: number;
+  /** For a number: how far apart the rows of its wheel are, and where the wheel waits before it is rolled. */
+  step?: number; rest?: number; ends?: [string, string]; unit?: string; optional?: boolean; required?: boolean; when?: (a: Answers, c: Ctx) => boolean;
 };
 export type SectionDef = {
   id: string; title: string; note?: string; fields: FieldDef[]; sensitive?: boolean; gated?: boolean;
@@ -64,7 +66,7 @@ const pain: SectionDef = {
   ],
 };
 const background: SectionDef = {
-  id: 'background', title: 'Your background', note: 'Conditions, allergies and medicines already in your health record go to the doctor with this form, if you choose to share them.',
+  id: 'background', title: 'Your background', note: 'What is already in your health record is filled in for you. Take out anything you would rather not share.',
   fields: [
     multi('illnesses', 'Have you ever had any of these?', ['Diabetes', 'High blood pressure', 'Heart disease', 'Asthma or COPD', 'Thyroid problem', 'Kidney disease', 'Liver disease', 'Cancer', 'Epilepsy or stroke', 'Mental health condition', 'Autoimmune disease', 'TB or another long infection']),
     long('medsNow', 'What are you taking now?', { optional: true, hint: 'Tablets, vitamins, herbal, ayurvedic or homeopathic. The strip is fine if you do not know the name.' }),
@@ -76,7 +78,7 @@ const background: SectionDef = {
 const lifestyle: SectionDef = {
   id: 'lifestyle', title: 'Everyday life', fields: [
     choice('smoke', 'Smoking or tobacco', ['Never', 'Used to', 'Now']), choice('drink', 'Alcohol', ['Never', 'Sometimes', 'Weekly or more']),
-    num('sleepHrs', 'Sleep on most nights', 0, 24, { unit: 'hours' }), choice('move', 'How active are you?', ['Mostly sitting', 'A little', 'Moderate', 'Very active']),
+    num('sleepHrs', 'Sleep on most nights', 0, 24, { unit: 'hours', step: 0.5, rest: 7 }), choice('move', 'How active are you?', ['Mostly sitting', 'A little', 'Moderate', 'Very active']),
     scale('stressNow', 'Stress these days', ['Settled', 'Overwhelming']),
   ],
 };
@@ -94,10 +96,10 @@ const cycles: SectionDef = {
     choice('periodState', 'How are they these days?', ['Regular', 'Irregular', 'Stopped', 'Pregnant now', 'Never started'], { required: true }),
     { id: 'lmp', kind: 'date', label: 'First day of your last period', optional: true, when: (a) => a.periodState !== 'Never started' },
     { id: 'irregularDates', kind: 'dates', label: 'When did your last few periods start?', hint: 'Three to six dates, as close as you remember. This helps most when they are irregular.', max: 6, optional: true, when: (a) => a.periodState === 'Irregular' },
-    num('cycleLen', 'Days from one period to the next', 10, 120, { unit: 'days', when: (a) => a.periodState === 'Regular' }),
-    num('bleedDays', 'Days of bleeding', 1, 30, { unit: 'days', when: (a) => ['Regular', 'Irregular'].includes(String(a.periodState)) }),
+    num('cycleLen', 'Days from one period to the next', 10, 120, { unit: 'days', rest: 28, when: (a) => a.periodState === 'Regular' }),
+    num('bleedDays', 'Days of bleeding', 1, 30, { unit: 'days', rest: 5, when: (a) => ['Regular', 'Irregular'].includes(String(a.periodState)) }),
     multi('periodSigns', 'Do any of these happen?', ['Heavy bleeding', 'Clots', 'Severe cramps', 'Bleeding between periods', 'Bleeding after sex', 'Low mood before a period', 'Headaches', 'Breast pain'], { when: (a) => !['Never started', 'Pregnant now'].includes(String(a.periodState)) }),
-    num('menarche', 'Age at your first period', 7, 25, { unit: 'years', when: (a) => a.periodState !== 'Never started' }),
+    num('menarche', 'Age at your first period', 7, 25, { unit: 'years', rest: 13, when: (a) => a.periodState !== 'Never started' }),
   ],
 };
 
@@ -119,7 +121,7 @@ const GYNAE: FormDef = {
     safety(['Heavy bleeding while pregnant', 'Severe belly pain while pregnant', 'Baby moving much less than usual']), complaint, pain, cycles,
     { id: 'pregnancy', title: 'Pregnancy', fields: [
       yes('everPregnant', 'Have you ever been pregnant?'),
-      num('pregnancies', 'How many times?', 1, 20, { when: (a) => a.everPregnant === true }), num('births', 'How many births?', 0, 20, { when: (a) => a.everPregnant === true }),
+      num('pregnancies', 'How many times?', 1, 20, { when: (a) => a.everPregnant === true }), num('births', 'How many births?', 0, 20, { rest: 1, when: (a) => a.everPregnant === true }),
       multi('pregHistory', 'Did any of these happen?', ['Miscarriage', 'Stillbirth', 'Ectopic pregnancy', 'Caesarean', 'Diabetes in pregnancy', 'High blood pressure in pregnancy', 'Low mood after birth'], { when: (a) => a.everPregnant === true }),
       yes('trying', 'Are you trying to conceive?', { optional: true }),
       choice('tryingFor', 'For how long?', ['Less than 6 months', '6 to 12 months', 'More than a year'], { when: (a) => a.trying === true }),
@@ -149,7 +151,7 @@ const PULMO: FormDef = {
     { id: 'lungPast', title: 'Before now', fields: [
       multi('lungHistory', 'Have you ever had any of these?', ['Asthma', 'COPD', 'Pneumonia', 'TB', 'COVID', 'Blood clot in the lung', 'Lung surgery', 'ICU stay']),
       multi('exposure', 'Are you often around any of these?', ['Someone else smoking', 'Dust or silica', 'Chemicals or fumes', 'Kitchen smoke', 'Mould', 'Birds or farm animals']),
-      num('cigs', 'If you smoke, how many a day?', 0, 100),
+      num('cigs', 'If you smoke, how many a day?', 0, 100, { rest: 5 }),
       multi('sleepBreath', 'While you sleep', ['Loud snoring', 'Someone has seen you stop breathing', 'Morning headache', 'Sleepy in the day']),
     ] },
   ], { flags: ['Coughing up a lot of blood', 'Blue lips or fingertips'], tests: ['Chest X-ray', 'CT scan', 'Lung function test', 'Sputum test', 'Oxygen reading'] }),
@@ -240,7 +242,7 @@ const NUTRITION: FormDef = {
     { id: 'eating', title: 'A usual day', fields: [
       choice('dietKind', 'Your food', ['Vegetarian', 'Eggs', 'Non-vegetarian', 'Vegan', 'Jain'], { required: true }),
       long('breakfast', 'Breakfast, and when', { optional: true }), long('lunch', 'Lunch, and when', { optional: true }), long('dinner', 'Dinner, and when', { optional: true }), long('snacks', 'Snacks, tea and coffee', { optional: true }),
-      num('water', 'Glasses of water a day', 0, 40), choice('outside', 'Food from outside', ['Rarely', 'Weekly', 'Most days']),
+      num('water', 'Glasses of water a day', 0, 40, { rest: 8 }), choice('outside', 'Food from outside', ['Rarely', 'Weekly', 'Most days']),
       { id: 'avoidFood', kind: 'text', label: 'Foods you avoid or react to', optional: true },
       multi('gut', 'Digestion', ['Acidity', 'Bloating', 'Constipation', 'Loose motions']),
       yes('foodWorry', 'Do thoughts about food or weight take over your day?', { optional: true, hint: 'If so, tell your nutritionist. The plan should make this lighter, not heavier.' }),

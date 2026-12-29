@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Sheet } from '@/ui/Sheet';
-import { Chip, Field } from '@/ui/Controls';
+import { Chip } from '@/ui/Controls';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { SectionLabel } from '@/ui/Surface';
-import { DateFields } from '@/ui/DateFields';
+import { DatePick, NumberPick } from '@/ui/Picks';
 import { useApp } from '@/store/app';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from '@/ui/Snackbar';
 import { FLOWS, SYMPTOMS } from './data';
-import { fmt } from '@/lib/dates';
+import { addDays, fmt, today } from '@/lib/dates';
 import { startAfterLog } from '@/lib/cycle';
 import { confirm } from '@/lib/haptics';
 import { qk } from '@/features/queries';
@@ -71,7 +71,7 @@ export function LogDaySheet({ date, started, onClose }: { date: string | null; s
 
 /** First-time (or corrected) cycle set-up: last period start, usual cycle and period length. */
 export function SetupCycleSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { cycle, patchCycle } = useApp();
+  const { cycle, patchCycle, patchPrefs } = useApp();
   const qc = useQueryClient();
   const [start, setStart] = useState(cycle.lastPeriodStart ?? '');
   const [len, setLen] = useState(String(cycle.cycleLength));
@@ -87,6 +87,7 @@ export function SetupCycleSheet({ visible, onClose }: { visible: boolean; onClos
 
   const save = () => {
     patchCycle({ lastPeriodStart: start, cycleLength: L, periodLength: P });
+    patchPrefs({ cycleTold: true });
     void meApi.putCycle({ lastPeriodStart: start, cycleLength: L, periodLength: P }).catch(() => undefined).then(() => qc.invalidateQueries({ queryKey: qk.predictions }));
     confirm();
     onClose();
@@ -98,12 +99,10 @@ export function SetupCycleSheet({ visible, onClose }: { visible: boolean; onClos
         <Text variant="bodySm" color="inkMuted">Add your last period date to see predictions. You can correct it any time.</Text>
         <View style={{ gap: 6 }}>
           <Text variant="label" weight="semi">First day of your last period</Text>
-          <DateFields value={start} onChange={setStart} maxToday />
+          <DatePick name="First day of your last period" value={start} onChange={setStart} from={addDays(today(), -365)} clear={false} />
         </View>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Field label="Average cycle (days)" style={{ flex: 1 }} value={len} onChangeText={(v) => setLen(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" />
-          <Field label="Period lasts (days)" style={{ flex: 1 }} value={plen} onChangeText={(v) => setPlen(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" />
-        </View>
+        <NumberPick label="Average cycle" unit="days" value={len} onChange={setLen} min={20} max={60} clear={false} />
+        <NumberPick label="Period lasts" unit="days" value={plen} onChange={setPlen} min={1} max={12} clear={false} />
         <Button label="Save" onPress={save} disabled={!ok} />
       </View>
     </Sheet>

@@ -32,7 +32,7 @@ export const KN: Record<string, string> = {
   'See a doctor': 'ವೈದ್ಯರನ್ನು ನೋಡಿ', 'Self-checks': 'ಸ್ವಯಂ ಪರೀಕ್ಷೆ', 'Free counselling': 'ಉಚಿತ ಆಪ್ತ ಸಲಹೆ', 'Yoga and reiki': 'ಯೋಗ ಮತ್ತು ರೇಖಿ', 'Two times in life that need more care': 'ಜೀವನದಲ್ಲಿ ಹೆಚ್ಚು ಆರೈಕೆ ಬೇಕಾದ ಎರಡು ಸಮಯಗಳು', 'Worth a few minutes': 'ಕೆಲವು ನಿಮಿಷ ಓದಿ',
   Yours: 'ನಿಮ್ಮದು', Journal: 'ದಿನಚರಿ', 'Private, only you can read it': 'ಖಾಸಗಿ, ನೀವು ಮಾತ್ರ ಓದಬಹುದು', Community: 'ಸಮುದಾಯ', 'Anonymous by default': 'ನಿಮ್ಮ ಹೆಸರು ಕಾಣಿಸುವುದಿಲ್ಲ', 'Health record': 'ಆರೋಗ್ಯ ದಾಖಲೆ', 'History, reports, prescriptions': 'ಹಿಂದಿನ ವಿವರ, ವರದಿ, ಔಷಧಿ ಚೀಟಿ',
   'More from Amruni': 'Amruni ಯಿಂದ ಇನ್ನಷ್ಟು', Programs: 'ಕಾರ್ಯಕ್ರಮಗಳು', 'A few minutes a day': 'ದಿನಕ್ಕೆ ಕೆಲವು ನಿಮಿಷ', 'Health camps': 'ಆರೋಗ್ಯ ಶಿಬಿರಗಳು', 'Check-ups near you': 'ನಿಮ್ಮ ಹತ್ತಿರ ತಪಾಸಣೆ', Learn: 'ತಿಳಿಯಿರಿ', 'Short reading in plain words': 'ಸರಳ ಮಾತಿನಲ್ಲಿ ಚಿಕ್ಕ ಲೇಖನಗಳು',
-  Store: 'ಅಂಗಡಿ', 'Care kits, delivered': 'ಆರೈಕೆ ಕಿಟ್‌ಗಳು, ಮನೆಗೆ', 'Harmony plans': 'ಹಾರ್ಮನಿ ಯೋಜನೆಗಳು', 'Programs and extras in one price': 'ಒಂದೇ ಬೆಲೆಯಲ್ಲಿ ಕಾರ್ಯಕ್ರಮಗಳು ಮತ್ತು ಇತರ ಸೌಲಭ್ಯ', Reminders: 'ನೆನಪೋಲೆಗಳು', 'Choose what we remind you about': 'ಯಾವುದನ್ನು ನೆನಪಿಸಬೇಕು ಆರಿಸಿ',
+  'Harmony plans': 'ಹಾರ್ಮನಿ ಯೋಜನೆಗಳು', 'Programs and extras in one price': 'ಒಂದೇ ಬೆಲೆಯಲ್ಲಿ ಕಾರ್ಯಕ್ರಮಗಳು ಮತ್ತು ಇತರ ಸೌಲಭ್ಯ', Reminders: 'ನೆನಪೋಲೆಗಳು', 'Choose what we remind you about': 'ಯಾವುದನ್ನು ನೆನಪಿಸಬೇಕು ಆರಿಸಿ',
   'Next visit': 'ಮುಂದಿನ ಭೇಟಿ', 'Nothing booked': 'ಯಾವುದೂ ಕಾಯ್ದಿರಿಸಿಲ್ಲ', 'Medicines today': 'ಇಂದಿನ ಔಷಧಿಗಳು', Taken: 'ತೆಗೆದುಕೊಂಡಿದ್ದೇನೆ', 'I took it': 'ನಾನು ತೆಗೆದುಕೊಂಡೆ', 'Nothing to take': 'ತೆಗೆದುಕೊಳ್ಳಲು ಏನೂ ಇಲ್ಲ',
 
   // help
@@ -88,7 +88,7 @@ export const KN: Record<string, string> = {
 
   // settings
   You: 'ನೀವು', 'Your profile': 'ನಿಮ್ಮ ವಿವರ', 'Your health': 'ನಿಮ್ಮ ಆರೋಗ್ಯ', "Conditions, reports and doctors' notes": 'ಕಾಯಿಲೆ, ವರದಿ ಮತ್ತು ವೈದ್ಯರ ಟಿಪ್ಪಣಿ', "Today's doses and reminders": 'ಇಂದಿನ ಔಷಧಿ ಮತ್ತು ನೆನಪೋಲೆ', 'Family and carers': 'ಕುಟುಂಬ ಮತ್ತು ಆರೈಕೆದಾರರು', 'Let someone help you': 'ಒಬ್ಬರ ಸಹಾಯ ಪಡೆಯಿರಿ', Insurance: 'ವಿಮೆ', 'For claim-ready receipts': 'ವಿಮೆಗೆ ಬೇಕಾದ ರಸೀದಿಗಳಿಗೆ',
-  'Plan and payments': 'ಯೋಜನೆ ಮತ್ತು ಪಾವತಿ', 'Your plan': 'ನಿಮ್ಮ ಯೋಜನೆ', 'Orders and receipts': 'ಆರ್ಡರ್ ಮತ್ತು ರಸೀದಿ', App: 'ಆ್ಯಪ್', Language: 'ಭಾಷೆ', Appearance: 'ನೋಟ', Phone: 'ಫೋನ್‌ನಂತೆ', Light: 'ಕಡಿಮೆ', Dark: 'ಕತ್ತಲು', 'Simple Home': 'ಸರಳ ಮುಖಪುಟ', 'Bigger words, only what matters today': 'ದೊಡ್ಡ ಅಕ್ಷರ, ಇಂದು ಬೇಕಾದದ್ದು ಮಾತ್ರ',
+  'Plan and payments': 'ಯೋಜನೆ ಮತ್ತು ಪಾವತಿ', 'Your plan': 'ನಿಮ್ಮ ಯೋಜನೆ', Receipts: 'ರಸೀದಿಗಳು', App: 'ಆ್ಯಪ್', Language: 'ಭಾಷೆ', Appearance: 'ನೋಟ', Phone: 'ಫೋನ್‌ನಂತೆ', Light: 'ಕಡಿಮೆ', Dark: 'ಕತ್ತಲು', 'Simple Home': 'ಸರಳ ಮುಖಪುಟ', 'Bigger words, only what matters today': 'ದೊಡ್ಡ ಅಕ್ಷರ, ಇಂದು ಬೇಕಾದದ್ದು ಮಾತ್ರ',
   'App lock': 'ಆ್ಯಪ್ ಲಾಕ್', 'Fingerprint, face or phone PIN to open': 'ತೆರೆಯಲು ಬೆರಳಚ್ಚು, ಮುಖ ಅಥವಾ ಫೋನ್ PIN', Notifications: 'ಸೂಚನೆಗಳು', 'Privacy and help': 'ಗೌಪ್ಯತೆ ಮತ್ತು ಸಹಾಯ', Consents: 'ಒಪ್ಪಿಗೆಗಳು', 'What you have agreed to': 'ನೀವು ಒಪ್ಪಿರುವುದು', 'Your data': 'ನಿಮ್ಮ ಮಾಹಿತಿ', 'Download a copy or close your account': 'ಪ್ರತಿ ಪಡೆಯಿರಿ ಅಥವಾ ಖಾತೆ ಮುಚ್ಚಿ',
   'Help and feedback': 'ಸಹಾಯ ಮತ್ತು ಅನಿಸಿಕೆ', 'About Amruni': 'Amruni ಬಗ್ಗೆ', 'Sign out': 'ಸೈನ್ ಔಟ್', 'Sign out of this phone?': 'ಈ ಫೋನ್‌ನಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಬೇಕೇ?', 'Stay signed in': 'ಹೀಗೇ ಇರಲಿ', 'Everything saved to your account stays safe. Unfinished forms on this phone and your reminders are removed.': 'ಖಾತೆಯಲ್ಲಿ ಉಳಿಸಿದ್ದೆಲ್ಲ ಸುರಕ್ಷಿತವಾಗಿರುತ್ತದೆ. ಈ ಫೋನ್‌ನಲ್ಲಿರುವ ಅರ್ಧ ತುಂಬಿದ ಅರ್ಜಿಗಳು ಮತ್ತು ನೆನಪೋಲೆಗಳು ಹೋಗುತ್ತವೆ.',
 
@@ -436,7 +436,6 @@ export const KN: Record<string, string> = {
   // home, more and track
   "Feel better": "ಉತ್ತಮ ಅನಿಸಲು",
   "With others": "ಇತರರೊಂದಿಗೆ",
-  "Shop and plans": "ಅಂಗಡಿ ಮತ್ತು ಯೋಜನೆಗಳು",
   "Tap when it does, and the dates stay right.": "ಆರಂಭವಾದಾಗ ಒತ್ತಿ, ದಿನಾಂಕಗಳು ಸರಿಯಾಗಿರುತ್ತವೆ.",
   "Period may start today": "ಇಂದು ಮುಟ್ಟು ಆರಂಭವಾಗಬಹುದು",
   "Correct your dates": "ದಿನಾಂಕ ಸರಿಪಡಿಸಿ",

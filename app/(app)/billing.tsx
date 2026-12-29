@@ -60,9 +60,9 @@ export default function Billing() {
         </Card>
       ))}
       {loading ? <Skeleton h={140} r={18} /> : failed ? <EmptyState icon={WifiOff} tone="error" title={bought.data || visits.data ? 'Some payments couldn\'t load' : 'Payments couldn\'t load'} body="Check your connection." action="Try again" onAction={() => { void bought.refetch(); void visits.refetch(); }} /> : null}
-      {none ? <EmptyState icon={Receipt} title="Nothing paid yet" body="Consultations, orders and programs show up here with their receipts." /> : null}
+      {none ? <EmptyState icon={Receipt} title="Nothing paid yet" body="Consultations, plans and programs show up here with their receipts." /> : null}
       {bought.data?.length ? (
-        <Section title="Orders and programs"><Group>{bought.data.map((p, i) => <LinkRow key={p.id} icon={p.kind === 'order' ? Package : p.kind === 'plan' ? Sparkles : ClipboardList} title={p.title} value={`${long(p.paidAt ?? p.createdAt)} · ${rupees(p.amount)}${p.fulfilment ? ` · ${STATE[p.fulfilment] ?? p.fulfilment}` : ''}`} onPress={() => setOpen(p)} last={i === bought.data!.length - 1} />)}</Group></Section>
+        <Section title="Plans and programs"><Group>{bought.data.map((p, i) => <LinkRow key={p.id} icon={p.kind === 'order' ? Package : p.kind === 'plan' ? Sparkles : ClipboardList} title={p.title} value={`${long(p.paidAt ?? p.createdAt)} · ${rupees(p.amount)}${p.fulfilment ? ` · ${STATE[p.fulfilment] ?? p.fulfilment}` : ''}`} onPress={() => setOpen(p)} last={i === bought.data!.length - 1} />)}</Group></Section>
       ) : null}
       {consults.length ? (
         <Section title="Consultations"><Group>{consults.map((a, i) => <LinkRow key={a.appointmentId} icon={Stethoscope} title={doctorName(a)} value={`${long(a.date || a.createdAt)} · ${rupees(a.amount)}${a.status === 'cancelled' ? ' · Cancelled' : ''}`} onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: a.appointmentId } })} last={i === consults.length - 1} />)}</Group></Section>

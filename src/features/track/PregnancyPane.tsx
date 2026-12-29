@@ -9,7 +9,7 @@ import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { Checkbox, Segmented } from '@/ui/Controls';
 import { Sheet } from '@/ui/Sheet';
-import { DateFields } from '@/ui/DateFields';
+import { DatePick } from '@/ui/Picks';
 import { Phone, Siren } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useApp } from '@/store/app';
@@ -198,7 +198,9 @@ function DueSheet({ visible, onClose, mode, setMode, date, setDate, onSave }: {
       <View style={{ gap: 14, paddingTop: 10 }}>
         <Segmented value={mode} onChange={setMode} options={[{ id: 'lmp', label: 'Last period' }, { id: 'due', label: 'Due date' }]} />
         <Text variant="bodySm" color="inkMuted">{mode === 'lmp' ? 'The first day of your last period. We count 40 weeks from it.' : 'The due date your doctor gave you, if you have one. It wins over a calculated date.'}</Text>
-        <DateFields value={date} onChange={setDate} maxToday={mode === 'lmp'} />
+        {mode === 'lmp'
+          ? <DatePick key="lmp" name="Last period" value={date} onChange={setDate} from={addDays(today(), -308)} clear={false} />
+          : <DatePick key="due" name="Due date" value={date} onChange={setDate} from={addDays(today(), -28)} to={addDays(today(), 280)} rest={addDays(today(), 140)} clear={false} />}
         {est ? <Text variant="body" weight="semi">Estimated due date: {fmt(est, { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
         {wrong ? <Text variant="body" weight="semi" color="alert" accessibilityLiveRegion="polite">Please check that date. It does not fit a pregnancy now.</Text> : null}
         <Button label="Save" onPress={onSave} disabled={!date || wrong} />

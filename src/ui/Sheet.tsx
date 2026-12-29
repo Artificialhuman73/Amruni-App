@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius, shadow, spring } from '@/theme/tokens';
 import { SnackbarProvider, useSnackbar } from './Snackbar';
 import { LockCover } from './LockCover';
+import { SheetDrag } from './hold';
 import { Text } from './Text';
 import { useLayout } from './layout';
 
@@ -133,10 +134,10 @@ export function Sheet({ visible, onClose, title, children, max = 0.9, bg, scroll
                   <GestureDetector gesture={native}>
                     <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
                       style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={[pad, { paddingTop: 4, paddingBottom: footer ? 16 : Math.max(insets.bottom, 12) + 12 }]}>
-                      {children}
+                      <SheetDrag.Provider value={pan}>{children}</SheetDrag.Provider>
                     </Animated.ScrollView>
                   </GestureDetector>
-                ) : <View style={[pad, { flexShrink: 1, paddingBottom: footer ? 12 : Math.max(insets.bottom, 12) + 12 }]}>{children}</View>}
+                ) : <View style={[pad, { flexShrink: 1, paddingBottom: footer ? 12 : Math.max(insets.bottom, 12) + 12 }]}><SheetDrag.Provider value={pan}>{children}</SheetDrag.Provider></View>}
                 {footer ? <Foot style={[pad, { paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.divider }]}>{footer}</Foot> : null}
               </Animated.View>
             </GestureDetector>

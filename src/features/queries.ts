@@ -75,7 +75,6 @@ export function useCareEvents() {
 export const usePredictions = (on: boolean) => useQuery({ queryKey: qk.predictions, queryFn: meApi.cyclePredictions, enabled: on, retry: 1 });
 export const useScreenings = () => useQuery({ queryKey: ['screenings'], queryFn: meApi.screenings });
 export const useMyCamps = () => useQuery({ queryKey: ['my-camps'], queryFn: campApi.mine });
-export const useProducts = () => useQuery({ queryKey: ['products'], queryFn: shopApi.products });
 export const useSubscription = () => useQuery({ queryKey: ['subscription'], queryFn: shopApi.subscription });
 export const usePurchases = () => useQuery({ queryKey: ['purchases'], queryFn: shopApi.purchases });
 export const useMyPrograms = () => useQuery({ queryKey: ['programs'], queryFn: shopApi.programs });

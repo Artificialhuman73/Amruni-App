@@ -1,3 +1,4 @@
+import type { FormChoice, SharedForm } from '@/lib/formShare';
 import { Platform } from 'react-native';
 import { api } from './http';
 import { today, ymd } from '@/lib/dates';
@@ -233,6 +234,8 @@ export const communityApi = {
 /* ───────────────────────── record, medicines, cover ───────────────────────── */
 
 export type ShareChoice = { mode: 'all' | 'selected' | 'none'; categories?: string[]; documentIds?: (number | string)[] };
+/** Newer servers also say which filled forms the doctor sees. An older one does not, and then there is nothing to switch. */
+export type VisitShare = ShareChoice & { forms?: SharedForm[] };
 export type HistoryData = History;
 export type HistoryRequest = {
   id: string; appointmentId?: string; doctorId?: string; doctorName?: string; doctorSpecialty?: string; categories?: string[]; granted?: string[];
@@ -250,8 +253,8 @@ export const historyApi = {
   removeDocument: (id: number | string) => d<unknown>(api.delete(`/me/documents/${id}`)),
   requests: () => d<HistoryRequest[]>(api.get('/me/history-requests')),
   respond: (id: number | string, allow: boolean, categories?: string[]) => d<unknown>(api.post(`/me/history-requests/${id}/respond`, { allow, categories })),
-  getShare: (appointmentId: string) => d<ShareChoice | null>(api.get(`/me/appointments/${appointmentId}/history-share`)),
-  setShare: (appointmentId: string, share: ShareChoice) => d<unknown>(api.put(`/me/appointments/${appointmentId}/history-share`, share)),
+  getShare: (appointmentId: string) => d<VisitShare | null>(api.get(`/me/appointments/${appointmentId}/history-share`)),
+  setShare: (appointmentId: string, share: ShareChoice & { forms?: FormChoice[] }) => d<unknown>(api.put(`/me/appointments/${appointmentId}/history-share`, share)),
 };
 
 export type Medication = {
@@ -319,9 +322,18 @@ export const insuranceApi = {
 };
 
 export type Intake = { id: string; formId: string; submittedAt?: string; appointmentId?: string | null };
+export type FilledForm = Intake & { answers: Record<string, unknown> };
 export const intakeApi = {
   list: () => d<Intake[]>(api.get('/intake')),
   latest: (formId: string) => orElse(d<{ answers: Record<string, unknown>; submittedAt?: string } | null>(api.get(`/intake/${formId}/latest`)), null),
+  /** One filled form. A server without that route still gives the newest of each kind. */
+  get: async (id: string, formId: string): Promise<FilledForm | null> => {
+    const one = await orElse(d<FilledForm | null>(api.get(`/intake/submissions/${id}`)), null);
+    if (one) return one;
+    const last = await d<Partial<FilledForm> | null>(api.get(`/intake/${formId}/latest`));
+    return last?.id === id && last.answers ? (last as FilledForm) : null;
+  },
+  remove: (id: string) => d<unknown>(api.delete(`/intake/${id}`)),
   submit: (s: { formId: string; answers: Record<string, unknown>; skippedSections?: string[]; prakriti?: unknown; appointmentId?: string | null }) =>
     d<unknown>(api.post(`/intake/${s.formId}`, { answers: s.answers, skippedSections: s.skippedSections ?? [], prakriti: s.prakriti ?? null, appointmentId: s.appointmentId ?? null })),
 };
@@ -394,9 +406,9 @@ export type Article = {
 };
 export const contentApi = { list: () => orElse(d<Article[]>(api.get('/content')), [] as Article[]) };
 
-/* ─────────────────────── plans, programs, store, support ─────────────────────── */
+/* ─────────────────────── plans, programs, support ─────────────────────── */
 
-export type Product = { id: string; name: string; category: string; description: string; contents: string[]; price: number; stock: number; image?: string | null };
+/** The store is gone. Something bought there earlier still has its receipt. */
 export type OrderDetail = { items: { productId: string; name: string; qty: number; price: number }[]; address: Address };
 export type Address = { name: string; phone: string; line: string; city: string; pin: string };
 export type Purchase = { id: string; kind: 'order' | 'plan' | 'program'; title: string; amount: number; status: string; fulfilment?: string | null; createdAt: string; paidAt?: string | null; invoiceNo?: string | null; detail?: OrderDetail };
@@ -404,10 +416,6 @@ export type Subscription = { planId: string; period: string | null; endsOn: stri
 
 /** `live: false` means the connected server cannot take these purchases yet, and the screen says so. */
 export const shopApi = {
-  products: async (): Promise<{ live: boolean; items: Product[] }> => {
-    try { return { live: true, items: await d<Product[]>(api.get('/products')) }; } catch (e) { if (notLive(e)) return { live: false, items: [] }; throw e; }
-  },
-  order: (items: { productId: string; qty: number }[], address: Address) => d<Payment>(api.post('/orders', { items, address })),
   subscription: async (): Promise<Subscription & { live: boolean }> => {
     try { return { ...(await d<Subscription>(api.get('/me/subscription'))), live: true }; }
     catch (e) { if (notLive(e)) return { planId: 'free', period: null, endsOn: null, cancelled: false, live: false }; throw e; }

@@ -6,7 +6,6 @@ import { bookingApi, shopApi, type Appointment, type Payment, type Purchase } fr
 import { statusOf } from '@/services/http';
 import { useSnackbar } from '@/ui/Snackbar';
 import { useApp } from '@/store/app';
-import { useCart } from '@/store/cart';
 import { useLocked } from './lock';
 import { onOnlineChange } from './network';
 import { readJSON, writeJSON } from './storage';
@@ -18,11 +17,9 @@ import { readJSON, writeJSON } from './storage';
  * kept too, with its number, because somebody has paid and has nothing to show for it.
  */
 const KEY = 'amruni_unfinished_payments';
-export const STORE_ORDER = 'Wellness store order';
 export type Settled = { providerPaymentId: string; signature: string };
 export type Unfinished = {
   kind: 'visit' | 'shop'; what: string; phone: string | null; payment: Payment; settled: Settled;
-  /** What a store order was for, by product. */ items?: Record<string, number>;
   /** The server looked at it and said no. A person has to sort it out. */ stuck?: boolean;
 };
 
@@ -32,7 +29,7 @@ const change = (fn: (l: Unfinished[]) => Unfinished[]) => {
   last = run;
   return run;
 };
-/** Payments being confirmed right now. The page and the background may both try: they share one answer, so the basket is only emptied once. */
+/** Payments being confirmed right now. The page and the background may both try: they share one answer. */
 const going = new Map<string, Promise<Appointment | Purchase>>();
 const put = (u: Unfinished) => change((l) => [...l.filter((x) => x.payment.paymentId !== u.payment.paymentId), u]);
 export const dropUnfinished = (paymentId: string) => change((l) => l.filter((x) => x.payment.paymentId !== paymentId));
@@ -63,8 +60,6 @@ async function settle(u: Omit<Unfinished, 'phone' | 'stuck'>): Promise<Appointme
     const id = u.payment.paymentId;
     const got = await (u.kind === 'visit' ? bookingApi.confirmPayment(id, u.settled) : shopApi.confirm(id, u.settled));
     await dropUnfinished(id);
-    // Records from before the items were kept: the whole basket was that order.
-    if (u.items || u.what === STORE_ORDER) await useCart.getState().bought(u.items ?? null);
     return got;
   } catch (e) {
     const stuck = [400, 409, 422].includes(statusOf(e) ?? 0);

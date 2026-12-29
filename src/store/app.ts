@@ -30,6 +30,8 @@ export type Prefs = {
   channels: { sms: boolean; whatsapp: boolean; email: boolean };
   /** Purposes she has agreed to on this phone, with the notice version. Mirrors the server record so the app never asks twice, even before the server route is live. */
   consented: Record<string, string>;
+  /** She has set her cycle and period length herself, so 28 and 5 are her numbers and not only where Track starts. */
+  cycleTold?: boolean;
   /** Look up the sky by itself while she writes in the journal. */
   journalWeather: boolean;
   /** The phone's location question came up once by itself. After that only a tap brings it back. */
