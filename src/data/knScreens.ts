@@ -79,7 +79,6 @@ export const KN_SCREENS: Record<string, string> = {
   'Notifications are off for Amruni in your phone settings.': 'ನಿಮ್ಮ ಫೋನ್ ಸೆಟ್ಟಿಂಗ್‌ನಲ್ಲಿ Amruni ಸೂಚನೆಗಳು ಆಫ್ ಆಗಿವೆ.',
   'Before your visit': 'ನಿಮ್ಮ ಭೇಟಿಗೆ ಮೊದಲು',
   'Health form sent': 'ಆರೋಗ್ಯ ಫಾರ್ಮ್ ಕಳುಹಿಸಲಾಗಿದೆ',
-  'Fill your health form': 'ಆರೋಗ್ಯ ಫಾರ್ಮ್ ತುಂಬಿ',
   'You can still change it': 'ಇನ್ನೂ ಬದಲಿಸಬಹುದು',
   'Review or change it': 'ನೋಡಿ ಅಥವಾ ಬದಲಿಸಿ',
   'Remind me': 'ನನಗೆ ನೆನಪಿಸಿ',
@@ -472,7 +471,6 @@ export const KN_SCREENS: Record<string, string> = {
   'A period started on': 'ಮುಟ್ಟು ಶುರುವಾದ ದಿನ',
   'The centre is not taking bookings here right now. Tele-MANAS on 14416 is free and open day and night.': 'ಕೇಂದ್ರ ಈಗ ಇಲ್ಲಿ ಕಾಯ್ದಿರಿಸುವಿಕೆ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿಲ್ಲ. Tele-MANAS 14416 ಉಚಿತ, ಹಗಲು ರಾತ್ರಿ ತೆರೆದಿರುತ್ತದೆ.',
   'Update my answers': 'ನನ್ನ ಉತ್ತರ ಬದಲಿಸಿ',
-  'ಕನ್ನಡ and English, about 10 minutes': 'ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್, ಸುಮಾರು 10 ನಿಮಿಷ',
   'Tele-MANAS, 14416': 'Tele-MANAS, 14416 (ಉಚಿತ)',
   'Tele-MANAS 14416': 'Tele-MANAS 14416 (ಉಚಿತ)',
   'Tele-MANAS 14416, free, day and night': 'Tele-MANAS 14416, ಉಚಿತ, ಹಗಲು ರಾತ್ರಿ',
@@ -553,7 +551,6 @@ export const KN_SCREENS: Record<string, string> = {
   'Reiki after a baby': 'ಹೆರಿಗೆಯ ನಂತರ ರೇಖಿ',
   'What is known': 'ತಿಳಿದಿರುವುದು',
   'Before you start': 'ಶುರುಮಾಡುವ ಮೊದಲು',
-  'So the first session starts with you': 'ಮೊದಲ ಸೆಷನ್ ನಿಮ್ಮಿಂದಲೇ ಶುರುವಾಗಲು',
   'What is it for?': 'ಇದು ಯಾವುದಕ್ಕೆ?',
   'These sit beside medical care. They do not replace a diagnosis, a doctor or a prescribed medicine.': 'ಇವು ವೈದ್ಯಕೀಯ ಚಿಕಿತ್ಸೆಯ ಜೊತೆಗೆ. ರೋಗನಿರ್ಣಯ, ವೈದ್ಯರು ಅಥವಾ ಬರೆದುಕೊಟ್ಟ ಔಷಧಿಗೆ ಬದಲಿ ಅಲ್ಲ.',
   // Settings, consent and data
@@ -1103,6 +1100,12 @@ export const KN_SCREENS: Record<string, string> = {
   'Skip for now': 'ಸದ್ಯಕ್ಕೆ ಬಿಡಿ',
   'Fill my health form': 'ನನ್ನ ಆರೋಗ್ಯ ಫಾರ್ಮ್ ತುಂಬುತ್ತೇನೆ',
   'While you wait, tell your story': 'ಕಾಯುವಾಗ, ನಿಮ್ಮ ವಿವರ ಹೇಳಿ',
+  'Use my last answers': 'ನನ್ನ ಹಿಂದಿನ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ',
+  'Fill it newly': 'ಹೊಸದಾಗಿ ತುಂಬುತ್ತೇನೆ',
+  'Same as last time?': 'ಹಿಂದಿನ ಬಾರಿಯಂತೆಯೇ ಇದೆಯೇ?',
+  'Use your last answers, or fill it newly.': 'ಹಿಂದಿನ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ, ಅಥವಾ ಹೊಸದಾಗಿ ತುಂಬಿ.',
+  'You have filled this form before. Use those answers for this visit, or fill it newly.': 'ಈ ಫಾರ್ಮ್ ಅನ್ನು ನೀವು ಮೊದಲು ತುಂಬಿದ್ದೀರಿ. ಈ ಭೇಟಿಗೆ ಅದೇ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ, ಅಥವಾ ಹೊಸದಾಗಿ ತುಂಬಿ.',
+  'If little has changed, use those answers. We ask again only what may be different now, and you read it all before it is sent.': 'ಹೆಚ್ಚು ಬದಲಾಗಿಲ್ಲದಿದ್ದರೆ ಅದೇ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ. ಈಗ ಬೇರೆಯಾಗಿರಬಹುದಾದದ್ದನ್ನು ಮಾತ್ರ ಮತ್ತೆ ಕೇಳುತ್ತೇವೆ. ಕಳುಹಿಸುವ ಮೊದಲು ನೀವು ಎಲ್ಲವನ್ನೂ ಓದಿ ನೋಡಬಹುದು.',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */

@@ -18,6 +18,7 @@ export function HeldBack({ why, onClose }: { why: Held | null; onClose: () => vo
       <View style={{ gap: 16 }}>
         <Text variant="body">This could hurt whoever reads it. Swearing about your own day is fine here, but not at each other.</Text>
         <Button label="Got it" onPress={onClose} />
+        <Button label="Having a hard time? Call 14416" icon={Phone} variant="text" size="md" onPress={() => void Linking.openURL('tel:14416')} />
       </View>
     </Sheet>
   );

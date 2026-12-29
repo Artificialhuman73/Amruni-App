@@ -1,3 +1,4 @@
+import type { Held } from '@/services/endpoints';
 import { RULES as R } from './kindRules';
 
 /**
@@ -46,6 +47,13 @@ function hurts(sentence: string): boolean {
   if (hit(AIMED, false) || hit(HURTFUL, true) || hit(HATE, false)) return true;
   const bare = t.replace(/[,;:"]+/g, ' ').replace(/\s+/g, ' ').trim();
   return bare.split(' ').length <= 2 && BARE.test(bare);
+}
+const CARE = make(R.care);
+/** Why something should not be posted, or null. Someone who may be in danger gets help, whatever else they wrote. */
+export function holdFor(...parts: (string | null | undefined)[]): Held | null {
+  const all = plain(parts.filter(Boolean).join('\n')).replace(/\s+/g, ' ');
+  if (CARE.some((r) => r.test(all)) || R.careScript.some((w) => all.includes(w.normalize('NFKC')))) return 'care';
+  return isUnkind(...parts) ? 'unkind' : null;
 }
 export function isUnkind(...parts: (string | null | undefined)[]): boolean {
   return parts.some((p) => {

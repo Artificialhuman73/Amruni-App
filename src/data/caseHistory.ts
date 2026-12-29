@@ -312,3 +312,10 @@ export function dangerIn(s: SectionDef, a: Answers): Danger | null {
   if (unsafeFlag(own)) return 'unsafe';
   return s.urgent && redFlagged(own) ? 'medical' : null;
 }
+
+/** Answers that are only true on the day: never carried to another visit, always asked again. */
+const DATED = /^(redFlags|lmp|pregNow|pregState|harmPast|srq\d+)$/;
+/** Last time's answers for a new visit, without the ones that go out of date. */
+export const carryOver = (a: Answers): Answers => Object.fromEntries(Object.entries(a).filter(([k]) => !DATED.test(k) && k !== '_version'));
+/** The parts to ask again before last time's answers can be sent. */
+export const askAgain = (f: FormDef, a: Answers, c: Ctx): string[] => sectionsFor(f, a, c).filter((s) => fieldsFor(s, a, c).some((x) => DATED.test(x.id))).map((s) => s.id);

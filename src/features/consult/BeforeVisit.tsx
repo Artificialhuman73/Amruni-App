@@ -17,21 +17,22 @@ import { useWho } from '@/lib/who';
 export function useVisitForm(a?: Appointment | null) {
   const { cycles } = useWho();
   const sent = useQuery({ queryKey: ['intakes'], queryFn: intakeApi.list, retry: 0 });
-  return { form: formForSpecialty(a?.doctor?.specialty, cycles), done: !!a && (sent.data ?? []).some((x) => x.appointmentId === a.appointmentId), known: !sent.isLoading };
+  const form = formForSpecialty(a?.doctor?.specialty, cycles);
+  return { form, before: (sent.data ?? []).some((x) => x.formId === form.id), done: !!a && (sent.data ?? []).some((x) => x.appointmentId === a.appointmentId), known: !sent.isLoading };
 }
 
 /** The few things worth doing before the call, with what is already done marked done. */
 export function BeforeVisit({ a, asked }: { a: Appointment; /** The page already asks for the form in its own way. */ asked?: boolean }) {
   const router = useRouter();
   const snack = useSnackbar();
-  const { form, done, known } = useVisitForm(a);
+  const { form, done, known, before } = useVisitForm(a);
   const on = useQuery({ queryKey: ['reminders-allowed'], queryFn: remindersAllowed });
   const timed = !!startOf(a);
   const remind = async () => { const ok = await askForReminders(); await on.refetch(); snack.show(ok ? 'We will remind you a day before and 30 minutes before.' : 'Notifications are off for Amruni in your phone settings.'); };
   const fill = () => router.push({ pathname: '/intake/[form]', params: { form: form.id, appointmentId: a.appointmentId } });
   return (
     <>
-    {known && !done && !asked ? <Section title="While you wait"><FormRow form={{ id: form.id, label: 'Tell your story first' }} line={`About ${form.minutes} minutes. Skip it if you like.`} onPress={fill} last /></Section> : null}
+    {known && !done && !asked ? <Section title="While you wait"><FormRow form={{ id: form.id, label: before ? 'Same as last time?' : 'Tell your story first' }} line={before ? 'Use your last answers, or fill it newly.' : `About ${form.minutes} minutes. Skip it if you like.`} onPress={fill} last /></Section> : null}
     {done || !a.anonymous || timed ? <Section title="Before your visit">
       <Group>
         {done ? <LinkRow icon={ClipboardList} tone="success" title="Health form sent" value="You can still change it" onPress={fill} last={!!a.anonymous && !timed} /> : null}

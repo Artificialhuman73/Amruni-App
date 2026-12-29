@@ -24,7 +24,7 @@ export default function Booked() {
   const { c } = useTheme();
   const { data: a, isError } = useQuery({ queryKey: ['appointment', id], queryFn: () => bookingApi.get(id) });
 
-  const { form, done, known } = useVisitForm(a);
+  const { form, done, known, before } = useVisitForm(a);
   const ask = !!a && known && !done;
   const fill = () => router.push({ pathname: '/intake/[form]', params: { form: form.id, appointmentId: id } });
 
@@ -35,7 +35,7 @@ export default function Booked() {
   return (
     <Screen bg={c.bgSoft} footer={(
       <View style={{ gap: 8 }}>
-        {ask ? <Button label="Fill my health form" onPress={fill} /> : null}
+        {ask ? <Button label={before ? 'Choose' : 'Fill my health form'} onPress={fill} /> : null}
         {a && !startOf(a) ? <Button label="Open the chat" variant={ask ? 'outlined' : 'filled'} onPress={() => router.replace({ pathname: '/waiting/[id]', params: { id } })} /> : <Button label={ask ? 'Skip for now' : 'Done'} variant={ask ? 'text' : 'filled'} onPress={() => router.replace('/(app)/(tabs)')} />}
       </View>
     )}>
@@ -50,8 +50,8 @@ export default function Booked() {
             {ask ? (
               <View style={{ gap: 14, marginBottom: 12 }}>
                 <View style={{ gap: 4 }}>
-                  <Text variant="title" accessibilityRole="header">While you wait, tell your story</Text>
-                  <Text variant="body" color="inkMuted">{`The questions fit this visit, and your answers are read before you meet. About ${form.minutes} minutes.`}</Text>
+                  <Text variant="title" accessibilityRole="header">{before ? 'Same as last time?' : 'While you wait, tell your story'}</Text>
+                  <Text variant="body" color="inkMuted">{before ? 'You have filled this form before. Use those answers for this visit, or fill it newly.' : `The questions fit this visit, and your answers are read before you meet. About ${form.minutes} minutes.`}</Text>
                 </View>
                 <FormPicture id={form.id} />
               </View>

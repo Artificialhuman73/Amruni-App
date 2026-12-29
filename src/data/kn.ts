@@ -81,7 +81,7 @@ export const KN: Record<string, string> = {
   'All taken today': 'ಇಂದಿನ ಎಲ್ಲಾ ಔಷಧಿ ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ', 'What you take': 'ನೀವು ತೆಗೆದುಕೊಳ್ಳುವ ಔಷಧಿ', 'Past medicines': 'ಹಿಂದಿನ ಔಷಧಿಗಳು', Stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', 'Never change a prescribed dose without asking your doctor.': 'ವೈದ್ಯರನ್ನು ಕೇಳದೆ ಔಷಧಿಯ ಪ್ರಮಾಣ ಬದಲಿಸಬೇಡಿ.',
 
   // samadhana
-  'Samadhana counselling': 'ಸಮಾಧಾನ ಆಪ್ತ ಸಲಹೆ', 'Book a free session': 'ಉಚಿತ ಭೇಟಿ ಕಾಯ್ದಿರಿಸಿ', 'How it goes': 'ಹೇಗೆ ನಡೆಯುತ್ತದೆ', 'Answer a few questions first': 'ಮೊದಲು ಕೆಲವು ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ', 'Stay anonymous': 'ಹೆಸರು ಹೇಳದೆ ಮಾತನಾಡಿ', 'The counsellor sees a nickname, not your name or number.': 'ಸಲಹೆಗಾರರಿಗೆ ನಿಮ್ಮ ಹೆಸರು, ಸಂಖ್ಯೆ ಕಾಣಿಸುವುದಿಲ್ಲ, ಅಡ್ಡಹೆಸರು ಮಾತ್ರ.', 'Need someone now?': 'ಈಗಲೇ ಯಾರಾದರೂ ಬೇಕೇ?',
+  'Samadhana counselling': 'ಸಮಾಧಾನ ಆಪ್ತ ಸಲಹೆ', 'Book a free session': 'ಉಚಿತ ಭೇಟಿ ಕಾಯ್ದಿರಿಸಿ', 'How it goes': 'ಹೇಗೆ ನಡೆಯುತ್ತದೆ', 'Stay anonymous': 'ಹೆಸರು ಹೇಳದೆ ಮಾತನಾಡಿ', 'The counsellor sees a nickname, not your name or number.': 'ಸಲಹೆಗಾರರಿಗೆ ನಿಮ್ಮ ಹೆಸರು, ಸಂಖ್ಯೆ ಕಾಣಿಸುವುದಿಲ್ಲ, ಅಡ್ಡಹೆಸರು ಮಾತ್ರ.', 'Need someone now?': 'ಈಗಲೇ ಯಾರಾದರೂ ಬೇಕೇ?',
   'Tell us a little, if you like': 'ಇಷ್ಟವಿದ್ದರೆ ಸ್ವಲ್ಪ ಹೇಳಿ', 'Ten minutes, in Kannada and English. Skip anything you want to.': 'ಹತ್ತು ನಿಮಿಷ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ. ಬೇಡದ್ದನ್ನು ಬಿಟ್ಟುಬಿಡಿ.', 'Pick a time': 'ಸಮಯ ಆರಿಸಿ', 'Video or chat. You can use a nickname.': 'ವಿಡಿಯೋ ಅಥವಾ ಚಾಟ್. ಅಡ್ಡಹೆಸರು ಬಳಸಬಹುದು.', Talk: 'ಮಾತನಾಡಿ', 'A trained counsellor listens first. You decide what happens next.': 'ತರಬೇತಿ ಪಡೆದ ಸಲಹೆಗಾರರು ಮೊದಲು ಕೇಳುತ್ತಾರೆ. ಮುಂದೇನು ಎಂದು ನೀವೇ ನಿರ್ಧರಿಸುತ್ತೀರಿ.',
   'Free, day and night, many languages': 'ಉಚಿತ, ಹಗಲು ರಾತ್ರಿ, ಹಲವು ಭಾಷೆಗಳಲ್ಲಿ', 'Emergency, 112': 'ತುರ್ತು, 112', 'If you or someone else is in danger': 'ನೀವು ಅಥವಾ ಬೇರೆಯವರು ಅಪಾಯದಲ್ಲಿದ್ದರೆ',
   'Free counselling from the Samadhana Center, a non-profit. For grief, family trouble, stress, or when things feel heavy and you are not sure why.': 'ಲಾಭರಹಿತ ಸಮಾಧಾನ ಕೇಂದ್ರದಿಂದ ಉಚಿತ ಆಪ್ತ ಸಲಹೆ. ಅಗಲಿಕೆಯ ನೋವು, ಕುಟುಂಬದ ಸಮಸ್ಯೆ, ಒತ್ತಡ, ಅಥವಾ ಕಾರಣ ತಿಳಿಯದೆ ಮನಸ್ಸು ಭಾರವಾದಾಗ.', 'What you share here goes to the counsellor you book, and nobody else at Amruni reads it.': 'ನೀವು ಇಲ್ಲಿ ಹೇಳುವುದು ನೀವು ಆರಿಸಿದ ಸಲಹೆಗಾರರಿಗೆ ಮಾತ್ರ. Amruni ಯಲ್ಲಿ ಬೇರೆ ಯಾರೂ ಓದುವುದಿಲ್ಲ.',
@@ -154,8 +154,6 @@ export const KN: Record<string, string> = {
   "Eight short questions, about a minute.": "ಎಂಟು ಚಿಕ್ಕ ಪ್ರಶ್ನೆಗಳು, ಸುಮಾರು ಒಂದು ನಿಮಿಷ.",
 
   // health forms
-  "Case history": "ಆರೋಗ್ಯದ ಹಿನ್ನೆಲೆ",
-  "Tell your story once, at your own pace. Your doctor reads it before you meet.": "ನಿಮ್ಮ ವಿವರವನ್ನು ಒಮ್ಮೆ, ನಿಮ್ಮ ವೇಗದಲ್ಲಿ ಹೇಳಿ. ಭೇಟಿಗೆ ಮೊದಲು ವೈದ್ಯರು ಓದುತ್ತಾರೆ.",
   "General health": "ಸಾಮಾನ್ಯ ಆರೋಗ್ಯ",
   "Food and nutrition": "ಆಹಾರ ಮತ್ತು ಪೌಷ್ಟಿಕತೆ",
   "Heart": "ಹೃದಯ",
@@ -166,7 +164,6 @@ export const KN: Record<string, string> = {
   "What a doctor asks in the first ten minutes, done at your own pace.": "ಮೊದಲ ಹತ್ತು ನಿಮಿಷದಲ್ಲಿ ವೈದ್ಯರು ಕೇಳುವ ಪ್ರಶ್ನೆಗಳು, ನಿಮ್ಮ ವೇಗದಲ್ಲಿ.",
   "Stored encrypted. Only you, and a doctor you book and share with, can read it.": "ಸುರಕ್ಷಿತವಾಗಿ ಇಡಲಾಗುತ್ತದೆ. ನೀವು ಮತ್ತು ನೀವು ಭೇಟಿ ಮಾಡಿ ಹಂಚಿಕೊಂಡ ವೈದ್ಯರು ಮಾತ್ರ ಓದಬಹುದು.",
   "This form is not here": "ಈ ಫಾರ್ಮ್ ಇಲ್ಲಿ ಇಲ್ಲ",
-  "See all forms": "ಎಲ್ಲಾ ಫಾರ್ಮ್ ನೋಡಿ",
   "Private answers are never kept on the phone, so this part starts empty.": "ಖಾಸಗಿ ಉತ್ತರಗಳನ್ನು ಫೋನ್‌ನಲ್ಲಿ ಇಡುವುದಿಲ್ಲ. ಆದ್ದರಿಂದ ಈ ಭಾಗ ಖಾಲಿಯಾಗಿ ಆರಂಭವಾಗುತ್ತದೆ.",
   "This one is needed.": "ಇದು ಅಗತ್ಯ.",
   "Something on this page still needs an answer.": "ಈ ಪುಟದಲ್ಲಿ ಇನ್ನೂ ಉತ್ತರ ಬೇಕಿದೆ.",
@@ -179,8 +176,6 @@ export const KN: Record<string, string> = {
   "You do not have to carry this alone": "ನೀವು ಒಬ್ಬರೇ ಇದನ್ನು ಹೊರಬೇಕಿಲ್ಲ",
   "Tele-MANAS counsellors answer day and night, free, in Kannada and English.": "Tele-MANAS ಸಲಹೆಗಾರರು ಹಗಲು ರಾತ್ರಿ, ಉಚಿತವಾಗಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತನಾಡುತ್ತಾರೆ.",
   "Carry on where I left off": "ನಿಲ್ಲಿಸಿದ ಕಡೆಯಿಂದ ಮುಂದುವರಿಸಿ",
-  "Start from my last answers": "ನನ್ನ ಹಿಂದಿನ ಉತ್ತರಗಳಿಂದ ಆರಂಭಿಸಿ",
-  "Start fresh": "ಹೊಸದಾಗಿ ಆರಂಭಿಸಿ",
   "Save to my record": "ನನ್ನ ದಾಖಲೆಯಲ್ಲಿ ಉಳಿಸಿ",
   "I am ready": "ನಾನು ಸಿದ್ಧ",
   "Skip this part": "ಈ ಭಾಗ ಬಿಟ್ಟುಬಿಡಿ",
@@ -244,6 +239,7 @@ export const KN: Record<string, string> = {
   "Back to Community": "ಸಮುದಾಯಕ್ಕೆ ಹಿಂತಿರುಗಿ",
   "No replies yet": "ಇನ್ನೂ ಉತ್ತರಗಳಿಲ್ಲ",
   "A kind word goes a long way.": "ಒಂದು ಒಳ್ಳೆಯ ಮಾತು ತುಂಬಾ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  "Having a hard time? Call 14416": "ಮನಸ್ಸು ಭಾರವಾಗಿದೆಯೇ? 14416 ಗೆ ಕರೆ ಮಾಡಿ",
   "Not posted": "ಹಾಕಿಲ್ಲ",
   "This could hurt whoever reads it. Swearing about your own day is fine here, but not at each other.": "ಓದುವವರಿಗೆ ಇದು ನೋವು ಮಾಡಬಹುದು. ನಿಮ್ಮ ದಿನದ ಬಗ್ಗೆ ಬೈದುಕೊಳ್ಳಿ, ಪರವಾಗಿಲ್ಲ. ಆದರೆ ಇಲ್ಲಿ ಇನ್ನೊಬ್ಬರನ್ನು ಬೈಯಬೇಡಿ.",
   "Got it": "ಸರಿ",

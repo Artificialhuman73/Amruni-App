@@ -15,7 +15,7 @@ import { useSnackbar } from '@/ui/Snackbar';
 import { FormPicture } from '@/features/forms/FormList';
 import { FieldView } from '@/features/forms/FieldView';
 import { useConsentGate } from '@/features/consent/ConsentGate';
-import { answered, dangerIn, fieldsFor, formById, sectionsFor, selfHarmFlag, showAnswer, VERSION, type Answers, type Ctx, type Danger } from '@/data/caseHistory';
+import { askAgain, carryOver, answered, dangerIn, fieldsFor, formById, sectionsFor, selfHarmFlag, showAnswer, VERSION, type Answers, type Ctx, type Danger } from '@/data/caseHistory';
 import { DOSHA, needsSupport, scorePrakriti } from '@/data/intake';
 import { srqResult, SRQ_BANDS } from '@/data/counselling';
 import { intakeApi } from '@/services/endpoints';
@@ -59,8 +59,10 @@ export default function Intake() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [changing, setChanging] = useState(false);
+  // Parts still to be asked again when last time's answers are used for a new visit.
+  const [due, setDue] = useState<string[]>([]);
   const [draft, setDraft] = useState<Drafts[string] | null>(null);
-  const last = useQuery({ queryKey: ['intake-latest', id], queryFn: () => intakeApi.latest(id), enabled: !!form });
+  const last = useQuery({ queryKey: ['intake-latest', id], queryFn: () => intakeApi.latest(id), enabled: !!form, retry: 1 });
   const earlier = last.data?.answers && Object.keys(last.data.answers).length ? last.data : null;
 
   useEffect(() => { void readJSON<Drafts>(KEY, {}).then((d) => setDraft(d[id] ?? null)); }, [id]);
@@ -78,7 +80,7 @@ export default function Intake() {
   const s = sections[step];
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
   const goTo = (n: number) => { setStep(n); if (n >= sections.length) setChanging(false); setTried(false); toTop(); };
-  const back = () => { if (alarm) { setAlarm(null); return true; } if (changing) { goTo(sections.length); return true; } if (step >= 0 && !sent) { goTo(step - 1); return true; } return false; };
+  const back = () => { if (alarm) { setAlarm(null); return true; } if (due.length) { setDue([]); setChanging(false); goTo(-1); return true; } if (changing) { goTo(sections.length); return true; } if (step >= 0 && !sent) { goTo(step - 1); return true; } return false; };
   const backRef = useRef(back);
   useEffect(() => { backRef.current = back; });
   // Only while this screen is in front: SOS can be open on top of it.
@@ -92,8 +94,16 @@ export default function Intake() {
     // A draft leaves its private part out, so picking up later starts there rather than past it.
     const lost = a && a === draft?.answers ? list.findIndex((x) => x.sensitive) : -1;
     const again = lost >= 0 && lost < at;
+    setDue([]); setChanging(false); setSkipped([]); setOpened([]);
     setAnswers(a ?? {}); goTo(Math.min(again ? lost : at, list.length));
     if (again) snack.show('Private answers are never kept on the phone, so this part starts empty.');
+  };
+  // Last time's answers, for this visit: ask what may have changed since, then read it all back.
+  const reuse = async (old: Answers) => {
+    if (!(await gate.ensure())) return;
+    const a = carryOver(old); const list = sectionsFor(form, a, ctx); const again = askAgain(form, a, ctx);
+    setSkipped([]); setOpened([]); setAnswers(a); setDue(again); setChanging(again.length > 0);
+    goTo(again.length ? list.findIndex((x) => x.id === again[0]) : list.length);
   };
   const problem = (fid: string, x = s): string | null => {
     const f = x?.fields.find((y) => y.id === fid); const v = answers[fid];
@@ -105,6 +115,8 @@ export default function Intake() {
   // After changing one part from the read-back, go straight there again, unless the change opened something that has to be answered.
   const onward = () => {
     if (!changing) return goTo(step + 1);
+    const left = due.filter((x) => x !== s.id && sections.some((y) => y.id === x)); setDue(left);
+    if (left.length) return goTo(sections.findIndex((x) => x.id === left[0]));
     const open = sections.findIndex((x) => !skipped.includes(x.id) && !(x.gated && !opened.includes(x.id)) && fieldsFor(x, answers, ctx).some((f) => problem(f.id, x)));
     return goTo(open >= 0 ? open : sections.length);
   };
@@ -166,14 +178,16 @@ export default function Intake() {
   if (step < 0) return (
     <Page title={form.label} intro={form.intro} footer={(
       <View style={{ gap: 8 }}>
-        <Button label={draft ? 'Carry on where I left off' : earlier ? 'Start from my last answers' : 'Begin'} onPress={() => void begin(draft?.answers ?? earlier?.answers, draft?.step ?? 0)} />
-        {draft || earlier ? <Button label="Start fresh" variant="outlined" size="md" onPress={() => void begin()} /> : null}
+        <Button label={draft ? 'Carry on where I left off' : earlier ? 'Use my last answers' : 'Begin'} loading={last.isLoading && !draft} onPress={() => void (draft ? begin(draft.answers, draft.step) : earlier ? reuse(earlier.answers) : begin())} />
+        {draft && earlier ? <Button label="Use my last answers" variant="outlined" size="md" onPress={() => void reuse(earlier.answers)} /> : null}
+        {draft || earlier ? <Button label="Fill it newly" variant="outlined" size="md" onPress={() => void begin()} /> : null}
         {appointmentId ? <Button label="Skip for now" variant="text" size="md" onPress={() => router.back()} /> : null}
       </View>
     )}>
       <FormPicture id={form.id} />
       <Text variant="body" color="inkMuted">{`About ${form.minutes} minutes. Stop any time, and pick up later.`}</Text>
       {earlier?.submittedAt ? <Text variant="body" color="inkMuted">{`You last filled this on ${fmt(dayFrom(earlier.submittedAt), { day: 'numeric', month: 'long', year: 'numeric' })}.`}</Text> : null}
+      {earlier ? <Text variant="body" color="inkMuted">If little has changed, use those answers. We ask again only what may be different now, and you read it all before it is sent.</Text> : null}
       <Note icon={Lock}>Stored encrypted. Only you, and a doctor you book and share with, can read it.</Note>
       {gate.sheet}
     </Page>
@@ -183,7 +197,7 @@ export default function Intake() {
   return (
     <Screen scrollProps={{ ref: scroll } as never} footer={review ? <Button label="Save to my record" onPress={submit} loading={busy} />
       : shut ? <View style={{ gap: 8 }}><Button label={s.gate?.enter ?? 'I am ready'} onPress={() => { setOpened([...opened, s.id]); setSkipped(skipped.filter((x) => x !== s.id)); }} /><Button label={s.gate?.skip ?? 'Skip this part'} variant="outlined" size="md" onPress={() => { setSkipped([...new Set([...skipped, s.id])]); onward(); }} /></View>
-        : <Button label={changing ? 'Done' : step === sections.length - 1 ? 'Read it back' : 'Next'} onPress={next} />}>
+        : <Button label={changing && !due.length ? 'Done' : changing ? 'Next' : step === sections.length - 1 ? 'Read it back' : 'Next'} onPress={next} />}>
       <AppBar title={form.label} onBack={() => back()} />
       <View accessibilityRole="progressbar" accessibilityLabel={`Part ${Math.min(step + 1, sections.length)} of ${sections.length}`} style={{ flexDirection: 'row', marginTop: 4 }}><ProgressBar value={(step + (review ? 0 : 0.5)) / sections.length} /></View>
       {review ? (

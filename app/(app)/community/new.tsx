@@ -16,7 +16,7 @@ import { apiError } from '@/services/http';
 import { useCommunityTags } from '@/features/queries';
 import { usePostActions } from '@/features/community/feed';
 import { HeldBack } from '@/features/community/HeldBack';
-import { isUnkind } from '@/lib/kind';
+import { holdFor } from '@/lib/kind';
 import { IdentityWarning, useIdentityGuard } from '@/features/community/identity';
 import { useWho } from '@/lib/who';
 import { tagLabel, tagsFor } from '@/features/community/tags';
@@ -55,7 +55,8 @@ export default function NewPost() {
   usePreventRemove(guard && !!text.trim() && !busy, ({ data }) => setLeave(() => () => { setGuard(false); requestAnimationFrame(() => nav.dispatch(data.action)); }));
 
   const post = async () => {
-    if (isUnkind(text, ...(type === 'poll' ? filled : []))) { setHeld('unkind'); return; }
+    const why = holdFor(text, ...(type === 'poll' ? filled : []));
+    if (why) { setHeld(why); return; }
     setBusy(true);
     try {
       const p = await communityApi.create({ type, text: text.trim(), tags, pollOptions: type === 'poll' ? filled : [], isAnonymous: anonymous, replyToId: null });

@@ -16,7 +16,7 @@ import { apiError } from '@/services/http';
 import { PostCard } from '@/features/community/PostCard';
 import { usePostActions } from '@/features/community/feed';
 import { HeldBack } from '@/features/community/HeldBack';
-import { isUnkind } from '@/lib/kind';
+import { holdFor } from '@/lib/kind';
 import { IdentityWarning, useIdentityGuard } from '@/features/community/identity';
 import { useTr } from '@/lib/i18n';
 import { confirm, tap } from '@/lib/haptics';
@@ -41,7 +41,8 @@ export default function Thread() {
   const home = () => (router.canGoBack() ? router.back() : router.replace('/community'));
 
   const reply = async () => {
-    if (isUnkind(text)) { setHeld('unkind'); return; }
+    const why = holdFor(text);
+    if (why) { setHeld(why); return; }
     setBusy(true);
     try {
       const p = await communityApi.create({ type: 'text', text: text.trim(), tags: [], isAnonymous: anonymous, replyToId: id });
