@@ -36,7 +36,7 @@ export const COLLECTED = [
   { title: 'Your body', body: 'Period dates and symptoms, weight, and pregnancy details if you add them.' },
   { title: 'How you feel', body: 'Moods, journal entries and the wellbeing questionnaires you choose to fill in.' },
   { title: 'Your care', body: 'Conditions, allergies, medicines, appointments, forms, uploaded documents, and your doctors’ notes and prescriptions.' },
-  { title: 'Your safety', body: 'Emergency contacts, and your location inside an SOS alert you send. If you add the weather to a journal entry, your rough area is sent to a weather service, and we do not keep it.' },
+  { title: 'Your safety', body: 'Emergency contacts, and your location inside an SOS alert you send. If you allow location, your rough area is sent to a weather service when you write in your journal, to add the weather. We do not keep the area. You can turn this off in Settings.' },
 ];
 /** The same list for someone these details do not apply to. */
 export const collectedFor = (cycles: boolean) => (cycles ? COLLECTED : COLLECTED.map((x) => (x.title === 'Your body' ? { ...x, body: 'Your weight, if you add it.' } : x)));

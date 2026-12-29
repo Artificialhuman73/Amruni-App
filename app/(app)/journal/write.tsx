@@ -39,7 +39,7 @@ import { motion } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const DRAFT = 'amruni_journal_draft';
-type Draft = { text: string; tags: string[]; prompt: string | null; /** Picked on this page and not saved with an entry yet. */ made?: MoodLog | null };
+type Draft = { text: string; tags: string[]; prompt: string | null; /** Picked on this page and not saved with an entry yet. */ made?: MoodLog | null; /** She took the weather off this page, so it must not come back by itself. */ noWeather?: boolean };
 const SHOWN = 3;
 
 /** What an older version stored was only the text. */
@@ -89,6 +89,9 @@ export default function Write() {
   const date = entry?.date ?? now;
 
   const made = useRef<MoodLog | null>(null);
+  const dropped = useRef(false);
+  const auto = useApp((s) => s.prefs.journalWeather);
+  const patchPrefs = useApp((s) => s.patchPrefs);
   const [check, setCheck] = useState<MoodLog['id'] | null>(null);
 
   /* ───────── what the page starts with ───────── */
@@ -104,7 +107,7 @@ export default function Write() {
     let live = true;
     void readDraft().then((d) => {
       if (!live) return;
-      if (d) { setText(d.text); setTags(d.tags ?? []); setPrompt(d.prompt ?? null); if (d.made?.date === now) { made.current = d.made; setMood(d.made); setCheck(d.made.id); } }
+      if (d) { dropped.current = !!d.noWeather; setText(d.text); setTags(d.tags ?? []); setPrompt(d.prompt ?? null); if (d.made?.date === now) { made.current = d.made; setMood(d.made); setCheck(d.made.id); } }
       setReady(true);
     });
     return () => { live = false; };
@@ -149,14 +152,13 @@ export default function Write() {
   const offering = open || (!prompt && !text.trim());
 
   /* ───────── changing things ───────── */
-  const keep = (d: Partial<Draft>) => { setTouched(true); if (!id) void writeJSON(DRAFT, { text, tags, prompt, made: made.current, ...d }); };
+  const keep = (d: Partial<Draft>) => { setTouched(true); if (!id) void writeJSON(DRAFT, { text, tags, prompt, made: made.current, noWeather: dropped.current, ...d }); };
   const type = (t: string) => { setText(t); keep({ text: t }); };
   const choose = (p: string | null) => { tap(); setPrompt(p); setOpen(false); keep({ prompt: p }); if (p) input.current?.focus(); };
   const toggle = (t: string) => { const n = tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]; setTags(n); keep({ tags: n }); };
   const pickMood = () => { useMoodHandoff.getState().set({ start: mood, done: null, when: entry && entry.date !== now ? { date: entry.date, loggedAt: entry.mood?.loggedAt ?? entry.createdAt ?? `${entry.date}T12:00:00` } : null }); router.push({ pathname: '/mood', params: { scope: 'moment', from: 'journal' } }); };
-  // The sky is looked up while she writes, and first seen on the next step.
+  // The sky is looked up from the first word she writes, and first seen on the next step.
   const looking = useRef<Promise<Weather | null> | null>(null);
-  const dropped = useRef(false);
   const lookUp = useCallback((ask: boolean) => {
     if (dropped.current || looking.current) return;
     setAsking(true);
@@ -167,13 +169,27 @@ export default function Write() {
       if (w && !dropped.current) setWeather((x) => x ?? w);
     });
   }, []);
-  const wants = ready && !id && !weather;
-  useEffect(() => { if (wants) lookUp(step === 1); }, [wants, step, lookUp]);
+  const wants = auto && ready && !id && !weather && (touched || step === 1);
+  useEffect(() => {
+    if (!wants) return;
+    const ask = step === 1 && !useApp.getState().prefs.weatherAsked;
+    if (ask) patchPrefs({ weatherAsked: true });
+    lookUp(ask);
+  }, [wants, step, lookUp, patchPrefs]);
   const addWeather = async () => {
     setAsking(true);
-    const r = await askWeather();
+    dropped.current = false; keep({});
+    const p = askWeather();
+    const sky = p.then((r) => ('weather' in r ? r.weather : null));
+    looking.current = sky;
+    const r = await p;
+    if (looking.current === sky) looking.current = null;
     setAsking(false);
-    if ('weather' in r) { setWeather(r.weather); setTouched(true); } else snack.show(r.why);
+    if ('weather' in r) setWeather(r.weather); else snack.show(r.why);
+  };
+  const removeWeather = () => {
+    dropped.current = true; setWeather(null); keep({});
+    if (!id && auto) snack.show('Weather removed.', { label: 'Never add it', onPress: () => patchPrefs({ journalWeather: false }) });
   };
 
   const save = async () => {
@@ -199,7 +215,8 @@ export default function Write() {
   };
 
   /* ───────── leaving ───────── */
-  const back = useCallback(() => { if (step === 1) { setStep(0); return true; } return false; }, [step]);
+  // While it saves nobody goes back to the words: what is typed then would be lost.
+  const back = useCallback(() => { if (busy) return true; if (step === 1) { setStep(0); return true; } return false; }, [step, busy]);
   useFocusEffect(useCallback(() => { const s = BackHandler.addEventListener('hardwareBackPress', back); return () => s.remove(); }, [back]));
   const [leave, setLeave] = useState<(() => void) | null>(null);
   const [guard, setGuard] = useState(true);
@@ -289,14 +306,14 @@ export default function Write() {
             <View style={{ gap: 4 }}>
               <SkyCard weather={weather} />
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text variant="bodySm" color="inkSubtle" style={{ flex: 1 }}>{id ? 'Kept with this entry' : 'Looked up from your rough area'}</Text>
-                <Button label="Remove" variant="text" size="sm" onPress={() => { dropped.current = true; setWeather(null); setTouched(true); }} />
+                <Text variant="bodySm" color="inkSubtle" style={{ flex: 1 }}>{id ? 'Kept with this entry' : 'From a weather service, using your rough area'}</Text>
+                <Button label="Remove" variant="text" size="sm" onPress={removeWeather} />
               </View>
             </View>
           ) : !id ? (
             <View style={{ gap: 4 }}>
               <Button label="Add today's weather" variant="tonal" size="md" icon={CloudRain} loading={asking} onPress={() => void addWeather()} />
-              <Text variant="bodySm" color="inkSubtle">Uses your rough area once, to look up the sky.</Text>
+              <Text variant="bodySm" color="inkSubtle">{auto ? 'Sends your rough area to a weather service.' : 'Sends your rough area to a weather service, only when you tap. Settings can do it for you.'}</Text>
             </View>
           ) : null}
 
