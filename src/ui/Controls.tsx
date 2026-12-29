@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type ComponentType, type ReactNode, type Ref } from 'react';
-import { Pressable, StyleSheet, TextInput, View, useWindowDimensions, type KeyboardTypeOptions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { StyleSheet, TextInput, View, useWindowDimensions, type KeyboardTypeOptions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius, spring } from '@/theme/tokens';
@@ -21,7 +21,7 @@ export function Switch({ value, onChange, label, disabled }: { value: boolean; o
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], [c.borderStrong, c.brand]) }));
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: 4 + p.value * 20 }], backgroundColor: p.value > 0.5 ? c.onBrand : '#FFFFFF' }));
   return (
-    <Pressable
+    <Press
       accessibilityRole="switch"
       accessibilityLabel={tr(label)}
       accessibilityState={{ checked: value, disabled }}
@@ -33,7 +33,7 @@ export function Switch({ value, onChange, label, disabled }: { value: boolean; o
       <Animated.View style={[styles.track, track]}>
         <Animated.View style={[styles.thumb, thumb]} />
       </Animated.View>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -168,7 +168,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
       {options.map((o, i) => {
         const on = o.id === value;
         return (
-          <Pressable
+          <Press
             // A new key, because a changed flex size is not laid out again on a view that is already there.
             key={`${o.id}${stacked ? ' stacked' : ''}`}
             accessibilityRole="tab"
@@ -178,7 +178,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
             style={{ flexGrow: stacked ? 1 : weight[i], flexBasis: stacked ? '45%' : 0, minHeight: 40, paddingHorizontal: 2, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: stacked && on ? c.surface : undefined }}
           >
             <Text variant="label" weight={on ? 'bold' : 'semi'} align="center" color={on ? 'ink' : 'inkMuted'} style={{ fontSize: 13.5 }}>{o.label}</Text>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -227,9 +227,9 @@ export function ListRow({ title, value, trailing, onPress, last, destructive, le
   );
   if (!onPress) return body;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={say(value ? `${title}. ${value}` : title)} onPress={() => { tap(); onPress(); }} android_ripple={{ color: c.brandWash }}>
+    <Press accessibilityRole="button" accessibilityLabel={say(value ? `${title}. ${value}` : title)} onPress={() => { tap(); onPress(); }} android_ripple={{ color: c.brandWash }}>
       {body}
-    </Pressable>
+    </Press>
   );
 }
 

@@ -24,7 +24,7 @@ export function ShareChooser({ value, onChange, history, doctorName }: { value: 
   const cats = value.categories ?? [];
   const docs = value.documentIds ?? [];
   const toggleCat = (id: string) => { tap(); onChange({ ...value, categories: cats.includes(id) ? cats.filter((x) => x !== id) : [...cats, id] }); };
-  const toggleDoc = (id: number | string) => { tap(); onChange({ ...value, documentIds: docs.includes(id) ? docs.filter((x) => x !== id) : [...docs, id] }); };
+  const toggleDoc = (id: number | string) => { onChange({ ...value, documentIds: docs.includes(id) ? docs.filter((x) => x !== id) : [...docs, id] }); };
 
   return (
     <View style={{ gap: 8 }}>

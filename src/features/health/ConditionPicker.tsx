@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { Chip, Field } from '@/ui/Controls';
 import { Card } from '@/ui/Surface';
@@ -22,7 +23,7 @@ export function ConditionPicker({ value, onChange, cycles }: { value: string[]; 
   const results = useMemo(() => searchConditions(q)?.filter((x) => conditionApplies(x.id, cycles)) ?? null, [q, cycles]);
   const common = useMemo(() => ALL_CONDITIONS.filter((x) => x.common && conditionApplies(x.id, cycles)), [cycles]);
   const groups = useMemo(() => groupsFor(cycles), [cycles]);
-  const toggle = (id: string) => { tap(); onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]); };
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
 
   return (
     <View style={{ gap: 14 }}>
@@ -32,7 +33,7 @@ export function ConditionPicker({ value, onChange, cycles }: { value: string[]; 
         placeholder="Search: try “thyroid”, “sugar”, “BP”"
         accessibilityLabel="Search conditions"
         prefix={<Search size={18} color={c.inkSubtle} />}
-        suffix={q ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQ('')} hitSlop={12}><X size={18} color={c.inkSubtle} /></Pressable> : undefined}
+        suffix={q ? <Press accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQ('')} hitSlop={12}><X size={18} color={c.inkSubtle} /></Press> : undefined}
         returnKeyType="search"
       />
 
@@ -66,7 +67,7 @@ export function ConditionPicker({ value, onChange, cycles }: { value: string[]; 
               return (
                 <Animated.View key={g.id} layout={LinearTransition.duration(220)}>
                   <Card padded={false}>
-                    <Pressable
+                    <Press
                       accessibilityRole="button"
                       accessibilityLabel={`${g.label}${n ? `, ${n} chosen` : ''}`}
                       accessibilityState={{ expanded: isOpen }}
@@ -77,7 +78,7 @@ export function ConditionPicker({ value, onChange, cycles }: { value: string[]; 
                       <Text variant="body" weight="bold" style={{ flex: 1 }}>{g.label}</Text>
                       {n ? <Text variant="labelSm" weight="bold" color="brand">{n} chosen</Text> : null}
                       {isOpen ? <ChevronUp size={18} color={c.inkSubtle} /> : <ChevronDown size={18} color={c.inkSubtle} />}
-                    </Pressable>
+                    </Press>
                     {isOpen ? (
                       <Animated.View entering={FadeIn.duration(180)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 14, paddingBottom: 14 }}>
                         {g.items.map((r) => <Chip key={r.id} role="checkbox" label={r.label} selected={value.includes(r.id)} onPress={() => toggle(r.id)} />)}

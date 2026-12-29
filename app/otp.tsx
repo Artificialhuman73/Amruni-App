@@ -3,6 +3,7 @@ import { AppState, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { Screen, AppBar } from '@/ui/Screen';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import type { InputRef } from '@/ui/Controls';
@@ -134,9 +135,9 @@ export default function Otp() {
         )}
       </View>
       {dev ? (
-        <Pressable onPress={() => change(dev)} style={{ marginTop: 18, padding: 12, borderRadius: 12, backgroundColor: c.warningBg, borderWidth: 1, borderColor: c.warningBorder }}>
+        <Press onPress={() => change(dev)} style={{ marginTop: 18, padding: 12, borderRadius: 12, backgroundColor: c.warningBg, borderWidth: 1, borderColor: c.warningBorder }}>
           <Text variant="bodySm" style={{ color: c.warningInk }}>Test server: no SMS is sent. Tap to fill code <Text variant="bodySm" weight="bold" style={{ color: c.warningInk }}>{dev}</Text>.</Text>
-        </Pressable>
+        </Press>
       ) : null}
       <View style={{ flex: 1 }} />
       <Text variant="bodySm" color="inkSubtle" align="center" style={{ marginBottom: 12 }}>

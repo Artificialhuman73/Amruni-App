@@ -37,7 +37,6 @@ export const motion = {
  * Critically damped unless a finger threw the thing.
  */
 export const spring = {
-  press: { dampingRatio: 1, duration: 180 },
   settle: { dampingRatio: 1, duration: 380 },
   flick: { dampingRatio: 0.82, duration: 380 },
 } as const;

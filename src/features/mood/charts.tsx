@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { MoodMark } from '@/ui/bloom/MoodMark';
 import { BANDS, labelOf } from '@/ui/bloom/bloomMath';
@@ -46,14 +47,14 @@ export function WeekChart({ days, picked, onPick }: Pick) {
       {days.map((d, i) => {
         const on = picked === d.date; const later = d.date > now;
         return (
-          <Pressable key={d.date} disabled={later} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={say(d)} onPress={() => { tap(); onPick(d.date); }}
+          <Press key={d.date} disabled={later} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={say(d)} onPress={() => { tap(); onPick(d.date); }}
             style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 8, borderRadius: 16, backgroundColor: on ? c.surface2 : 'transparent' }}>
             <View style={{ height: 148, width: 22, justifyContent: 'flex-end', alignItems: 'center' }}>
               {d.value === null ? <View style={{ width: 22, height: 6, borderRadius: 3, backgroundColor: later ? 'transparent' : c.border }} /> : <Column share={part(d.value)} color={coreOf(d.value)} i={i * 4} radius={11} />}
             </View>
             <MoodMark value={d.value} size={24} color={d.value === null ? (later ? 'transparent' : c.borderStrong) : undefined} />
             <Text variant="labelSm" maxFontSizeMultiplier={1.25} weight={d.date === now ? 'bold' : 'medium'} color={d.date === now ? 'brand' : 'inkMuted'}>{fmt(d.date, { weekday: 'narrow' })}</Text>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -74,11 +75,11 @@ export function MonthGrid({ days, picked, onPick }: Pick) {
       {Array.from({ length: cells.length / 7 }, (_, r) => (
         <View key={r} style={{ flexDirection: 'row' }}>
           {cells.slice(r * 7, r * 7 + 7).map((d, i) => d ? (
-            <Pressable key={d.date} disabled={d.date > now} accessibilityRole="button" accessibilityState={{ selected: picked === d.date }} accessibilityLabel={say(d)} onPress={() => { tap(); onPick(d.date); }}
+            <Press key={d.date} disabled={d.date > now} accessibilityRole="button" accessibilityState={{ selected: picked === d.date }} accessibilityLabel={say(d)} onPress={() => { tap(); onPick(d.date); }}
               style={{ flex: 1, alignItems: 'center', gap: 1, paddingVertical: 5, borderRadius: 14, backgroundColor: picked === d.date ? c.surface2 : 'transparent' }}>
               <View style={{ height: 32, justifyContent: 'center' }}>{d.value === null ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: d.date > now ? 'transparent' : c.border }} /> : <MoodMark value={d.value} size={31} />}</View>
               <Text variant="labelSm" maxFontSizeMultiplier={1.15} weight={d.date === now ? 'bold' : 'regular'} color={d.date === now ? 'brand' : d.date > now ? 'inkSubtle' : 'inkMuted'}>{Number(d.date.slice(8))}</Text>
-            </Pressable>
+            </Press>
           ) : <View key={i} style={{ flex: 1 }} />)}
         </View>
       ))}
