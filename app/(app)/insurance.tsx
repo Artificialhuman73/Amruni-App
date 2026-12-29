@@ -10,12 +10,12 @@ import { Button } from '@/ui/Button';
 import { EmptyState, Loading } from '@/ui/Feedback';
 import { WifiOff } from '@/ui/icons';
 import { Note, Pair } from '@/ui/Rows';
-import { DateFields } from '@/ui/DateFields';
+import { DatePick } from '@/ui/Picks';
 import { useSnackbar } from '@/ui/Snackbar';
 import { insuranceApi, type PayerType, type Policy } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { qk, useInsurance } from '@/features/queries';
-import { fmt, today } from '@/lib/dates';
+import { addDays, fmt, today } from '@/lib/dates';
 import { confirm } from '@/lib/haptics';
 
 const COUNTRIES: [string, string][] = [['IN', 'India'], ['AE', 'UAE'], ['US', 'United States'], ['GB', 'United Kingdom'], ['CA', 'Canada'], ['AU', 'Australia'], ['SG', 'Singapore'], ['OTHER', 'Somewhere else']];
@@ -89,7 +89,7 @@ function Editor({ policy, onDone }: { policy: Policy | null; onDone: () => void 
           {p.country === 'IN' && t !== 'government' ? <Field label="TPA (optional)" value={p.tpa ?? ''} onChangeText={(tpa) => set({ tpa })} hint="The company that handles claims, if your card names one" /> : null}
           <View style={{ gap: 8 }}><Text variant="label" weight="bold">Whose policy is it?</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{['Myself', 'Spouse', 'Parent', 'Child'].map((r) => <Chip key={r} label={r} selected={p.relationship === r} onPress={() => set({ relationship: r })} />)}</View></View>
           {p.relationship && p.relationship !== 'Myself' ? <Field label="Policy holder's full name" value={p.policyHolder ?? ''} onChangeText={(policyHolder) => set({ policyHolder })} autoCapitalize="words" /> : null}
-          <View style={{ gap: 8 }}><Text variant="label" weight="bold">Valid until (optional)</Text><DateFields value={p.validTill ?? ''} onChange={(validTill) => set({ validTill: validTill || undefined })} /></View>
+          <View style={{ gap: 8 }}><Text variant="label" weight="bold">Valid until (optional)</Text><DatePick name="Valid until" value={p.validTill ?? ''} onChange={(validTill) => set({ validTill: validTill || undefined })} from={addDays(today(), -365)} to={addDays(today(), 3650)} rest={addDays(today(), 365)} /></View>
         </Section>
       ) : null}
     </Page>

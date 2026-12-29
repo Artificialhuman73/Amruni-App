@@ -72,7 +72,7 @@ export default function You() {
       <Section title="Plan and payments">
         <Group>
           <LinkRow icon={Star} tone="warning" title="Your plan" value={plan.data ? planName(plan.data.planId) : plan.isError ? "We couldn't check" : ' '} onPress={() => router.push('/plans')} />
-          <LinkRow icon={Receipt} title="Orders and receipts" onPress={() => router.push('/billing')} last />
+          <LinkRow icon={Receipt} title="Receipts" onPress={() => router.push('/billing')} last />
         </Group>
       </Section>
 

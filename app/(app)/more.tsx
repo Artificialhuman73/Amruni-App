@@ -4,7 +4,7 @@ import { Group } from '@/ui/Surface';
 import { LinkRow } from '@/ui/Rows';
 import { FOCUS } from '@/data/focus';
 import { useWho } from '@/lib/who';
-import { Baby, BookOpen, Flower2, Leaf, MapPin, Package, Pill, Sprout, Star } from '@/ui/icons';
+import { Baby, BookOpen, Flower2, Leaf, MapPin, Pill, Sprout, Star } from '@/ui/icons';
 
 /** Everything that is good to have but not needed every day, so Home can stay short. */
 export default function More() {
@@ -30,9 +30,8 @@ export default function More() {
           <LinkRow icon={MapPin} tone="warning" title="Health camps" value="Check-ups near you" onPress={() => router.push('/camps')} last />
         </Group>
       </Section>
-      <Section title="Shop and plans">
+      <Section title="Plans">
         <Group>
-          <LinkRow icon={Package} tone="brand" title="Store" value="Care kits, delivered" onPress={() => router.push('/store')} />
           <LinkRow icon={Star} tone="mauve" title="Harmony plans" value="Programs and extras in one price" onPress={() => router.push('/plans')} last />
         </Group>
       </Section>

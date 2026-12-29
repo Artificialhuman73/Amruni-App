@@ -394,9 +394,9 @@ export type Article = {
 };
 export const contentApi = { list: () => orElse(d<Article[]>(api.get('/content')), [] as Article[]) };
 
-/* ─────────────────────── plans, programs, store, support ─────────────────────── */
+/* ─────────────────────── plans, programs, support ─────────────────────── */
 
-export type Product = { id: string; name: string; category: string; description: string; contents: string[]; price: number; stock: number; image?: string | null };
+/** The store is gone. Something bought there earlier still has its receipt. */
 export type OrderDetail = { items: { productId: string; name: string; qty: number; price: number }[]; address: Address };
 export type Address = { name: string; phone: string; line: string; city: string; pin: string };
 export type Purchase = { id: string; kind: 'order' | 'plan' | 'program'; title: string; amount: number; status: string; fulfilment?: string | null; createdAt: string; paidAt?: string | null; invoiceNo?: string | null; detail?: OrderDetail };
@@ -404,10 +404,6 @@ export type Subscription = { planId: string; period: string | null; endsOn: stri
 
 /** `live: false` means the connected server cannot take these purchases yet, and the screen says so. */
 export const shopApi = {
-  products: async (): Promise<{ live: boolean; items: Product[] }> => {
-    try { return { live: true, items: await d<Product[]>(api.get('/products')) }; } catch (e) { if (notLive(e)) return { live: false, items: [] }; throw e; }
-  },
-  order: (items: { productId: string; qty: number }[], address: Address) => d<Payment>(api.post('/orders', { items, address })),
   subscription: async (): Promise<Subscription & { live: boolean }> => {
     try { return { ...(await d<Subscription>(api.get('/me/subscription'))), live: true }; }
     catch (e) { if (notLive(e)) return { planId: 'free', period: null, endsOn: null, cancelled: false, live: false }; throw e; }

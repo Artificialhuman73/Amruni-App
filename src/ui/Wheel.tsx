@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { PixelRatio, Pressable, View, type AccessibilityActionEvent } from 'react-native';
 import Animated, { interpolate, Extrapolation, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { fam } from '@/theme/type';
 import { useTr } from '@/lib/i18n';
 import { tap } from '@/lib/haptics';
+import { SheetHold } from './hold';
 
 /** Whole device pixels: Android snaps in whole pixels, and half a pixel a row drifts by a row over a century of years. */
 export const ROW = PixelRatio.roundToNearestPixel(44);
@@ -41,6 +42,7 @@ export function Wheel({ items, index, onIndex, label, flex = 1, align = 'center'
 }) {
   const tr = useTr();
   const reduce = useReducedMotion();
+  const held = useContext(SheetHold);
   const ref = useAnimatedRef<Animated.ScrollView>();
   const y = useSharedValue(index * ROW);
   const last = useSharedValue(index);
@@ -82,6 +84,7 @@ export function Wheel({ items, index, onIndex, label, flex = 1, align = 'center'
       <Animated.ScrollView
         ref={ref}
         nestedScrollEnabled
+        onTouchStart={() => { if (held) held.value = true; }}
         showsVerticalScrollIndicator={false}
         snapToInterval={ROW}
         decelerationRate="fast"

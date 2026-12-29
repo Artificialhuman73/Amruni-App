@@ -16,6 +16,8 @@ import { FormPicture } from '@/features/forms/FormList';
 import { FieldView } from '@/features/forms/FieldView';
 import { useConsentGate } from '@/features/consent/ConsentGate';
 import { askAgain, carryOver, answered, dangerIn, fieldsFor, formById, sectionsFor, selfHarmFlag, showAnswer, VERSION, type Answers, type Ctx, type Danger } from '@/data/caseHistory';
+import { fillIn, knownFor, sourceOf, type Known } from '@/data/known';
+import { useHistory, useMeds, usePredictions } from '@/features/queries';
 import { DOSHA, needsSupport, scorePrakriti } from '@/data/intake';
 import { srqResult, SRQ_BANDS } from '@/data/counselling';
 import { intakeApi } from '@/services/endpoints';
@@ -25,6 +27,7 @@ import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
 import { useApp } from '@/store/app';
 import { fmt, dayFrom } from '@/lib/dates';
+import { learnedCycle } from '@/lib/cycle';
 import { confirm, warn } from '@/lib/haptics';
 
 const KEY = 'amruni_form_drafts';
@@ -46,6 +49,19 @@ export default function Intake() {
   const profile = useApp((s) => s.profile);
   const scroll = useRef<ScrollViewInstance>(null);
   const ctx: Ctx = useMemo(() => ({ cycles: who.cycles, gender: who.gender ?? null, age: who.age, periods: profile.periods }), [who.cycles, who.gender, who.age, profile.periods]);
+
+  // What she has already told the app, so the form does not ask for it again.
+  const cycle = useApp((s) => s.cycle); const pregnancy = useApp((s) => s.pregnancy); const health = useApp((s) => s.health);
+  const stage = useApp((s) => s.prefs.stage); const told = useApp((s) => s.prefs.cycleTold);
+  const meds = useMeds().medications; const history = useHistory().data; const ml = usePredictions(who.predictions).data;
+  const known: Known = useMemo(() => {
+    const words = (l?: { text?: string; title?: string }[]) => (l ?? []).map((x) => x.text ?? x.title ?? '').filter(Boolean);
+    const learned = ml?.ready && ml.cyclesKnown ? learnedCycle(cycle, ml).cycleLength : null;
+    return knownFor({
+      cycles: who.cycles, pregnant: stage === 'pregnancy', cycle, learned, told, pregnancyStart: pregnancy.lastPeriodStart, profile,
+      conditions: health.conditions, allergies: health.allergies, meds, family: words(history?.family), operations: words(history?.procedures),
+    });
+  }, [who.cycles, stage, cycle, ml, told, pregnancy.lastPeriodStart, profile, health, meds, history]);
 
   const spots = useRef<Record<string, number>>({});
   const top = useRef(0);
@@ -95,14 +111,15 @@ export default function Intake() {
     const lost = a && a === draft?.answers ? list.findIndex((x) => x.sensitive) : -1;
     const again = lost >= 0 && lost < at;
     setDue([]); setChanging(false); setSkipped([]); setOpened([]);
-    setAnswers(a ?? {}); goTo(Math.min(again ? lost : at, list.length));
+    const from = Math.min(again ? lost : at, list.length);
+    setAnswers(fillIn(a ? list.slice(from) : form.sections, a ?? {}, ctx, known)); goTo(from);
     if (again) snack.show('Private answers are never kept on the phone, so this part starts empty.');
   };
   // Last time's answers, for this visit: ask what may have changed since, then read it all back.
   const reuse = async (old: Answers) => {
     if (!(await gate.ensure())) return;
     const a = carryOver(old); const list = sectionsFor(form, a, ctx); const again = askAgain(form, a, ctx);
-    setSkipped([]); setOpened([]); setAnswers(a); setDue(again); setChanging(again.length > 0);
+    setSkipped([]); setOpened([]); setAnswers(fillIn(list.filter((x) => again.includes(x.id)), a, ctx, known)); setDue(again); setChanging(again.length > 0);
     goTo(again.length ? list.findIndex((x) => x.id === again[0]) : list.length);
   };
   const problem = (fid: string, x = s): string | null => {
@@ -216,7 +233,7 @@ export default function Intake() {
       ) : (
         <Animated.View key={s.id} entering={FadeInDown.duration(280)} onLayout={(e) => { top.current = e.nativeEvent.layout.y; }} style={{ gap: 28, paddingTop: 24 }}>
           <View style={{ gap: 6 }}><Text variant="headline" accessibilityRole="header">{shut ? s.gate?.title ?? s.title : s.title}</Text>{shut ? <Text variant="bodyLg" color="inkMuted">{[s.gate?.body, s.gate?.who].filter(Boolean).join(' ')}</Text> : s.note ? <Text variant="body" color="inkMuted">{s.note}</Text> : null}</View>
-          {shut ? null : fieldsFor(s, answers, ctx).map((f) => <View key={f.id} onLayout={(e) => { spots.current[f.id] = top.current + e.nativeEvent.layout.y; }}><FieldView f={f} value={answers[f.id]} bilingual={form.bilingual} error={tried || f.kind === 'number' ? problem(f.id) : null} onChange={(v) => { const a = { ...answers, [f.id]: v }; if (v === undefined) delete a[f.id]; setAnswers(a); void keep(a, step); }} /></View>)}
+          {shut ? null : fieldsFor(s, answers, ctx).map((f) => <View key={f.id} onLayout={(e) => { spots.current[f.id] = top.current + e.nativeEvent.layout.y; }}><FieldView f={f} value={answers[f.id]} from={sourceOf(known, f.id, answers[f.id])} bilingual={form.bilingual} error={tried || f.kind === 'number' ? problem(f.id) : null} onChange={(v) => { const a = { ...answers, [f.id]: v }; if (v === undefined) delete a[f.id]; setAnswers(a); void keep(a, step); }} /></View>)}
         </Animated.View>
       )}
     </Screen>
