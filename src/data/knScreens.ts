@@ -1064,7 +1064,6 @@ export const KN_SCREENS: Record<string, string> = {
   'Your mood tends to dip around now in your cycle. Does today feel like that, or like something else?': 'ಋತುಚಕ್ರದ ಈ ಸಮಯದಲ್ಲಿ ನಿಮ್ಮ ಮನಸ್ಸು ಕುಗ್ಗುವುದು ಸಾಮಾನ್ಯ. ಇಂದು ಹಾಗೆಯೇ ಇದೆಯೇ, ಅಥವಾ ಬೇರೆ ಏನಾದರೂ ಇದೆಯೇ?',
   'You logged some symptoms today. How did they actually affect your day?': 'ಇಂದು ಕೆಲವು ಲಕ್ಷಣಗಳನ್ನು ದಾಖಲಿಸಿದ್ದೀರಿ. ಅವು ನಿಮ್ಮ ದಿನದ ಮೇಲೆ ಹೇಗೆ ಪರಿಣಾಮ ಬೀರಿದವು?',
   // Case history
-  'A good one to start with': 'ಮೊದಲು ಇದನ್ನು ತುಂಬಿದರೆ ಒಳ್ಳೆಯದು',
   // A nudge to write
   'Psst. Today would like a word.': 'ಶ್! ಇಂದಿನ ದಿನಕ್ಕೆ ನಿಮ್ಮ ಜೊತೆ ಮಾತಾಡಬೇಕಂತೆ.',
   'One line. Even “meh” counts.': 'ಒಂದೇ ಸಾಲು. “ಪರವಾಗಿಲ್ಲ” ಅಂದರೂ ಸಾಕು.',
@@ -1095,6 +1094,15 @@ export const KN_SCREENS: Record<string, string> = {
   'Three evenings a week, one playful line. Never on a day you have already written, and if you go quiet, so do we.': 'ವಾರಕ್ಕೆ ಮೂರು ಸಂಜೆ, ಒಂದು ತಮಾಷೆಯ ಸಾಲು. ನೀವು ಆಗಲೇ ಬರೆದ ದಿನ ಬರುವುದಿಲ್ಲ. ನೀವು ಸುಮ್ಮನಾದರೆ ನಾವೂ ಸುಮ್ಮನಾಗುತ್ತೇವೆ.',
   'Yes, nudge me': 'ಹೌದು, ನೆನಪಿಸಿ',
   'No thanks': 'ಬೇಡ',
+  'We ask for one after you book, chosen for that doctor. Change your answers any time.': 'ನೀವು ಬುಕ್ ಮಾಡಿದ ನಂತರ, ಆ ವೈದ್ಯರಿಗೆ ತಕ್ಕ ಫಾರ್ಮ್ ಕೇಳುತ್ತೇವೆ. ಉತ್ತರಗಳನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಿಸಿ.',
+  'Once you book a doctor, we ask the few things they need to know.': 'ನೀವು ವೈದ್ಯರನ್ನು ಬುಕ್ ಮಾಡಿದ ನಂತರ, ಅವರಿಗೆ ತಿಳಿಯಬೇಕಾದ ಕೆಲವು ವಿಷಯ ಕೇಳುತ್ತೇವೆ.',
+  'While you wait': 'ಕಾಯುವಾಗ',
+  'Tell your story first': 'ಮೊದಲೇ ನಿಮ್ಮ ವಿವರ ಹೇಳಿ',
+  'Skip it if you like': 'ಬೇಡವೆನಿಸಿದರೆ ಬಿಟ್ಟುಬಿಡಿ',
+  'Skip it if you like.': 'ಬೇಡವೆನಿಸಿದರೆ ಬಿಟ್ಟುಬಿಡಿ.',
+  'Skip for now': 'ಸದ್ಯಕ್ಕೆ ಬಿಡಿ',
+  'Fill my health form': 'ನನ್ನ ಆರೋಗ್ಯ ಫಾರ್ಮ್ ತುಂಬುತ್ತೇನೆ',
+  'While you wait, tell your story': 'ಕಾಯುವಾಗ, ನಿಮ್ಮ ವಿವರ ಹೇಳಿ',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */
@@ -1183,6 +1191,8 @@ export const KN_SCREEN_PATTERNS: [RegExp, string][] = [
   [/^(\d+) of (\d+) areas marked$/, '{2} ವಿಷಯಗಳಲ್ಲಿ {1} ಗುರುತಿಸಿದ್ದೀರಿ'],
   [/^(\d+) of (\d+) bothering a good deal$/, '{2} ರಲ್ಲಿ {1} ತುಂಬಾ ಕಾಡುತ್ತಿವೆ'],
   [/^(\d+) of (\d+) yes$/, '{2} ರಲ್ಲಿ {1} ಹೌದು'],
+  [/^The questions fit this visit, and your answers are read before you meet\. About (\d+) minutes\.$/, 'ಪ್ರಶ್ನೆಗಳು ಈ ಭೇಟಿಗೆ ತಕ್ಕವು. ಭೇಟಿಗೆ ಮೊದಲು ನಿಮ್ಮ ಉತ್ತರಗಳನ್ನು ಓದಲಾಗುತ್ತದೆ. ಸುಮಾರು {1} ನಿಮಿಷ.'],
+  [/^About (\d+) minutes\. Skip it if you like\.$/, 'ಸುಮಾರು {1} ನಿಮಿಷ. ಬೇಡವೆನಿಸಿದರೆ ಬಿಟ್ಟುಬಿಡಿ.'],
   [/^Last filled (.+)$/, 'ಕೊನೆಯದಾಗಿ ತುಂಬಿದ್ದು {1}'],
   [/^Your answers lean (.+)$/, 'ನಿಮ್ಮ ಉತ್ತರಗಳು {1} ಕಡೆಗೆ ಇವೆ'],
   [/^You last filled this on (.+)\.$/, 'ನೀವು ಇದನ್ನು ಕೊನೆಯದಾಗಿ {1} ರಂದು ತುಂಬಿದ್ದೀರಿ.'],
