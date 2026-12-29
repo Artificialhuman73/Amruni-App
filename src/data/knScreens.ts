@@ -1087,7 +1087,9 @@ export const KN_SCREENS: Record<string, string> = {
   'Same as last time?': 'ಹಿಂದಿನ ಬಾರಿಯಂತೆಯೇ ಇದೆಯೇ?',
   'Use your last answers, or fill it newly.': 'ಹಿಂದಿನ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ, ಅಥವಾ ಹೊಸದಾಗಿ ತುಂಬಿ.',
   'You have filled this form before. Use those answers for this visit, or fill it newly.': 'ಈ ಫಾರ್ಮ್ ಅನ್ನು ನೀವು ಮೊದಲು ತುಂಬಿದ್ದೀರಿ. ಈ ಭೇಟಿಗೆ ಅದೇ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ, ಅಥವಾ ಹೊಸದಾಗಿ ತುಂಬಿ.',
-  'If little has changed, use those answers. We ask again only what may be different now, and you read it all before it is sent.': 'ಹೆಚ್ಚು ಬದಲಾಗಿಲ್ಲದಿದ್ದರೆ ಅದೇ ಉತ್ತರಗಳನ್ನು ಬಳಸಿ. ಈಗ ಬೇರೆಯಾಗಿರಬಹುದಾದದ್ದನ್ನು ಮಾತ್ರ ಮತ್ತೆ ಕೇಳುತ್ತೇವೆ. ಕಳುಹಿಸುವ ಮೊದಲು ನೀವು ಎಲ್ಲವನ್ನೂ ಓದಿ ನೋಡಬಹುದು.',
+  'Use these answers and we ask again only what may be different now. You can change any part before it is sent.': 'ಈ ಉತ್ತರಗಳನ್ನು ಬಳಸಿದರೆ, ಈಗ ಬೇರೆಯಾಗಿರಬಹುದಾದದ್ದನ್ನು ಮಾತ್ರ ಮತ್ತೆ ಕೇಳುತ್ತೇವೆ. ಕಳುಹಿಸುವ ಮೊದಲು ಯಾವುದನ್ನಾದರೂ ಬದಲಿಸಬಹುದು.',
+  'What you said last time': 'ಕಳೆದ ಬಾರಿ ನೀವು ಹೇಳಿದ್ದು',
+  'Last time': 'ಕಳೆದ ಬಾರಿ', 'Use this': 'ಇದನ್ನೇ ಬಳಸಿ',
   // Saved forms, and what a doctor reads
   'Your health forms': 'ನಿಮ್ಮ ಆರೋಗ್ಯ ಫಾರ್ಮ್‌ಗಳು',
   'Health form': 'ಆರೋಗ್ಯ ಫಾರ್ಮ್',
@@ -1198,7 +1200,6 @@ export const KN_SCREEN_PATTERNS: [RegExp, string][] = [
   [/^Filled (.+?) for (.+)$/, '{2} ಅವರಿಗಾಗಿ {1} ರಂದು ತುಂಬಿದ್ದು'], [/^Filled (.+)$/, '{1} ರಂದು ತುಂಬಿದ್ದು'], [/^(\d+) answers kept private$/, '{1} ಉತ್ತರಗಳು ಖಾಸಗಿಯಾಗಿವೆ'], [/^(\d+) added$/, '{1} ಸೇರಿಸಲಾಗಿದೆ'],
   [/^Last filled (.+)$/, 'ಕೊನೆಯದಾಗಿ ತುಂಬಿದ್ದು {1}'],
   [/^Your answers lean (.+)$/, 'ನಿಮ್ಮ ಉತ್ತರಗಳು {1} ಕಡೆಗೆ ಇವೆ'],
-  [/^You last filled this on (.+)\.$/, 'ನೀವು ಇದನ್ನು ಕೊನೆಯದಾಗಿ {1} ರಂದು ತುಂಬಿದ್ದೀರಿ.'],
   [/^([\d,.]+) is “(.+)”, ([\d,.]+) is “(.+)”$/, '{1} ಎಂದರೆ “{2}”, {3} ಎಂದರೆ “{4}”'],
   [/^BMI ([\d,.]+)\. (.+) for Indian adults\.$/, 'BMI {1}. ಭಾರತೀಯ ವಯಸ್ಕರಿಗೆ: {2}.'],
   [/^([\d,.]+) already in your record\.$/, '{1} ಈಗಾಗಲೇ ನಿಮ್ಮ ದಾಖಲೆಯಲ್ಲಿವೆ.'],

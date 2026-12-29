@@ -29,15 +29,20 @@ export function FormPicture({ id }: { id: string }) {
   );
 }
 
+export function FormThumb({ id }: { id: string }) {
+  const { c, dark } = useTheme();
+  return <Image source={FORM_ART[id]?.small} style={{ width: 76, height: 76, borderRadius: 18, backgroundColor: c.surface2, opacity: dark ? 0.9 : 1 }} contentFit="cover" accessible={false} />;
+}
+
 /** A form with its small picture. */
 export function FormRow({ form, line, onPress, last, at = 0 }: { form: Item; line: string; onPress: () => void; last?: boolean; at?: number }) {
-  const { c, dark } = useTheme();
+  const { c } = useTheme();
   const say = useSpoken();
   return (
     <Animated.View entering={FadeInDown.duration(360).delay(Math.min(at, 6) * 45)}>
       <Press accessibilityRole="button" accessibilityLabel={`${say(form.label)}. ${say(line)}`} onPress={() => { tap(); onPress(); }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: last ? 1 : 0, borderColor: c.border }}>
-        <Image source={FORM_ART[form.id]?.small} style={{ width: 76, height: 76, borderRadius: 18, backgroundColor: c.surface2, opacity: dark ? 0.9 : 1 }} contentFit="cover" accessible={false} />
+        <FormThumb id={form.id} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="titleSm">{form.label}</Text>
           <Text variant="bodySm" color="inkMuted">{line}</Text>

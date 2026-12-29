@@ -9,7 +9,8 @@ import { tap } from '@/lib/haptics';
 import { useSpoken } from '@/lib/i18n';
 import { fmt } from '@/lib/dates';
 
-const say = (f: FieldDef, v: unknown): string => {
+/** An answer in words. */
+export const say = (f: FieldDef, v: unknown): string => {
   if (f.kind === 'date') return fmt(String(v), { day: 'numeric', month: 'long', year: 'numeric' });
   if (f.kind === 'dates') return (v as string[]).map((d) => fmt(d)).join(', ');
   if (f.kind === 'files') return `${(v as unknown[]).length} added`;

@@ -10,6 +10,9 @@ import { X, Plus } from '@/ui/icons';
 import { AddDocument } from '@/features/record/AddDocument';
 import { bmiBand, bmiOf } from '@/features/profile/fields';
 import { useHistory } from '@/features/queries';
+import { Press } from '@/ui/Press';
+import { tap } from '@/lib/haptics';
+import { useSpoken } from '@/lib/i18n';
 import { useApp } from '@/store/app';
 import { addDays, fmt, today } from '@/lib/dates';
 import { optionLabel, type FieldDef } from '@/data/caseHistory';
@@ -18,7 +21,7 @@ import { optionLabel, type FieldDef } from '@/data/caseHistory';
 const shown = (o: string) => o.replace(' \u2014 ', ', ');
 
 /** One question, drawn by its kind. Short option lists are chips, long labels are rows. */
-export function FieldView({ f, value, onChange, error, bilingual, from }: { f: FieldDef; value: unknown; onChange: (v: unknown) => void; error?: string | null; bilingual?: boolean; /** Where the answer came from, when the app filled it in. */ from?: string }) {
+export function FieldView({ f, value, onChange, error, bilingual, from, last, onLast }: { f: FieldDef; value: unknown; onChange: (v: unknown) => void; error?: string | null; bilingual?: boolean; /** Where the answer came from, when the app filled it in. */ from?: string; /** What was said last time, in words, when it is not the answer now. */ last?: string; onLast?: () => void }) {
   const kn = useApp((s) => s.prefs.language) === 'kn';
   const opts = (f.options ?? []).map(optionLabel);
   const list = Array.isArray(value) ? (value as string[]) : [];
@@ -28,6 +31,8 @@ export function FieldView({ f, value, onChange, error, bilingual, from }: { f: F
     onChange(rest.includes(o) ? rest.filter((x) => x !== o) : [...rest, o]);
   };
   const pick = (o: string) => onChange(value === o && !f.required ? undefined : o);
+  const spoken = useSpoken();
+  const own = f.kind === 'text' || f.kind === 'long';
   const inline = ['text', 'long', 'number'].includes(f.kind);
   const label = kn && bilingual && f.sub ? f.sub : f.label;
 
@@ -58,6 +63,16 @@ export function FieldView({ f, value, onChange, error, bilingual, from }: { f: F
       {f.kind === 'bmi' ? <Bmi value={value as { heightCm?: string; weightKg?: string } | undefined} onChange={onChange} /> : null}
       {f.kind === 'files' ? <Files /> : null}
       {from ? <Text variant="bodySm" color="inkMuted">{from}</Text> : null}
+      {last ? (
+        <Press onPress={() => { tap(); onLast?.(); }} accessibilityRole="button" accessibilityLabel={`${spoken('Last time')}: ${own ? last : spoken(last)}. ${spoken('Use this')}`}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Text variant="labelSm" color="inkMuted">Last time</Text>
+            <Text variant="bodySm" asIs={own} numberOfLines={3}>{last}</Text>
+          </View>
+          <Text variant="label" weight="bold" color="brand">Use this</Text>
+        </Press>
+      ) : null}
       {error && !inline ? <Text variant="bodySm" color="alert" accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>
   );
