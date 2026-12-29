@@ -30,6 +30,7 @@ import { IdentityWarning, useIdentityGuard } from '@/features/community/identity
 import { tagLabel } from '@/features/community/tags';
 import { HeldBack } from '@/features/community/HeldBack';
 import { fmt, timeLabel } from '@/lib/dates';
+import { useSpoken } from '@/lib/i18n';
 import { fam } from '@/theme/type';
 import { usePrivateScreen } from '@/lib/privacy';
 import { confirm } from '@/lib/haptics';
@@ -74,6 +75,7 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
   const [remove, setRemove] = useState(false);
   const [busy, setBusy] = useState(false);
   const [covered, setCovered] = useState(false);
+  const say = useSpoken();
 
   const mood = entry.mood ?? null;
   const sky = entry.context?.weather ?? null;
@@ -141,7 +143,7 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
               <AnimatedText entering={rise(1)} variant="displayLg" align="center" accessibilityRole="header" style={[{ color: onSky, fontSize: 46, lineHeight: 56, marginTop: 4 }, !mood && sky.tempC != null ? { fontFamily: fam.sansMedium, fontSize: 68, lineHeight: 80, letterSpacing: -2 } : null]}>
                 {mood ? mood.word || labelOf(mood.valence) : sky.tempC != null ? `${sky.tempC}°` : sky.label}
               </AnimatedText>
-              <AnimatedText entering={rise(2)} variant="body" align="center" style={{ color: onSky }}>{mood ? `${labelOf(mood.valence)}. ${weatherLine(sky)}` : sky.label}</AnimatedText>
+              <AnimatedText entering={rise(2)} variant="body" align="center" style={{ color: onSky }}>{say(mood ? `${labelOf(mood.valence)}. ${weatherLine(sky)}` : sky.label)}</AnimatedText>
               {mood ? (
                 <Animated.View entering={rise(3)} style={{ marginTop: 2, marginBottom: -30, width: 280, height: 260, alignItems: 'center', justifyContent: 'center' }}>
                   {/* Its own light, so the glass reads as an object in the sky. */}

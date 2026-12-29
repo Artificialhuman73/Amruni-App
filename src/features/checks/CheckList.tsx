@@ -58,7 +58,7 @@ export function CheckRow({ tool, value, onPress, last, at = 0 }: { tool: Tool; v
         <Image source={ART[tool.id]?.small} style={{ width: THUMB, height: THUMB, borderRadius: 18, backgroundColor: c.surface2, opacity: dark ? 0.9 : 1 }} contentFit="cover" accessible={false} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="titleSm">{tool.label}</Text>
-          <Text variant="bodySm" color="inkMuted">{line}</Text>
+          <Text variant="bodySm" color="inkMuted">{say(line)}</Text>
         </View>
       </Press>
     </Animated.View>

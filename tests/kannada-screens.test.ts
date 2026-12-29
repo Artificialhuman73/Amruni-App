@@ -6,7 +6,8 @@ import { orderedFactorGroups, orderedWords } from '../src/features/mood/vocabula
 import { missingIn, screens } from './english.mjs';
 import { FLOWS, SYMPTOMS } from '../src/features/cycle/data.ts';
 import { HOOKS } from '../src/features/checks/hooks.ts';
-import { TOOLS } from '../src/data/tools.ts';
+import { optionsOf, TOOLS } from '../src/data/tools.ts';
+import { spoken } from '../src/lib/words.ts';
 import { greeting } from '../src/lib/dates.ts';
 
 /** Names, codes, and lines made of parts that are each translated on their own. */
@@ -58,6 +59,17 @@ test('Kannada: every kind of weather', () => {
   const all = [...file.matchAll(/k\('\w+', '\w+', '([^']+)'/g)].map((m) => m[1]);
   assert.ok(all.length > 25, String(all.length));
   assert.deepEqual(all.filter((w) => !KN[w]), []);
+});
+
+test('Kannada: every past result, for many ways of answering', () => {
+  const left = new Set<string>();
+  for (const t of TOOLS) for (let k = 0; k < 60; k++) {
+    // Each run leans a little further towards the hard answers, so every band comes up.
+    const a = t.items.map((_: unknown, i: number) => { const o = optionsOf(t, i); return o[Math.min(o.length - 1, Math.floor((k / 60) * o.length + ((i * 7 + k * 3) % 5) / 4))].value; });
+    const said = spoken('kn', t.result(a).summary);
+    if (/[A-Za-z]{2,}/.test(said)) left.add(`${t.id}: ${said}`);
+  }
+  assert.deepEqual([...left], []);
 });
 
 test('Self-checks: every check has its picture, its line and its Kannada', () => {

@@ -9,6 +9,8 @@ import { lightOf, moonAt, picturesFor, skyOf } from './sky';
 
 /** Top and bottom of a plain sky, for the moment before a picture is there. */
 const PLAIN = { dawn: '#8FA6CF', day: '#5F93C9', dusk: '#6B5B8E', night: '#101A33' };
+/** The page covers the bottom of the sky, so the picture ends a little above it and its horizon is seen. */
+const SEEN = 0.86;
 /** Even scatter without randomness, so the sky is the same every time the page opens. */
 const at = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
 
@@ -75,9 +77,11 @@ export function WeatherScene({ weather, width: W, height: H, still }: { weather:
   }, [light, sky, weather.capturedAt, small, W, H]);
 
   const dim = photo ? photo.dim : 0.2;
+  // Only behind the words, and in the sky's own colour, so a sunrise keeps its pink.
+  const shade = (a: number) => `rgba(${photo?.tint ?? '8,12,24'},${a.toFixed(3)})`;
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: PLAIN[light] }]} pointerEvents="none" importantForAccessibility="no-hide-descendants">
-      {photo ? <Image source={photo.source} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: '30%', left: '50%' }} transition={220} /> : null}
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: photo?.end ?? PLAIN[light] }]} pointerEvents="none" importantForAccessibility="no-hide-descendants">
+      {photo ? <Image source={photo.source} style={{ position: 'absolute', left: 0, top: 0, width: W, height: small ? H : H * SEEN }} contentFit="cover" contentPosition={small ? { top: '80%', left: '50%' } : 'center'} transition={220} /> : null}
       <Canvas style={StyleSheet.absoluteFill}>
         {sky === 'fog' ? (
           <Group opacity={light === 'night' ? 0.16 : 0.4}>
@@ -85,7 +89,7 @@ export function WeatherScene({ weather, width: W, height: H, still }: { weather:
             <Group transform={fog2}><Blur blur={46} /><Rect x={-W * 0.3} y={H * 0.44} width={W * 1.6} height={H * 0.16} color="#FFFFFF" /></Group>
           </Group>
         ) : null}
-        <Rect x={0} y={0} width={W} height={H}><LinearGradient start={vec(0, 0)} end={vec(0, H)} colors={[`rgba(8,12,24,${Math.min(dim + 0.08, 0.7)})`, `rgba(8,12,24,${dim})`, `rgba(8,12,24,${dim})`]} positions={[0, 0.2, 1]} /></Rect>
+        <Rect x={0} y={0} width={W} height={H}><LinearGradient start={vec(0, 0)} end={vec(0, H)} colors={small ? [shade(dim * 0.5), shade(dim), shade(dim)] : [shade(dim * 0.85), shade(dim), shade(dim), shade(dim * 0.3), shade(dim * 0.3)]} positions={small ? [0, 0.45, 1] : [0, 0.12, 0.5, 0.68, 1]} /></Rect>
         {moon ? (
           <>
             <Circle cx={moon.x} cy={moon.y} r={moon.r * 4}><RadialGradient c={vec(moon.x, moon.y)} r={moon.r * 4} colors={[`rgba(255,244,214,${0.34 * moon.lit})`, 'rgba(255,244,214,0)']} /></Circle>

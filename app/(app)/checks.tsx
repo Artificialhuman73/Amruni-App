@@ -20,6 +20,7 @@ import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
 import { fmt, dayFrom } from '@/lib/dates';
 import { useDay } from '@/lib/useDay';
+import { useSpoken } from '@/lib/i18n';
 import { GUTTER } from '@/theme/tokens';
 
 type Part = 'all' | 'results' | Tool['group'];
@@ -42,6 +43,7 @@ export default function Checks() {
   const { show } = useLocalSearchParams<{ show?: string }>();
   const [part, setPart] = useState<Part>(show === 'results' ? 'results' : 'all');
   const today = useDay();
+  const say = useSpoken();
   const take = (t: Tool) => router.push({ pathname: '/screening/[tool]', params: { tool: t.id } });
   const past = (rows.data ?? []).filter((r) => toolById(r.tool));
   const mine = TOOLS.filter((t) => toolFits(t, who));
@@ -79,7 +81,7 @@ export default function Checks() {
       )}
       <Button label="Need to talk? Call 14416, free" icon={Phone} variant="tonal" size="md" onPress={() => void Linking.openURL('tel:14416')} />
       <Sheet visible={!!open} onClose={() => setOpen(null)} title={open ? toolById(open.tool)!.label : ''} footer={<View style={{ gap: 8 }}><Button label="Take it again" onPress={() => { const t = open!.tool; setOpen(null); router.push({ pathname: '/screening/[tool]', params: { tool: t } }); }} />{open?.id ? <Button label="Remove this result" variant="outlined" size="md" loading={busy} onPress={remove} /> : null}</View>}>
-        {open ? <View style={{ gap: 8 }}><Text variant="body" color="inkMuted">{day(open.createdAt)}</Text><Text variant="bodyLg">{open.summary ?? `Score ${open.score}`}</Text><Text variant="bodySm" color="inkMuted">This is a screening, not a diagnosis.</Text></View> : null}
+        {open ? <View style={{ gap: 8 }}><Text variant="body" color="inkMuted">{day(open.createdAt)}</Text><Text variant="bodyLg">{say(open.summary ?? `Score ${open.score}`)}</Text><Text variant="bodySm" color="inkMuted">This is a screening, not a diagnosis.</Text></View> : null}
       </Sheet>
     </Page>
   );

@@ -72,7 +72,7 @@ const PCL: Tool = {
 };
 /** Published wording gives methods as examples. They are left out: they add risk for a reader who is alone with a phone. */
 const CSSRS: Tool = {
-  id: 'cssrs', label: 'Thoughts of ending your life', short: 'C-SSRS', group: 'mood', for: 'Six direct questions, with help beside them', minutes: 1,
+  id: 'cssrs', label: 'Thoughts of ending your life', short: 'C-SSRS', group: 'mood', for: 'Seven direct questions, with help beside them', minutes: 1,
   intro: 'Asking does not put the idea in anyone’s head. If you are in danger now, skip this and call 14416 or 112.', recall: 'In the past month', options: YESNO,
   items: texts(['Have you wished you were dead, or wished you could go to sleep and not wake up?', 'Have you actually had any thoughts of killing yourself?', 'Have you thought about how you might do this?', 'Have you had any intention of acting on these thoughts?', 'Have you started to work out the details of a plan, and did you intend to carry it out?'])
     .concat([{ text: 'Have you ever done anything, started to do anything, or prepared to do anything to end your life?', lead: 'At any time in your life' }, { text: 'Was this in the past three months?', lead: 'About that time' }]),
