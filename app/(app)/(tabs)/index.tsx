@@ -67,6 +67,18 @@ function Quick({ icon, label, tone, onPress, half }: { icon: typeof Stethoscope;
   );
 }
 
+/** A big button to a part of the app. Two to a row, or one with large text. */
+function Place({ icon: Icon, label, tone, onPress, wide }: { icon: typeof Stethoscope; label: string; tone: Tone; onPress: () => void; wide: boolean }) {
+  const [bg, fg] = useTone(tone);
+  return (
+    <Card padded={16} tint={bg} borderColor="transparent" onPress={onPress} label={label}
+      style={{ flexGrow: 1, flexBasis: wide ? '100%' : '45%', minHeight: wide ? 76 : 116, borderRadius: 22, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'flex-start', justifyContent: wide ? 'flex-start' : 'space-between', gap: 14 }}>
+      <Icon size={30} color={fg} strokeWidth={1.9} />
+      <Text variant="bodyLg" weight="bold" style={{ flexShrink: 1 }}>{label}</Text>
+    </Card>
+  );
+}
+
 export default function Home() {
   const large = useApp((s) => s.prefs.largeUi);
   return large ? <HomeLarge /> : <HomeUsual />;
@@ -141,12 +153,12 @@ function HomeUsual() {
           </View>
         ) : null}
 
-        <Group>
-          <LinkRow icon={BookOpen} tone="brand" title="Journal" onPress={() => go('/journal')} />
-          <LinkRow icon={HandHeart} tone="mauve" title="Community" onPress={() => go('/community')} />
-          <LinkRow icon={FileText} tone="sky" title="Health record" onPress={() => go('/record')} />
-          <LinkRow icon={LayoutGrid} tone="brand" title="More from Amruni" onPress={() => go('/more')} last />
-        </Group>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          <Place wide={large} icon={BookOpen} tone="brand" label="Journal" onPress={() => go('/journal')} />
+          <Place wide={large} icon={HandHeart} tone="mauve" label="Community" onPress={() => go('/community')} />
+          <Place wide={large} icon={FileText} tone="sky" label="Health record" onPress={() => go('/record')} />
+          <Place wide={large} icon={LayoutGrid} tone="success" label="More from Amruni" onPress={() => go('/more')} />
+        </View>
       </View>
     </Screen>
   );
