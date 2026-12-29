@@ -12,6 +12,7 @@ import { MoodMark } from '@/ui/bloom/MoodMark';
 import { labelOf } from '@/ui/bloom/bloomMath';
 import { useCommunityTags, useJournal } from '@/features/queries';
 import { tagLabel } from '@/features/community/tags';
+import { NudgeOffer } from '@/features/journal/NudgeOffer';
 import { SkyThumb } from '@/features/journal/SkyCard';
 import { PROSE } from '@/features/journal/type';
 import type { JournalEntry } from '@/services/endpoints';
@@ -87,6 +88,7 @@ export default function Journal() {
             </View>
             <OfflineBanner />
             {(q.data?.length ?? 0) > 5 ? <Field value={find} onChangeText={setFind} placeholder="Search your words" accessibilityLabel="Search journal" prefix={<Search size={18} color={c.inkSubtle} />} height={48} /> : null}
+            {any ? <NudgeOffer /> : null}
           </View>
         }
         renderSectionHeader={({ section }) => <Text variant="titleSm" color="inkMuted" accessibilityRole="header" style={{ marginTop: 22, marginBottom: 2 }}>{section.title}</Text>}
