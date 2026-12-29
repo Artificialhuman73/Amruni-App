@@ -63,11 +63,13 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
   const cells: (string | null)[] = [...Array.from({ length: lead }, () => null), ...Array.from({ length: n }, (_, i) => `${ym.y}-${pad(ym.m + 1)}-${pad(i + 1)}`)];
   while (cells.length % 7) cells.push(null);
   const step = (d: number) => { setWay(d); const x = new Date(ym.y, ym.m + d, 1); setYm({ y: x.getFullYear(), m: x.getMonth() }); };
+  // The arrows buzz by themselves, a swipe does not.
+  const swiped = (d: number) => { tap(); step(d); };
 
   // Sideways only, so the page still scrolls under a thumb that starts on the calendar.
   const swipe = Gesture.Pan().activeOffsetX([-18, 18]).failOffsetY([-12, 12]).onEnd((e) => {
     'worklet';
-    if (Math.abs(e.translationX) > 48 || Math.abs(e.velocityX) > 500) scheduleOnRN(step, e.translationX < 0 ? 1 : -1);
+    if (Math.abs(e.translationX) > 48 || Math.abs(e.velocityX) > 500) scheduleOnRN(swiped, e.translationX < 0 ? 1 : -1);
   });
 
   return (
