@@ -243,11 +243,11 @@ export default function Sos() {
           <SectionLabel>What they will see</SectionLabel>
           <Text variant="bodySm" color="inkMuted" style={{ marginTop: 6 }}>Your location link{summary.length ? ' and:' : '. Add your blood group and conditions in your health record so responders know them.'}</Text>
           {summary.map((l) => <Text key={l} variant="bodySm" weight="semi" style={{ marginTop: 4 }}>{l}</Text>)}
-          {askFirst ? <View style={{ marginTop: 12 }}><Button label="Allow location now" variant="tonal" size="md" onPress={() => { Location.requestForegroundPermissionsAsync().then((p) => setAskFirst(!p.granted && p.canAskAgain)).catch(() => undefined); }} /><Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>So your phone does not stop to ask in an emergency. We read it only when you send an alert.</Text></View> : null}
+          {askFirst ? <View style={{ marginTop: 12 }}><Button label="Allow location now" variant="tonal" size="md" onPress={() => { Location.requestForegroundPermissionsAsync().then((p) => setAskFirst(!p.granted && p.canAskAgain)).catch(() => undefined); }} /><Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>So your phone does not stop to ask in an emergency. SOS reads it only when you send an alert. Your journal can also use your rough area, to add the weather.</Text></View> : null}
         </Card>
 
         <Button label="Call 112 now" variant="dangerSoft" icon={Phone} onPress={() => Linking.openURL('tel:112')} />
-        <Text variant="bodySm" color="inkSubtle" align="center">112 is India's unified emergency number. Your location is shared only inside an alert you send.</Text>
+        <Text variant="bodySm" color="inkSubtle" align="center">112 is India's unified emergency number. SOS shares your location only inside an alert you send.</Text>
 
         {list.length ? <Button label="Send a test alert to my contacts" variant="text" onPress={() => setConfirmSheet('test')} /> : null}
 

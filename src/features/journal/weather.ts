@@ -5,9 +5,9 @@ import { kindOf, lightAt } from './sky';
 
 /**
  * The sky an entry was written under. It needs a rough location. With permission
- * already given it is looked up while she writes; the first time, the question comes
- * on the second step, beside the weather itself, never in the middle of a sentence.
- * It can be removed, and an entry always saves without it.
+ * already given it is looked up from the first word she writes; opening the page sends
+ * nothing. The question comes up by itself once, on the second step, beside the weather.
+ * It can be removed, turned off in Settings, and an entry always saves without it.
  *
  * Open-Meteo has no key and no account, and is sent no identifier. The position is
  * rounded to about a kilometre before it leaves the phone.
