@@ -3,6 +3,7 @@ import { AppState, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { Screen, AppBar } from '@/ui/Screen';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import type { InputRef } from '@/ui/Controls';
@@ -22,7 +23,7 @@ function Caret() {
   const o = useSharedValue(1);
   useEffect(() => { o.value = withRepeat(withTiming(0, { duration: 520, easing: Easing.inOut(Easing.quad) }), -1, true); }, [o]);
   const a = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={[{ width: 2, height: 26, backgroundColor: c.brand }, a]} />;
+  return <Animated.View style={[{ width: 2, height: 36, backgroundColor: c.brand }, a]} />;
 }
 
 export default function Otp() {
@@ -103,7 +104,7 @@ export default function Otp() {
           const active = i === code.length && !busy;
           return (
             <View key={i} style={[styles.box, { backgroundColor: c.surface, borderColor: error ? c.emergency : ch || active ? c.brandMid : c.borderStrong, borderWidth: 1.5 }, active && { shadowColor: c.brandMid, shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } }]}>
-              {ch ? <Animated.View entering={ZoomIn.duration(300)}><Text variant="title" style={{ fontSize: 24 }}>{ch}</Text></Animated.View> : active ? <Caret /> : null}
+              {ch ? <Animated.View entering={ZoomIn.duration(300)}><Text variant="title" maxFontSizeMultiplier={1.3} style={styles.digit}>{ch}</Text></Animated.View> : active ? <Caret /> : null}
             </View>
           );
         })}
@@ -134,9 +135,9 @@ export default function Otp() {
         )}
       </View>
       {dev ? (
-        <Pressable onPress={() => change(dev)} style={{ marginTop: 18, padding: 12, borderRadius: 12, backgroundColor: c.warningBg, borderWidth: 1, borderColor: c.warningBorder }}>
+        <Press onPress={() => change(dev)} style={{ marginTop: 18, padding: 12, borderRadius: 12, backgroundColor: c.warningBg, borderWidth: 1, borderColor: c.warningBorder }}>
           <Text variant="bodySm" style={{ color: c.warningInk }}>Test server: no SMS is sent. Tap to fill code <Text variant="bodySm" weight="bold" style={{ color: c.warningInk }}>{dev}</Text>.</Text>
-        </Pressable>
+        </Press>
       ) : null}
       <View style={{ flex: 1 }} />
       <Text variant="bodySm" color="inkSubtle" align="center" style={{ marginBottom: 12 }}>
@@ -148,5 +149,6 @@ export default function Otp() {
 
 const styles = StyleSheet.create({
   boxes: { marginTop: 32, flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
-  box: { flex: 1, maxWidth: 52, height: 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  box: { flex: 1, maxWidth: 56, height: 68, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  digit: { fontSize: 36, lineHeight: 44 },
 });

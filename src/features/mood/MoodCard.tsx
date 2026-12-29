@@ -1,7 +1,8 @@
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Card } from '@/ui/Surface';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { Bloom } from '@/ui/bloom/Bloom';
 import { labelOf } from '@/ui/bloom/bloomMath';
@@ -52,7 +53,7 @@ export function MoodCard() {
   return (
     <Animated.View entering={FadeIn.duration(320)}>
       <Card padded={false} style={{ borderRadius: 24 }}>
-        <Pressable
+        <Press
           accessibilityRole="button"
           accessibilityLabel="See your week and month"
           onPress={() => router.push('/moods')}
@@ -68,15 +69,15 @@ export function MoodCard() {
             </Text>
           </View>
           <ChevronRight size={18} color={c.inkSubtle} />
-        </Pressable>
+        </Press>
         <View style={{ flexDirection: stacked ? 'column' : 'row', borderTopWidth: 1, borderTopColor: c.border }}>
-          <Pressable accessibilityRole="button" onPress={() => open('moment')} android_ripple={{ color: c.brandWash }} style={{ flex: stacked ? undefined : 1, minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}>
+          <Press accessibilityRole="button" onPress={() => open('moment')} android_ripple={{ color: c.brandWash }} style={{ flex: stacked ? undefined : 1, minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}>
             <Text variant="label" weight="bold" color="brand">Log this moment</Text>
-          </Pressable>
+          </Press>
           {day || moments.length ? (
-            <Pressable accessibilityRole="button" onPress={() => open('day')} android_ripple={{ color: c.brandWash }} style={{ flex: stacked ? undefined : 1, minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderLeftWidth: stacked ? 0 : 1, borderTopWidth: stacked ? 1 : 0, borderColor: c.border }}>
+            <Press accessibilityRole="button" onPress={() => open('day')} android_ripple={{ color: c.brandWash }} style={{ flex: stacked ? undefined : 1, minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderLeftWidth: stacked ? 0 : 1, borderTopWidth: stacked ? 1 : 0, borderColor: c.border }}>
               <Text variant="label" weight="bold" color="brand">{day ? 'Change today' : 'Sum up today'}</Text>
-            </Pressable>
+            </Press>
           ) : null}
         </View>
       </Card>

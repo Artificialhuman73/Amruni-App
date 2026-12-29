@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { StatusBar } from 'expo-status-bar';
 import { Camellia } from '@/ui/bloom/Camellia';
 import { useCamelliaFeel } from '@/ui/bloom/useCamelliaFeel';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { Field, type InputRef } from '@/ui/Controls';
@@ -164,10 +165,10 @@ export default function SignIn() {
                 onSubmitEditing={send}
                 error={error}
                 prefix={(
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Country')}: ${country.name}, +${country.dial}`} onPress={() => setPicking(true)} hitSlop={{ top: 12, bottom: 12, left: 12 }}
+                  <Press accessibilityRole="button" accessibilityLabel={`${tr('Country')}: ${country.name}, +${country.dial}`} onPress={() => setPicking(true)} hitSlop={{ top: 12, bottom: 12, left: 12 }}
                     style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 12, borderRightWidth: 1, borderRightColor: c.border }}>
                     <Text variant="bodyLg" weight="bold">+{country.dial}</Text><ChevronDown size={16} color={c.inkSubtle} />
-                  </Pressable>
+                  </Press>
                 )}
                 mono
               />
@@ -189,14 +190,14 @@ export default function SignIn() {
 
       <View style={{ position: 'absolute', top: insets.top + 12, right: insets.right + 16 }}>
         <Reveal t={t} at={REVEAL} lift={0}>
-          <Pressable
+          <Press
             accessibilityRole="button"
             accessibilityLabel={language === 'en' ? 'Switch to Kannada' : 'Switch to English'}
             onPress={() => patchPrefs({ language: language === 'en' ? 'kn' : 'en' })}
             hitSlop={6} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, justifyContent: 'center' }}
           >
             <Text variant="label" weight="semi" color="onBrandSoft">English · ಕನ್ನಡ</Text>
-          </Pressable>
+          </Press>
         </Reveal>
       </View>
 

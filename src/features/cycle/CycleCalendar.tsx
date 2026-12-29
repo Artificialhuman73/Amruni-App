@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeInLeft, FadeInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Card } from '@/ui/Surface';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { useSpoken, useTr } from '@/lib/i18n';
 import { IconButton } from '@/ui/IconButton';
@@ -61,12 +62,14 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
   const n = daysInMonth(ym.y, ym.m);
   const cells: (string | null)[] = [...Array.from({ length: lead }, () => null), ...Array.from({ length: n }, (_, i) => `${ym.y}-${pad(ym.m + 1)}-${pad(i + 1)}`)];
   while (cells.length % 7) cells.push(null);
-  const step = (d: number) => { tap(); setWay(d); const x = new Date(ym.y, ym.m + d, 1); setYm({ y: x.getFullYear(), m: x.getMonth() }); };
+  const step = (d: number) => { setWay(d); const x = new Date(ym.y, ym.m + d, 1); setYm({ y: x.getFullYear(), m: x.getMonth() }); };
+  // The arrows buzz by themselves, a swipe does not.
+  const swiped = (d: number) => { tap(); step(d); };
 
   // Sideways only, so the page still scrolls under a thumb that starts on the calendar.
   const swipe = Gesture.Pan().activeOffsetX([-18, 18]).failOffsetY([-12, 12]).onEnd((e) => {
     'worklet';
-    if (Math.abs(e.translationX) > 48 || Math.abs(e.velocityX) > 500) scheduleOnRN(step, e.translationX < 0 ? 1 : -1);
+    if (Math.abs(e.translationX) > 48 || Math.abs(e.velocityX) > 500) scheduleOnRN(swiped, e.translationX < 0 ? 1 : -1);
   });
 
   return (
@@ -95,7 +98,7 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
           const d = Number(date.slice(8));
           const status = isPeriod ? 'period' : isOv ? 'ovulation' : isFertile ? 'fertile window' : isPred ? 'predicted period' : '';
           return (
-            <Pressable
+            <Press
               key={date}
               accessibilityRole="button"
               accessibilityLabel={say(`${d} ${MONTHS[ym.m]}${status ? `, ${status}` : ''}${symptoms ? ', symptoms logged' : ''}${isToday ? ', today' : ''}`)}
@@ -109,7 +112,7 @@ export function CycleCalendar({ cycle, view, ml, onDay, guesses = true }: { cycl
                 {symptoms ? <View style={{ position: 'absolute', bottom: 4, width: 4, height: 4, borderRadius: 2, backgroundColor: isPeriod ? c.onBrand : c.brand }} /> : null}
               </View>
               </Swell>
-            </Pressable>
+            </Press>
           );
         })}
       </Animated.View>

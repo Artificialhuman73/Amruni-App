@@ -197,7 +197,7 @@ export default function Write() {
       footer={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           {step === 0 && words ? <Text variant="bodySm" color="inkMuted" accessibilityLiveRegion="none">{words === 1 ? '1 word' : `${words} words`}</Text> : null}
-          <Button style={{ flex: 1 }} label={step === 0 ? 'Next' : id ? 'Save changes' : 'Save entry'} disabled={!text.trim()} loading={busy} onPress={() => (step === 0 ? (tap(), setStep(1)) : void save())} />
+          <Button style={{ flex: 1 }} label={step === 0 ? 'Next' : id ? 'Save changes' : 'Save entry'} disabled={!text.trim()} loading={busy} onPress={() => (step === 0 ? setStep(1) : void save())} />
         </View>
       }
     >
@@ -209,7 +209,7 @@ export default function Write() {
             <View style={{ marginBottom: 12 }}>
               <Text style={[PROSE, { fontStyle: 'italic', color: c.brand, lineHeight: 28 }]}>{prompt}</Text>
               <View style={{ flexDirection: 'row', gap: 4, marginLeft: -12 }}>
-                <Button label="Change" variant="text" size="sm" onPress={() => { tap(); setOpen(true); }} />
+                <Button label="Change" variant="text" size="sm" onPress={() => setOpen(true)} />
                 <Button label="Remove" variant="text" size="sm" onPress={() => choose(null)} />
               </View>
             </View>
@@ -240,7 +240,7 @@ export default function Write() {
                 </View>
               ) : null}
             </Animated.View>
-          ) : !prompt ? <Button label="Need a prompt?" variant="text" size="sm" style={{ alignSelf: 'flex-start', marginLeft: -12, marginTop: 8 }} onPress={() => { tap(); setOpen(true); }} /> : null}
+          ) : !prompt ? <Button label="Need a prompt?" variant="text" size="sm" style={{ alignSelf: 'flex-start', marginLeft: -12, marginTop: 8 }} onPress={() => setOpen(true)} /> : null}
         </Animated.View>
       ) : (
         <Animated.View key="feel" entering={FadeInRight.duration(motion.slow).easing(motion.expo)} style={{ paddingTop: 12, gap: 26 }}>

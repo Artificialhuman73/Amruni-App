@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { Card } from '@/ui/Surface';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { EmptyState, Skeleton } from '@/ui/Feedback';
@@ -93,11 +94,11 @@ export function ConceivePane({ onSetup, onStarted }: { onSetup: () => void; onSt
           return (
             <Animated.View key={it.id} layout={LinearTransition.duration(200)}>
               <Card padded={false}>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => { tap(); setOpen(isOpen ? null : it.id); }} android_ripple={{ color: c.brandWash }}
+                <Press accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => { tap(); setOpen(isOpen ? null : it.id); }} android_ripple={{ color: c.brandWash }}
                   style={{ minHeight: 52, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Text variant="body" weight="semi" style={{ flex: 1 }}>{it.title}</Text>
                   {isOpen ? <ChevronUp size={18} color={c.inkSubtle} /> : <ChevronDown size={18} color={c.inkSubtle} />}
-                </Pressable>
+                </Press>
                 {isOpen ? (
                   <Animated.View entering={FadeIn.duration(180)} style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 6 }}>
                     <Text variant="body" color="inkMuted">{it.body}</Text>

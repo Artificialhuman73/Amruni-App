@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, RefreshControl, View, type ScrollViewProps } from 'react-native';
+import { RefreshControl, View, type ScrollViewProps } from 'react-native';
 import { useState } from 'react';
 import { Screen, AppBar } from './Screen';
+import { Press } from './Press';
 import { Text } from './Text';
 import { ChevronDown, ChevronUp } from './icons';
 import { tap } from '@/lib/haptics';
@@ -50,14 +51,14 @@ export function Fold({ title, line, open, onToggle, children }: { title: string;
   const Icon = open ? ChevronUp : ChevronDown;
   return (
     <View style={{ borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: open ? 'transparent' : c.surface, overflow: 'hidden' }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => { tap(); onToggle(); }} android_ripple={{ color: c.brandWash }}
+      <Press accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => { tap(); onToggle(); }} android_ripple={{ color: c.brandWash }}
         style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
         <View style={{ flex: 1 }}>
           <Text variant="titleSm">{title}</Text>
           {line && !open ? <Text variant="bodySm" color="inkMuted">{line}</Text> : null}
         </View>
         <Icon size={18} color={c.inkSubtle} />
-      </Pressable>
+      </Press>
       {open ? <View style={{ gap: 14, paddingHorizontal: 16, paddingBottom: 18, paddingTop: 4 }}>{children}</View> : null}
     </View>
   );

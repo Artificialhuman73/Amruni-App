@@ -1,11 +1,10 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { ComponentType, ReactNode } from 'react';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, shadow, spring } from '@/theme/tokens';
+import { radius, shadow } from '@/theme/tokens';
 import { light } from '@/lib/haptics';
+import { Press } from './Press';
 import { Text } from './Text';
-import { useTr } from '@/lib/i18n';
 
 type Variant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger' | 'dangerSoft';
 type Props = {
@@ -26,17 +25,13 @@ type Props = {
 };
 
 const HEIGHT = { lg: 56, md: 52, sm: 44 } as const;
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * Material 3 buttons, themed. The press is a 150 ms scale to 0.97 with a light
- * haptic on release; the ripple stays for TalkBack and touch feedback.
+ * Material 3 buttons, themed. Press gives the instant feedback, then a light
+ * haptic follows on release.
  */
 export function Button({ label, onPress, variant = 'filled', size = 'lg', icon: Icon, loading, disabled, style, accessibilityLabel, bg, fg }: Props) {
   const { c } = useTheme();
-  const tr = useTr();
-  const scale = useSharedValue(1);
-  const a = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   const v = {
     filled: { bg: c.brand, fg: c.onBrand, border: 'transparent', ripple: 'rgba(255,255,255,0.2)', fx: size === 'lg' ? shadow.brand : null },
@@ -53,21 +48,18 @@ export function Button({ label, onPress, variant = 'filled', size = 'lg', icon: 
   const fgColor = quiet ? c.inkMuted : fg ?? v.fg;
 
   return (
-    <AnimatedPressable
+    <Press
       accessibilityRole="button"
-      accessibilityLabel={tr(accessibilityLabel ?? label)}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!isOff, busy: !!loading }}
       disabled={isOff}
       onPress={() => { light(); onPress?.(); }}
-      onPressIn={() => { scale.value = withSpring(0.97, spring.press); }}
-      onPressOut={() => { scale.value = withSpring(1, spring.press); }}
       android_ripple={{ color: v.ripple, borderless: false }}
       style={[
         styles.base,
         { minHeight: HEIGHT[size], paddingVertical: 8, backgroundColor: quiet ? c.surface2 : bg ?? v.bg, borderColor: quiet ? c.borderStrong : v.border, borderWidth: quiet || variant === 'outlined' || variant === 'dangerSoft' ? 1.5 : 0, opacity: isOff && !quiet ? 0.5 : 1 },
         quiet ? null : v.fx,
         variant === 'text' && { minHeight: 48 },
-        a,
         style,
       ]}
     >
@@ -79,7 +71,7 @@ export function Button({ label, onPress, variant = 'filled', size = 'lg', icon: 
           </>
         )}
       </View>
-    </AnimatedPressable>
+    </Press>
   );
 }
 

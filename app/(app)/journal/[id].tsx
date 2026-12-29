@@ -31,7 +31,7 @@ import { tagLabel } from '@/features/community/tags';
 import { HeldBack } from '@/features/community/HeldBack';
 import { fmt, timeLabel } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
-import { confirm, tap } from '@/lib/haptics';
+import { confirm } from '@/lib/haptics';
 import { GUTTER } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -181,7 +181,7 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
 
             <View style={{ gap: 12, marginTop: 4 }}>
               <View style={{ backgroundColor: c.surface, borderRadius: 18, paddingHorizontal: 16 }}>
-                <SwitchRow title="Bring this to my next appointment" desc={entry.bringToAppointment ? 'Your doctor can read this entry.' : 'Only you can read this entry.'} value={!!entry.bringToAppointment} onChange={(v) => { tap(); void patch({ bringToAppointment: v }); }} last />
+                <SwitchRow title="Bring this to my next appointment" desc={entry.bringToAppointment ? 'Your doctor can read this entry.' : 'Only you can read this entry.'} value={!!entry.bringToAppointment} onChange={(v) => { void patch({ bringToAppointment: v }); }} last />
               </View>
               {entry.sharedAsPostId
                 ? <Button label="See your shared post" variant="outlined" size="md" bg={mood ? 'rgba(255,255,255,0.6)' : undefined} fg={mood ? ink : undefined} onPress={() => router.push({ pathname: '/community/[id]', params: { id: entry.sharedAsPostId! } })} />

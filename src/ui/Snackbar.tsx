@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Keyboard, Pressable, View } from 'react-native';
+import { AccessibilityInfo, Keyboard, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius } from '@/theme/tokens';
+import { Press } from './Press';
 import { Text } from './Text';
 
 type Item = { id: number; text: string; action?: { label: string; onPress: () => void } };
@@ -89,9 +90,9 @@ export function SnackbarProvider({ children, active = true }: { children: ReactN
           <View style={{ minHeight: 52, borderRadius: radius.md, backgroundColor: c.toast, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 6, elevation: 6 }}>
             <Text variant="body" style={{ flex: 1, color: c.onToast, paddingVertical: 12 }}>{item.text}</Text>
             {item.action ? (
-              <Pressable accessibilityRole="button" onPress={() => { live.current = null; item.action?.onPress(); hide(); }} style={{ minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }}>
+              <Press accessibilityRole="button" onPress={() => { live.current = null; item.action?.onPress(); hide(); }} style={{ minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }}>
                 <Text variant="label" weight="bold" style={{ color: c.toastAction }}>{item.action.label}</Text>
-              </Pressable>
+              </Press>
             ) : null}
           </View>
         </Animated.View>

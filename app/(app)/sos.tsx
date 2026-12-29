@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Screen, AppBar } from '@/ui/Screen';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { Button } from '@/ui/Button';
 import { Card, SectionLabel } from '@/ui/Surface';
@@ -223,9 +224,9 @@ export default function Sos() {
         <Card padded={16}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <SectionLabel>Emergency contacts</SectionLabel>
-            <Pressable accessibilityRole="button" onPress={() => setAdding(true)} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Press accessibilityRole="button" onPress={() => setAdding(true)} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Plus size={16} color={c.brand} /><Text variant="label" weight="bold" color="brand">Add</Text>
-            </Pressable>
+            </Press>
           </View>
           {contacts.isLoading && !unknown ? <Loading /> : list.length ? list.map((x, i) => (
             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderTopWidth: i ? StyleSheet.hairlineWidth * 2 : 0, borderTopColor: c.divider }}>

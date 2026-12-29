@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter, useSegments, type Href } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolate, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -64,13 +64,13 @@ function Tab({ item, on, step, cross, rail, start, end, lift, onPress }: {
     </View>
   );
   return (
-    <Pressable accessibilityRole="tab" accessibilityLabel={say(item.label)} accessibilityState={{ selected: on }} onPress={onPress}
+    <Press to={0.92} accessibilityRole="tab" accessibilityLabel={say(item.label)} accessibilityState={{ selected: on }} onPress={onPress}
       style={{ width: rail ? cross : step, height: rail ? step : cross, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={grow} importantForAccessibility="no-hide-descendants">
         <Animated.View style={dim}>{face(c.inkMuted, false)}</Animated.View>
         <Animated.View style={[{ position: 'absolute', top: 0, left: -24, right: -24, alignItems: 'center' }, lit]}>{face(c.brand, true)}</Animated.View>
       </Animated.View>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -106,12 +106,18 @@ export function NavBar() {
     start.value = withSpring(a, forward ? TRAIL : LEAD);
     end.value = withSpring(b, forward ? LEAD : TRAIL);
   };
-  useEffect(() => { flow(active.col); }, [active.col, step, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The drop leaves with the finger. Waiting for the route would hold it until the new page is drawn.
+  const aim = useSharedValue(-1);
+  useEffect(() => {
+    if (aim.value !== active.col) flow(active.col);
+    aim.value = -1;
+  }, [active.col, step, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (col: number) => {
     const to = ITEMS.find((i) => i.col === col);
     if (!to) return;
     if (to.route === active.route) { flow(col); return; }
+    aim.value = col; flow(col);
     tap(); router.navigate(to.href as Href);
   };
 
