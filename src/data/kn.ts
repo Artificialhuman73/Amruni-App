@@ -239,6 +239,7 @@ export const KN: Record<string, string> = {
   "Back to Community": "ಸಮುದಾಯಕ್ಕೆ ಹಿಂತಿರುಗಿ",
   "No replies yet": "ಇನ್ನೂ ಉತ್ತರಗಳಿಲ್ಲ",
   "A kind word goes a long way.": "ಒಂದು ಒಳ್ಳೆಯ ಮಾತು ತುಂಬಾ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  "Having a hard time? Call 14416": "ಮನಸ್ಸು ಭಾರವಾಗಿದೆಯೇ? 14416 ಗೆ ಕರೆ ಮಾಡಿ",
   "Not posted": "ಹಾಕಿಲ್ಲ",
   "This could hurt whoever reads it. Swearing about your own day is fine here, but not at each other.": "ಓದುವವರಿಗೆ ಇದು ನೋವು ಮಾಡಬಹುದು. ನಿಮ್ಮ ದಿನದ ಬಗ್ಗೆ ಬೈದುಕೊಳ್ಳಿ, ಪರವಾಗಿಲ್ಲ. ಆದರೆ ಇಲ್ಲಿ ಇನ್ನೊಬ್ಬರನ್ನು ಬೈಯಬೇಡಿ.",
   "Got it": "ಸರಿ",

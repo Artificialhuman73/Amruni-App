@@ -29,7 +29,7 @@ import { WeatherScene } from '@/features/journal/WeatherScene';
 import { IdentityWarning, useIdentityGuard } from '@/features/community/identity';
 import { tagLabel } from '@/features/community/tags';
 import { HeldBack } from '@/features/community/HeldBack';
-import { isUnkind } from '@/lib/kind';
+import { holdFor } from '@/lib/kind';
 import { fmt, timeLabel } from '@/lib/dates';
 import { useSpoken } from '@/lib/i18n';
 import { fam } from '@/theme/type';
@@ -104,7 +104,8 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
   };
   const [held, setHeld] = useState<Held | null>(null);
   const publish = async () => {
-    if (isUnkind(entry.text)) { setShare(false); setHeld('unkind'); return; }
+    const why = holdFor(entry.text);
+    if (why) { setShare(false); setHeld(why); return; }
     setBusy(true);
     try {
       const post = await journalApi.share(entry.id, anonymous);
