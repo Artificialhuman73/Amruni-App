@@ -23,6 +23,7 @@ import { readJSON, removeKey, writeJSON } from '@/lib/storage';
 import { openComposer } from '@/lib/sos';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useApp } from '@/store/app';
+import { CheckPicture } from '@/features/checks/CheckList';
 import { useWho } from '@/lib/who';
 import { confirm, tap } from '@/lib/haptics';
 import { useTr } from '@/lib/i18n';
@@ -134,6 +135,7 @@ function Runner({ tool }: { tool: Tool }) {
         {resume ? <Button label="Start again" variant="outlined" size="md" onPress={() => void begin()} /> : null}
       </View>
     )}>
+      <CheckPicture id={tool.id} ratio={16 / 9} />
       <Text variant="body" color="inkMuted">{`${total} questions, about ${tool.minutes} ${tool.minutes === 1 ? 'minute' : 'minutes'}. Stop any time and pick up later.`}</Text>
       <Note icon={Lock}>{tool.group === 'doctor' ? 'This helps your doctor. It does not give you a result by itself. Only you, and a clinician you choose, can see your answers.' : 'This is a screening, not a diagnosis. It helps you see whether talking to someone might be worth it. Only you, and a clinician you choose, can see your answers.'}</Note>
       <Button label="Need help now? Call 14416, free" icon={Phone} variant="text" onPress={() => void Linking.openURL('tel:14416')} />
