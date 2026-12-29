@@ -1109,6 +1109,7 @@ export const KN_SCREENS: Record<string, string> = {
   'Delete these answers': 'ಈ ಉತ್ತರಗಳನ್ನು ಅಳಿಸಿ',
   'Delete these answers?': 'ಈ ಉತ್ತರಗಳನ್ನು ಅಳಿಸಬೇಕೇ?',
   'They will be gone for good, and doctors can no longer read them here.': 'ಅವು ಶಾಶ್ವತವಾಗಿ ಹೋಗುತ್ತವೆ, ಮತ್ತು ವೈದ್ಯರು ಇಲ್ಲಿ ಅವನ್ನು ಓದಲಾಗುವುದಿಲ್ಲ.',
+  'Show private answers': 'ಖಾಸಗಿ ಉತ್ತರಗಳನ್ನು ತೋರಿಸಿ',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */
