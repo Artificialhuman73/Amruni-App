@@ -86,6 +86,7 @@ export default function You() {
         <Group>
           <SwitchRow title="Simple Home" desc="Bigger words, only what matters today" value={prefs.largeUi} onChange={(largeUi) => patchPrefs({ largeUi })} />
           <SwitchRow title="App lock" desc="Fingerprint, face or phone PIN to open" value={prefs.appLock} onChange={lock} />
+          <SwitchRow title="Weather in my journal" desc="Added while you write, from your rough area" value={prefs.journalWeather} onChange={(journalWeather) => patchPrefs({ journalWeather })} />
           <LinkRow icon={Bell} title="Notifications" onPress={() => router.push('/settings/notifications')} last />
         </Group>
       </Section>

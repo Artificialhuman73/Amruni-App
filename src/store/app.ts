@@ -27,13 +27,17 @@ export type Prefs = {
   channels: { sms: boolean; whatsapp: boolean; email: boolean };
   /** Purposes she has agreed to on this phone, with the notice version. Mirrors the server record so the app never asks twice, even before the server route is live. */
   consented: Record<string, string>;
+  /** Look up the sky by itself while she writes in the journal. */
+  journalWeather: boolean;
+  /** The phone's location question came up once by itself. After that only a tap brings it back. */
+  weatherAsked: boolean;
 };
 
 const defaultPrefs: Prefs = {
   theme: 'system', language: 'en', stage: null, goals: [], appLock: false, largeUi: false, bloomSeen: false,
   notify: { appointments: true, cycle: true, medicines: true, checkins: false, camps: false },
   channels: { sms: true, whatsapp: false, email: false },
-  consented: {},
+  consented: {}, journalWeather: true, weatherAsked: false,
 };
 
 const emptyCycle: CycleState = { lastPeriodStart: null, cycleLength: 28, periodLength: 5, loggedDays: {} };
