@@ -30,6 +30,7 @@ import { IdentityWarning, useIdentityGuard } from '@/features/community/identity
 import { tagLabel } from '@/features/community/tags';
 import { HeldBack } from '@/features/community/HeldBack';
 import { fmt, timeLabel } from '@/lib/dates';
+import { fam } from '@/theme/type';
 import { usePrivateScreen } from '@/lib/privacy';
 import { confirm } from '@/lib/haptics';
 import { GUTTER } from '@/theme/tokens';
@@ -137,7 +138,7 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
               <AnimatedText entering={rise(0)} variant="body" weight="semi" align="center" style={{ color: onSky }}>
                 {mood ? (mood.scope === 'day' ? 'How the day felt' : `${fmt(entry.date, { weekday: 'long' })}, ${timeLabel(mood.loggedAt)}`) : fmt(entry.date, { weekday: 'long', day: 'numeric', month: 'long' })}
               </AnimatedText>
-              <AnimatedText entering={rise(1)} variant="displayLg" align="center" accessibilityRole="header" style={{ color: onSky, fontSize: 46, lineHeight: 56, marginTop: 4 }}>
+              <AnimatedText entering={rise(1)} variant="displayLg" align="center" accessibilityRole="header" style={[{ color: onSky, fontSize: 46, lineHeight: 56, marginTop: 4 }, !mood && sky.tempC != null ? { fontFamily: fam.sansMedium, fontSize: 68, lineHeight: 80, letterSpacing: -2 } : null]}>
                 {mood ? mood.word || labelOf(mood.valence) : sky.tempC != null ? `${sky.tempC}°` : sky.label}
               </AnimatedText>
               <AnimatedText entering={rise(2)} variant="body" align="center" style={{ color: onSky }}>{mood ? `${labelOf(mood.valence)}. ${weatherLine(sky)}` : sky.label}</AnimatedText>

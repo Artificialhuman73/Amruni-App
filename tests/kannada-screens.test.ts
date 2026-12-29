@@ -5,6 +5,8 @@ import { KN } from '../src/data/kn.ts';
 import { orderedFactorGroups, orderedWords } from '../src/features/mood/vocabulary.ts';
 import { missingIn, screens } from './english.mjs';
 import { FLOWS, SYMPTOMS } from '../src/features/cycle/data.ts';
+import { HOOKS } from '../src/features/checks/hooks.ts';
+import { TOOLS } from '../src/data/tools.ts';
 import { greeting } from '../src/lib/dates.ts';
 
 /** Names, codes, and lines made of parts that are each translated on their own. */
@@ -49,4 +51,20 @@ test('Kannada: the questions a blank journal page offers', () => {
   const all = [...file.matchAll(/'([^'\n]*[a-z]\?)'/g)].map((m) => m[1]);
   assert.ok(all.length > 25, String(all.length));
   assert.deepEqual(all.filter((w) => !KN[w]), []);
+});
+
+test('Kannada: every kind of weather', () => {
+  const file = readFileSync(new URL('../src/features/journal/sky.ts', import.meta.url), 'utf8');
+  const all = [...file.matchAll(/k\('\w+', '\w+', '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(all.length > 25, String(all.length));
+  assert.deepEqual(all.filter((w) => !KN[w]), []);
+});
+
+test('Self-checks: every check has its picture, its line and its Kannada', () => {
+  const art = readFileSync(new URL('../src/features/checks/art.ts', import.meta.url), 'utf8');
+  for (const t of TOOLS) {
+    assert.ok(art.includes(`checks/${t.id}.webp`) && art.includes(`checks/${t.id}-s.webp`), t.id);
+    assert.equal(!!HOOKS[t.id], t.id !== 'cssrs', `${t.id}: a joke never goes over the questions on ending your life`);
+    for (const s of [t.label, t.for, HOOKS[t.id]]) if (s) assert.ok(KN[s], s);
+  }
 });

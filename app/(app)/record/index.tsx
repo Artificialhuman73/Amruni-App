@@ -160,7 +160,7 @@ export default function Record() {
       <Section title="More">
         <Group>
           <LinkRow title="Forms you have filled" value="Case history for doctors" onPress={() => router.push('/forms')} />
-          <LinkRow title="Self-check results" value="Mood, worry and other checks" onPress={() => router.push('/checks')} last />
+          <LinkRow title="Self-check results" value="Mood, worry and other checks" onPress={() => router.push({ pathname: '/checks', params: { show: 'results' } })} last />
         </Group>
       </Section>
 

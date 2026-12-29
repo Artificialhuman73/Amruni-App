@@ -3,6 +3,20 @@
  * Not yet read by a native speaker. Medical, SOS, payment and consent lines come first for that.
  */
 export const KN_SCREENS: Record<string, string> = {
+  // Self-checks: the line over the big picture, and the results
+  'Does a cloud keep following you?': 'ಮೋಡವೊಂದು ನಿಮ್ಮ ಹಿಂದೆಯೇ ಬರುತ್ತಿದೆಯೇ?',
+  'Thoughts all in a tangle?': 'ಯೋಚನೆಗಳೆಲ್ಲ ಸಿಕ್ಕುಸಿಕ್ಕಾಗಿವೆಯೇ?',
+  'Juggling a lot right now?': 'ಒಂದೇ ಸಲ ತುಂಬಾ ನಿಭಾಯಿಸುತ್ತಿದ್ದೀರಾ?',
+  'Twenty quick ones, yes or no': 'ಇಪ್ಪತ್ತು ಚಿಕ್ಕ ಪ್ರಶ್ನೆ, ಹೌದು ಅಥವಾ ಇಲ್ಲ',
+  'Running on rocket fuel?': 'ರಾಕೆಟ್‌ನಂತೆ ಓಡುತ್ತಿದ್ದೀರಾ?',
+  'Up with the moon again?': 'ಮತ್ತೆ ಚಂದ್ರನ ಜೊತೆ ಎಚ್ಚರವಾಗಿದ್ದೀರಾ?',
+  'Is it hot in here, or is it you?': 'ಸೆಕೆ ಇಲ್ಲಿಯೋ, ನಿಮಗೋ?',
+  'A little shelter after the storm': 'ಬಿರುಗಾಳಿಯ ನಂತರ ಸ್ವಲ್ಪ ಆಸರೆ',
+  'Homework keeps flying away?': 'ಹೋಮ್‌ವರ್ಕ್ ಹಾರಿಹೋಗುತ್ತಿದೆಯೇ?',
+  'Pack your thoughts before the visit': 'ಭೇಟಿಗೆ ಮೊದಲು ಯೋಚನೆಗಳನ್ನು ಜೋಡಿಸಿಕೊಳ್ಳಿ',
+  'The world through your own eyes': 'ನಿಮ್ಮ ಕಣ್ಣಿನಿಂದ ಕಂಡ ಜಗತ್ತು',
+  'Your results could not load. Pull down to try again.': 'ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳು ತೆರೆಯಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಕೆಳಗೆ ಎಳೆಯಿರಿ.',
+  'Nothing here yet. A result is saved when you finish a check.': 'ಇಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ. ತಪಾಸಣೆ ಮುಗಿಸಿದಾಗ ಫಲಿತಾಂಶ ಉಳಿಯುತ್ತದೆ.',
   // Doctors, booking and visits
   'Search doctors': 'ವೈದ್ಯರನ್ನು ಹುಡುಕಿ',
   'Upcoming': 'ಮುಂಬರುವ',
@@ -879,6 +893,12 @@ export const KN_SCREENS: Record<string, string> = {
   'Chores': 'ಮನೆಕೆಲಸ',
   'Commute': 'ಓಡಾಟ',
   'Travel': 'ಪ್ರಯಾಣ',
+  'Kept with this entry': 'ಈ ಬರಹದೊಂದಿಗೆ ಇರುತ್ತದೆ',
+  Clear: 'ಶುಭ್ರ ಆಕಾಶ', 'Mostly clear': 'ಬಹುತೇಕ ಶುಭ್ರ ಆಕಾಶ', 'Partly cloudy': 'ಅಲ್ಲಲ್ಲಿ ಮೋಡ', Overcast: 'ಮೋಡ ಕವಿದಿದೆ', Fog: 'ಮಂಜು',
+  'Light drizzle': 'ಸಣ್ಣ ತುಂತುರು', Drizzle: 'ತುಂತುರು ಮಳೆ', 'Freezing drizzle': 'ಹೆಪ್ಪುಗಟ್ಟುವ ತುಂತುರು',
+  'Light rain': 'ಸಣ್ಣ ಮಳೆ', Rain: 'ಮಳೆ', 'Heavy rain': 'ಜೋರು ಮಳೆ', 'Freezing rain': 'ಹೆಪ್ಪುಗಟ್ಟುವ ಮಳೆ',
+  'Light showers': 'ಸಣ್ಣ ಮಳೆ', Showers: 'ಆಗಾಗ ಮಳೆ', 'Heavy showers': 'ಜೋರು ಮಳೆ',
+  'Light snow': 'ಸಣ್ಣ ಹಿಮ', Snow: 'ಹಿಮ', 'Heavy snow': 'ಜೋರು ಹಿಮ', 'Snow showers': 'ಆಗಾಗ ಹಿಮ', Thunderstorm: 'ಗುಡುಗು ಮಳೆ',
   'Weather': 'ಹವಾಮಾನ',
   'News': 'ಸುದ್ದಿ',
   'Rest': 'ವಿಶ್ರಾಂತಿ',

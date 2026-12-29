@@ -24,7 +24,8 @@ import { newestFirst, useMoodHandoff } from '@/features/mood/handoff';
 import { captureContext } from '@/features/journal/context';
 import { promptsFor } from '@/features/journal/prompts';
 import { PROSE } from '@/features/journal/type';
-import { askWeather, weatherLine } from '@/features/journal/weather';
+import { SkyCard } from '@/features/journal/SkyCard';
+import { askWeather } from '@/features/journal/weather';
 import { tagLabel, tagsFor } from '@/features/community/tags';
 import { fmt, timeLabel, today } from '@/lib/dates';
 import { isOnline } from '@/lib/network';
@@ -268,10 +269,12 @@ export default function Write() {
           ) : null}
 
           {weather ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <CloudRain size={18} color={c.sky} />
-              <Text variant="body" style={{ flex: 1 }}>{`${weatherLine(weather)}, kept with this entry`}</Text>
-              <Button label="Remove" variant="text" size="sm" onPress={() => { setWeather(null); setTouched(true); }} />
+            <View style={{ gap: 4 }}>
+              <SkyCard weather={weather} />
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text variant="bodySm" color="inkSubtle" style={{ flex: 1 }}>Kept with this entry</Text>
+                <Button label="Remove" variant="text" size="sm" onPress={() => { setWeather(null); setTouched(true); }} />
+              </View>
             </View>
           ) : !id ? (
             <View style={{ gap: 4 }}>
