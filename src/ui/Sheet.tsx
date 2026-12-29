@@ -8,7 +8,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { motion, radius, shadow, spring } from '@/theme/tokens';
 import { SnackbarProvider, useSnackbar } from './Snackbar';
 import { LockCover } from './LockCover';
-import { SheetHold } from './hold';
+import { SheetDrag } from './hold';
 import { Text } from './Text';
 import { useLayout } from './layout';
 
@@ -60,7 +60,6 @@ export function Sheet({ visible, onClose, title, children, max = 0.9, bg, scroll
   const panelH = useSharedValue(height);
   const scrollY = useSharedValue(0);
   const base = useSharedValue(0);
-  const held = useSharedValue(false);
 
   useEffect(() => {
     if (!visible || mounted) return undefined;
@@ -95,16 +94,15 @@ export function Sheet({ visible, onClose, title, children, max = 0.9, bg, scroll
     .simultaneousWithExternalGesture(native)
     .onStart((e) => { base.value = e.translationY; })
     .onUpdate((e) => {
-      if (held.value || scrollY.value > 0.5) { base.value = e.translationY; return; }
+      if (scrollY.value > 0.5) { base.value = e.translationY; return; }
       const d = e.translationY - base.value;
       y.value = d >= 0 ? d : scroll ? 0 : -rubber(-d, 160);
     })
     .onEnd((e) => {
-      const v = held.value || scrollY.value > 0.5 ? 0 : e.velocityY;
+      const v = scrollY.value > 0.5 ? 0 : e.velocityY;
       if (y.value + project(v) > panelH.value * 0.45) scheduleOnRN(onClose);
       else y.value = withSpring(0, { ...spring.settle, velocity: v });
-    })
-    .onFinalize(() => { held.value = false; });
+    });
 
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }], opacity: reduce ? shade.value : 1 }));
   const dim = useAnimatedStyle(() => ({ opacity: shade.value * (1 - Math.min(0.6, Math.max(0, y.value / panelH.value) * 0.6)) }));
@@ -136,10 +134,10 @@ export function Sheet({ visible, onClose, title, children, max = 0.9, bg, scroll
                   <GestureDetector gesture={native}>
                     <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
                       style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={[pad, { paddingTop: 4, paddingBottom: footer ? 16 : Math.max(insets.bottom, 12) + 12 }]}>
-                      <SheetHold.Provider value={held}>{children}</SheetHold.Provider>
+                      <SheetDrag.Provider value={pan}>{children}</SheetDrag.Provider>
                     </Animated.ScrollView>
                   </GestureDetector>
-                ) : <View style={[pad, { flexShrink: 1, paddingBottom: footer ? 12 : Math.max(insets.bottom, 12) + 12 }]}><SheetHold.Provider value={held}>{children}</SheetHold.Provider></View>}
+                ) : <View style={[pad, { flexShrink: 1, paddingBottom: footer ? 12 : Math.max(insets.bottom, 12) + 12 }]}><SheetDrag.Provider value={pan}>{children}</SheetDrag.Provider></View>}
                 {footer ? <Foot style={[pad, { paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.divider }]}>{footer}</Foot> : null}
               </Animated.View>
             </GestureDetector>

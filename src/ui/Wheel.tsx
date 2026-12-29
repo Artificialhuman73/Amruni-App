@@ -1,12 +1,13 @@
-import { memo, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Pressable, View, type AccessibilityActionEvent } from 'react-native';
 import Animated, { interpolate, Extrapolation, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fam } from '@/theme/type';
 import { useTr } from '@/lib/i18n';
 import { tap } from '@/lib/haptics';
-import { SheetHold } from './hold';
+import { SheetDrag } from './hold';
 
 /** Whole device pixels: Android snaps in whole pixels, and half a pixel a row drifts by a row over a century of years. */
 export const ROW = PixelRatio.roundToNearestPixel(44);
@@ -42,7 +43,8 @@ export function Wheel({ items, index, onIndex, label, flex = 1, align = 'center'
 }) {
   const tr = useTr();
   const reduce = useReducedMotion();
-  const held = useContext(SheetHold);
+  const drag = useContext(SheetDrag);
+  const mine = useMemo(() => (drag ? Gesture.Native().blocksExternalGesture(drag) : null), [drag]);
   const ref = useAnimatedRef<Animated.ScrollView>();
   const y = useSharedValue(index * ROW);
   const last = useSharedValue(index);
@@ -74,6 +76,24 @@ export function Wheel({ items, index, onIndex, label, flex = 1, align = 'center'
     if (i !== last.value) { last.value = i; scheduleOnRN(tap); }
   });
 
+  const column = (
+    <Animated.ScrollView
+      ref={ref}
+      nestedScrollEnabled
+      showsVerticalScrollIndicator={false}
+      snapToInterval={ROW}
+      decelerationRate="fast"
+      overScrollMode="never"
+      contentOffset={{ x: 0, y: start * ROW }}
+      contentContainerStyle={{ paddingVertical: ROW * 2 }}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.y)}
+      onScrollEndDrag={(e) => { if (Math.abs(e.nativeEvent.velocity?.y ?? 0) < 0.05) settle(e.nativeEvent.contentOffset.y); }}
+    >
+      {items.map((t, i) => <Row key={t} label={t} i={i} y={y} flat={reduce} onPress={go} align={align} />)}
+    </Animated.ScrollView>
+  );
   return (
     <View
       style={{ flex, height: WHEEL_H }}
@@ -81,23 +101,7 @@ export function Wheel({ items, index, onIndex, label, flex = 1, align = 'center'
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e: AccessibilityActionEvent) => go(index + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
     >
-      <Animated.ScrollView
-        ref={ref}
-        nestedScrollEnabled
-        onTouchStart={() => { if (held) held.value = true; }}
-        showsVerticalScrollIndicator={false}
-        snapToInterval={ROW}
-        decelerationRate="fast"
-        overScrollMode="never"
-        contentOffset={{ x: 0, y: start * ROW }}
-        contentContainerStyle={{ paddingVertical: ROW * 2 }}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.y)}
-        onScrollEndDrag={(e) => { if (Math.abs(e.nativeEvent.velocity?.y ?? 0) < 0.05) settle(e.nativeEvent.contentOffset.y); }}
-      >
-        {items.map((t, i) => <Row key={t} label={t} i={i} y={y} flat={reduce} onPress={go} align={align} />)}
-      </Animated.ScrollView>
+      {mine ? <GestureDetector gesture={mine}>{column}</GestureDetector> : column}
     </View>
   );
 }

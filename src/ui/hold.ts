@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { SharedValue } from 'react-native-reanimated';
+import type { GestureType } from 'react-native-gesture-handler';
 
-/** Set while a finger is on a wheel inside a sheet, so rolling it down does not drag the sheet away too. */
-export const SheetHold = createContext<SharedValue<boolean> | null>(null);
+/** A sheet's own drag, for a wheel inside it: while the wheel turns, the sheet has to wait. */
+export const SheetDrag = createContext<GestureType | null>(null);
