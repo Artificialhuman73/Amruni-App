@@ -12,7 +12,6 @@ import { useFeed } from '@/features/community/feed';
 import { useWho } from '@/lib/who';
 import { postFits, tagLabel, tagsFor } from '@/features/community/tags';
 import { useCommunityTags } from '@/features/queries';
-import { tap } from '@/lib/haptics';
 import { GUTTER } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -32,7 +31,6 @@ export default function Community() {
   const more = thin && !!q.hasNextPage && !q.isError && pages.length < 20;
   const { fetchNextPage, isFetching } = q;
   useEffect(() => { if (more && !isFetching) void fetchNextPage(); }, [more, isFetching, fetchNextPage]);
-  const pick = (t: string | null) => { tap(); setTag(t); };
   const write = () => router.push({ pathname: '/community/new', params: tag ? { tag } : {} });
 
   return (
@@ -53,8 +51,8 @@ export default function Community() {
             <OfflineBanner />
             {tags.data?.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER }} contentContainerStyle={{ gap: 8, paddingHorizontal: GUTTER }}>
-                <Chip kind="filter" label="All" selected={!tag} onPress={() => pick(null)} />
-                {tagsFor(tags.data, cycles).map((t) => <Chip key={t.id} kind="filter" label={tagLabel(t.id, t.label)} selected={tag === t.id} onPress={() => pick(t.id)} />)}
+                <Chip kind="filter" label="All" selected={!tag} onPress={() => setTag(null)} />
+                {tagsFor(tags.data, cycles).map((t) => <Chip key={t.id} kind="filter" label={tagLabel(t.id, t.label)} selected={tag === t.id} onPress={() => setTag(t.id)} />)}
               </ScrollView>
             ) : null}
           </View>

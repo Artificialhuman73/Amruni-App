@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Text } from '@/ui/Text';
 import { Press } from '@/ui/Press';
@@ -99,15 +99,15 @@ export function PostCard({ post, onOpen, onRemoved, full }: { post: Post; onOpen
       {post.tags.length ? <Text variant="bodySm" color="inkMuted">{post.tags.map((t) => tagLabel(t)).join(' · ')}</Text> : null}
 
       <View style={{ flexDirection: 'row', gap: 8, marginLeft: -12 }}>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: post.likedByMe }} accessibilityLabel={say(`${post.likedByMe ? 'Unlike' : 'Like'}. ${post.likeCount} like${post.likeCount === 1 ? '' : 's'}`)} onPress={like}
+        <Press accessibilityRole="button" accessibilityState={{ selected: post.likedByMe }} accessibilityLabel={say(`${post.likedByMe ? 'Unlike' : 'Like'}. ${post.likeCount} like${post.likeCount === 1 ? '' : 's'}`)} onPress={like}
           android_ripple={{ color: c.brandWash, borderless: true, radius: 32 }} style={{ minWidth: 60, height: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <Animated.View style={heart}><Heart size={20} color={post.likedByMe ? c.brand : c.inkMuted} fill={post.likedByMe ? c.brand : 'transparent'} /></Animated.View>
           <Text variant="label" color={post.likedByMe ? 'brand' : 'inkMuted'}>{post.likeCount}</Text>
-        </Pressable>
+        </Press>
         {onOpen ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={say(`${post.replyCount} ${post.replyCount === 1 ? 'reply' : 'replies'}. Open the post`)} onPress={onOpen} android_ripple={{ color: c.brandWash, borderless: true, radius: 32 }} style={{ height: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          <Press accessibilityRole="button" accessibilityLabel={say(`${post.replyCount} ${post.replyCount === 1 ? 'reply' : 'replies'}. Open the post`)} onPress={onOpen} android_ripple={{ color: c.brandWash, borderless: true, radius: 32 }} style={{ height: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
             <MessageCircle size={20} color={c.inkMuted} /><Text variant="label" color="inkMuted">{post.replyCount}</Text>
-          </Pressable>
+          </Press>
         ) : null}
       </View>
 

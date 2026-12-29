@@ -1,6 +1,6 @@
 import { Press } from '@/ui/Press';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Canvas, Rect, RadialGradient, vec } from '@shopify/react-native-skia';
@@ -219,12 +219,12 @@ export default function MoodPicker() {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: insets.top + 8, paddingHorizontal: 12, height: barH }}>
         {step > 0 ? (
           <Animated.View style={[styles.circle, circ]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={tr('Back a step')} onPress={() => setStep(step - 1)} style={styles.circleHit}><ChevronLeft size={20} color={fv.ink} strokeWidth={2.2} /></Pressable>
+            <Press accessibilityRole="button" accessibilityLabel={tr('Back a step')} onPress={() => setStep(step - 1)} style={styles.circleHit}><ChevronLeft size={20} color={fv.ink} strokeWidth={2.2} /></Press>
           </Animated.View>
         ) : <View style={styles.circle} />}
         <Animated.Text style={[{ fontFamily: fam.sansBold, fontSize: 16 }, ink, knFace(tr(title))]}>{tr(title)}</Animated.Text>
         <Animated.View style={[styles.circle, circ]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={tr('Close without logging')} onPress={() => router.back()} style={styles.circleHit}><X size={18} color={fv.ink} strokeWidth={2.2} /></Pressable>
+          <Press accessibilityRole="button" accessibilityLabel={tr('Close without logging')} onPress={() => router.back()} style={styles.circleHit}><X size={18} color={fv.ink} strokeWidth={2.2} /></Press>
         </Animated.View>
       </View>
 
@@ -288,9 +288,9 @@ export default function MoodPicker() {
                 </View>
                 <Text variant="bodySm" align="center" style={{ color: fv.ink, opacity: 0.62, marginTop: 16 }}>Skip this if nothing stands out.</Text>
                 {Math.round(finalValue) <= -2 ? (
-                  <Pressable accessibilityRole="link" onPress={() => { router.back(); router.navigate('/(app)/(tabs)/help'); }} style={{ marginTop: 14, minHeight: 48, justifyContent: 'center' }}>
+                  <Press accessibilityRole="link" onPress={() => { router.back(); router.navigate('/(app)/(tabs)/help'); }} style={{ marginTop: 14, minHeight: 48, justifyContent: 'center' }}>
                     <Text variant="bodySm" align="center" style={{ color: fv.ink }}>You don't have to sit with it alone. <Text variant="bodySm" weight="bold" style={{ color: fv.ink, textDecorationLine: 'underline' }}>Talking to someone is here whenever you want it.</Text></Text>
-                  </Pressable>
+                  </Press>
                 ) : null}
               </>
             )}
@@ -301,9 +301,9 @@ export default function MoodPicker() {
 
       <View style={{ paddingHorizontal: 24, paddingTop: side ? 6 : 12, paddingBottom: Math.max(insets.bottom, 12) + (side ? 4 : 12) }}>
         <Animated.View style={[styles.cta, cta, { opacity: ctaOff ? 0.45 : 1 }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={tr(ctaLabel)} accessibilityState={{ disabled: ctaOff }} disabled={ctaOff} onPress={next} android_ripple={{ color: 'rgba(255,255,255,0.25)' }} style={styles.ctaHit}>
+          <Press accessibilityRole="button" accessibilityLabel={tr(ctaLabel)} accessibilityState={{ disabled: ctaOff }} disabled={ctaOff} onPress={next} android_ripple={{ color: 'rgba(255,255,255,0.25)' }} style={styles.ctaHit}>
             <Text variant="button" style={{ color: '#FFFFFF', fontSize: 18 }}>{ctaLabel}</Text>
-          </Pressable>
+          </Press>
         </Animated.View>
       </View>
     </Animated.View>

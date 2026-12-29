@@ -4,7 +4,6 @@ import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { IconButton } from '@/ui/IconButton';
 import { Text } from '@/ui/Text';
 import { Minus, Plus, Trash2 } from '@/ui/icons';
-import { tap } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useTr } from '@/lib/i18n';
 export function Qty({ value, max, name, onChange }: { value: number; max: number; name: string; onChange: (n: number) => void }) {
@@ -13,7 +12,7 @@ export function Qty({ value, max, name, onChange }: { value: number; max: number
   const top = Math.min(10, max);
   // More rolls up from below, fewer comes down from above.
   const [up, setUp] = useState(true);
-  const go = (n: number) => { tap(); setUp(n > value); onChange(n); };
+  const go = (n: number) => { setUp(n > value); onChange(n); };
   return (
     <View accessibilityLabel={`${value} of ${name}`} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 24, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
       <IconButton icon={value <= 1 ? Trash2 : Minus} size={18} label={value <= 1 ? tr('Remove {who}', { who: name }) : `One less ${name}`} onPress={() => go(value - 1)} />

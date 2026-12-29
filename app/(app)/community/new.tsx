@@ -21,7 +21,7 @@ import { useWho } from '@/lib/who';
 import { tagLabel, tagsFor } from '@/features/community/tags';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTr } from '@/lib/i18n';
-import { confirm, tap } from '@/lib/haptics';
+import { confirm } from '@/lib/haptics';
 import { fam } from '@/theme/type';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -67,7 +67,7 @@ export default function NewPost() {
 
   return (
     <Page title="Share something" footer={<Button label="Post" loading={busy} disabled={!ready} onPress={() => void post()} />}>
-      <Segmented label="Kind of post" value={type} onChange={(v) => { tap(); setType(v); }} options={[{ id: 'text', label: 'Post' }, { id: 'poll', label: 'Poll' }]} />
+      <Segmented label="Kind of post" value={type} onChange={setType} options={[{ id: 'text', label: 'Post' }, { id: 'poll', label: 'Poll' }]} />
       <View>
         <TextInput
           value={text} onChangeText={setText} multiline autoFocus maxLength={MAX} textAlignVertical="top" scrollEnabled={false} selectionColor={c.brand}
@@ -81,17 +81,17 @@ export default function NewPost() {
           {options.map((o, i) => (
             <Animated.View key={i} entering={i > 1 ? FadeInDown.duration(220) : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <View style={{ flex: 1 }}><Field value={o} maxLength={80} placeholder={`Option ${i + 1}`} accessibilityLabel={`Option ${i + 1}`} onChangeText={(v) => setOptions(options.map((x, k) => (k === i ? v : x)))} /></View>
-              {options.length > 2 ? <IconButton icon={X} size={18} color={c.inkMuted} label={`Remove option ${i + 1}`} onPress={() => { tap(); setOptions(options.filter((_, k) => k !== i)); }} /> : null}
+              {options.length > 2 ? <IconButton icon={X} size={18} color={c.inkMuted} label={`Remove option ${i + 1}`} onPress={() => setOptions(options.filter((_, k) => k !== i))} /> : null}
             </Animated.View>
           ))}
           {twice ? <Text variant="bodySm" color="alert">Two options are the same.</Text> : null}
-          {options.length < 4 ? <Button label="Add an option" icon={Plus} variant="text" size="sm" style={{ alignSelf: 'flex-start', marginLeft: -12 }} onPress={() => { tap(); setOptions([...options, '']); }} /> : null}
+          {options.length < 4 ? <Button label="Add an option" icon={Plus} variant="text" size="sm" style={{ alignSelf: 'flex-start', marginLeft: -12 }} onPress={() => setOptions([...options, ''])} /> : null}
         </View>
       ) : null}
       {all.data?.length ? (
         <Section title="Where it belongs">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {tagsFor(all.data, cycles).map((t) => <Chip key={t.id} role="checkbox" label={tagLabel(t.id, t.label)} selected={tags.includes(t.id)} onPress={() => { tap(); setTags(tags.includes(t.id) ? tags.filter((x) => x !== t.id) : [...tags, t.id]); }} />)}
+            {tagsFor(all.data, cycles).map((t) => <Chip key={t.id} role="checkbox" label={tagLabel(t.id, t.label)} selected={tags.includes(t.id)} onPress={() => setTags(tags.includes(t.id) ? tags.filter((x) => x !== t.id) : [...tags, t.id])} />)}
           </View>
         </Section>
       ) : null}

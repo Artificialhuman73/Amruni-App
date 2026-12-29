@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Frame } from '@/features/onboarding/Frame';
+import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { Card, SectionLabel } from '@/ui/Surface';
 import { Checkbox, Switch } from '@/ui/Controls';
@@ -87,9 +88,9 @@ export default function Privacy() {
       <Text variant="bodySm" color="inkSubtle" style={{ marginTop: 14 }}>
         We ask again, on its own screen, before your first consultation, before any screening, and before anything is shared with a doctor or clinic.
       </Text>
-      <Pressable accessibilityRole="link" onPress={() => setNotice(true)} style={{ minHeight: 48, justifyContent: 'center', marginTop: 4 }}>
+      <Press accessibilityRole="link" onPress={() => setNotice(true)} style={{ minHeight: 48, justifyContent: 'center', marginTop: 4 }}>
         <Text variant="label" weight="bold" color="brand">Read what we keep, and why</Text>
-      </Pressable>
+      </Press>
 
       <Sheet visible={notice} onClose={() => setNotice(false)} title="What we keep">
         <View style={{ gap: 14, marginTop: 8 }}>
