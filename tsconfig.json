@@ -6,5 +6,5 @@
     "skipLibCheck": true
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "android", "ios", "dist", "tests"]
+  "exclude": ["node_modules", "android", "ios", "dist", "tests", "backend"]
 }
