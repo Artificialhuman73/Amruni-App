@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Image } from 'expo-image';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import { Check } from '@/ui/icons';
 import { Text } from '@/ui/Text';
 import { useSpoken } from '@/lib/i18n';
 import { fam } from '@/theme/type';
@@ -13,11 +15,17 @@ export function SkyCard({ weather }: { weather: Weather }) {
   const say = useSpoken();
   const [box, setBox] = useState({ w: 0, h: 0 });
   return (
-    <Animated.View entering={FadeIn.duration(320)} accessible accessibilityLabel={say(weatherLine(weather))} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={{ minHeight: 148, borderRadius: 24, overflow: 'hidden', justifyContent: 'flex-end', padding: 18 }}>
+    <Animated.View entering={FadeIn.duration(320)} accessible accessibilityLabel={`${say('Weather added')}. ${say(weatherLine(weather))}`} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      style={{ minHeight: 148, borderRadius: 24, overflow: 'hidden', justifyContent: 'space-between', gap: 14, padding: 18 }}>
       {box.w ? <WeatherScene weather={weather} width={box.w} height={box.h} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Animated.View entering={ZoomIn.delay(260).springify().damping(14)} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Check size={16} strokeWidth={3} color="#1E6B4F" /></Animated.View>
+        <Text variant="body" weight="bold" style={{ color: '#FFFFFF' }}>Weather added</Text>
+      </View>
+      <View>
       {weather.tempC != null ? <Text variant="displayLg" style={{ color: '#FFFFFF', fontFamily: fam.sansSemi }}>{`${weather.tempC}°`}</Text> : null}
       <Text variant="body" weight="semi" style={{ color: '#FFFFFF' }}>{weather.label}</Text>
+      </View>
     </Animated.View>
   );
 }

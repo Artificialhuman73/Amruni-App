@@ -25,7 +25,7 @@ import { captureContext } from '@/features/journal/context';
 import { promptsFor } from '@/features/journal/prompts';
 import { PROSE } from '@/features/journal/type';
 import { SkyCard } from '@/features/journal/SkyCard';
-import { askWeather } from '@/features/journal/weather';
+import { askWeather, autoWeather } from '@/features/journal/weather';
 import { tagLabel, tagsFor } from '@/features/community/tags';
 import { fmt, timeLabel, today } from '@/lib/dates';
 import { isOnline } from '@/lib/network';
@@ -154,6 +154,21 @@ export default function Write() {
   const choose = (p: string | null) => { tap(); setPrompt(p); setOpen(false); keep({ prompt: p }); if (p) input.current?.focus(); };
   const toggle = (t: string) => { const n = tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]; setTags(n); keep({ tags: n }); };
   const pickMood = () => { useMoodHandoff.getState().set({ start: mood, done: null, when: entry && entry.date !== now ? { date: entry.date, loggedAt: entry.mood?.loggedAt ?? entry.createdAt ?? `${entry.date}T12:00:00` } : null }); router.push({ pathname: '/mood', params: { scope: 'moment', from: 'journal' } }); };
+  // The sky is looked up while she writes, and first seen on the next step.
+  const looking = useRef<Promise<Weather | null> | null>(null);
+  const dropped = useRef(false);
+  const lookUp = useCallback((ask: boolean) => {
+    if (dropped.current || looking.current) return;
+    setAsking(true);
+    const p = autoWeather(ask);
+    looking.current = p;
+    void p.then((w) => {
+      looking.current = null; setAsking(false);
+      if (w && !dropped.current) setWeather((x) => x ?? w);
+    });
+  }, []);
+  const wants = ready && !id && !weather;
+  useEffect(() => { if (wants) lookUp(step === 1); }, [wants, step, lookUp]);
   const addWeather = async () => {
     setAsking(true);
     const r = await askWeather();
@@ -163,10 +178,12 @@ export default function Write() {
 
   const save = async () => {
     setBusy(true);
+    // Saved before the sky arrived: give it a moment, never longer.
+    const sky = weather ?? (looking.current ? await Promise.race([looking.current, new Promise<null>((r) => setTimeout(() => r(null), 2500))]) : null);
     const body = {
       date, text: text.trim(), tags, bringToAppointment: bring,
       moodLogId: mood ? String(mood.id) : !id && day ? String(day.id) : null,
-      context: { ...(entry ? entry.context : context), prompt: prompt ?? undefined, weather: weather ?? undefined },
+      context: { ...(entry ? entry.context : context), prompt: prompt ?? undefined, weather: (dropped.current ? weather : sky) ?? undefined },
     };
     try {
       const saved = id ? await journalApi.update(id, body) : await journalApi.create(body);
@@ -272,8 +289,8 @@ export default function Write() {
             <View style={{ gap: 4 }}>
               <SkyCard weather={weather} />
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text variant="bodySm" color="inkSubtle" style={{ flex: 1 }}>Kept with this entry</Text>
-                <Button label="Remove" variant="text" size="sm" onPress={() => { setWeather(null); setTouched(true); }} />
+                <Text variant="bodySm" color="inkSubtle" style={{ flex: 1 }}>{id ? 'Kept with this entry' : 'Looked up from your rough area'}</Text>
+                <Button label="Remove" variant="text" size="sm" onPress={() => { dropped.current = true; setWeather(null); setTouched(true); }} />
               </View>
             </View>
           ) : !id ? (
