@@ -1058,6 +1058,8 @@ export const KN_SCREENS: Record<string, string> = {
   'It has been a heavy few days. What would you want someone to understand about it?': 'ಕೆಲವು ದಿನಗಳಿಂದ ಮನಸ್ಸು ಭಾರವಾಗಿದೆ. ಅದರ ಬಗ್ಗೆ ಇತರರು ಏನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಬೇಕು ಎನಿಸುತ್ತದೆ?',
   'Your mood tends to dip around now in your cycle. Does today feel like that, or like something else?': 'ಋತುಚಕ್ರದ ಈ ಸಮಯದಲ್ಲಿ ನಿಮ್ಮ ಮನಸ್ಸು ಕುಗ್ಗುವುದು ಸಾಮಾನ್ಯ. ಇಂದು ಹಾಗೆಯೇ ಇದೆಯೇ, ಅಥವಾ ಬೇರೆ ಏನಾದರೂ ಇದೆಯೇ?',
   'You logged some symptoms today. How did they actually affect your day?': 'ಇಂದು ಕೆಲವು ಲಕ್ಷಣಗಳನ್ನು ದಾಖಲಿಸಿದ್ದೀರಿ. ಅವು ನಿಮ್ಮ ದಿನದ ಮೇಲೆ ಹೇಗೆ ಪರಿಣಾಮ ಬೀರಿದವು?',
+  // Case history
+  'A good one to start with': 'ಮೊದಲು ಇದನ್ನು ತುಂಬಿದರೆ ಒಳ್ಳೆಯದು',
 };
 
 /** Broad shapes last. A pattern never sees what a person or a doctor wrote: Text shows that `asIs`. */

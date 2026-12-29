@@ -80,3 +80,13 @@ test('Self-checks: every check has its picture, its line and its Kannada', () =>
     for (const s of [t.label, t.for, HOOKS[t.id]]) if (s) assert.ok(KN[s], s);
   }
 });
+
+test('Case history: every form has its two pictures, its Kannada name and its line', () => {
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const forms = ['caseHistory', 'intake', 'counselling'].flatMap((f) => [...read(`../src/data/${f}.ts`).matchAll(/^\s+id: '(\w+)',(?: label|\n\s+label)/gm)].map((m) => m[1]));
+  const ids = [...read('../src/features/forms/art.ts').matchAll(/^  (\w+): \{ big/gm)].map((m) => m[1]);
+  assert.equal(ids.length, 14);
+  assert.deepEqual(forms.filter((f) => !ids.includes(f)), []);
+  for (const id of ids) for (const end of ['', '-s']) assert.ok(readFileSync(new URL(`../assets/forms/${id}${end}.webp`, import.meta.url)).length > 1000, id);
+  assert.doesNotMatch(spoken('kn', 'A good one to start with. About 6 minutes'), /[A-Za-z]{2,}/);
+});
