@@ -12,6 +12,7 @@ import { EmptyState, ProgressBar } from '@/ui/Feedback';
 import { Note } from '@/ui/Rows';
 import { FileText, Lock, Phone } from '@/ui/icons';
 import { useSnackbar } from '@/ui/Snackbar';
+import { FormPicture } from '@/features/forms/FormList';
 import { FieldView } from '@/features/forms/FieldView';
 import { useConsentGate } from '@/features/consent/ConsentGate';
 import { answered, dangerIn, fieldsFor, formById, sectionsFor, selfHarmFlag, showAnswer, VERSION, type Answers, type Ctx, type Danger } from '@/data/caseHistory';
@@ -83,7 +84,7 @@ export default function Intake() {
   // Only while this screen is in front: SOS can be open on top of it.
   useFocusEffect(useCallback(() => { const h = BackHandler.addEventListener('hardwareBackPress', () => backRef.current()); return () => h.remove(); }, []));
 
-  if (!form) return <Page title="Form"><EmptyState icon={FileText} title="This form is not here" action="See all forms" onAction={() => router.replace('/forms')} /></Page>;
+  if (!form) return <Page title="Form"><EmptyState icon={FileText} title="This form is not here" action="Go back" onAction={() => router.back()} /></Page>;
 
   const begin = async (a?: Answers, at = 0) => {
     if (!(await gate.ensure())) return;
@@ -167,8 +168,10 @@ export default function Intake() {
       <View style={{ gap: 8 }}>
         <Button label={draft ? 'Carry on where I left off' : earlier ? 'Start from my last answers' : 'Begin'} onPress={() => void begin(draft?.answers ?? earlier?.answers, draft?.step ?? 0)} />
         {draft || earlier ? <Button label="Start fresh" variant="outlined" size="md" onPress={() => void begin()} /> : null}
+        {appointmentId ? <Button label="Skip for now" variant="text" size="md" onPress={() => router.back()} /> : null}
       </View>
     )}>
+      <FormPicture id={form.id} />
       <Text variant="body" color="inkMuted">{`About ${form.minutes} minutes. Stop any time, and pick up later.`}</Text>
       {earlier?.submittedAt ? <Text variant="body" color="inkMuted">{`You last filled this on ${fmt(dayFrom(earlier.submittedAt), { day: 'numeric', month: 'long', year: 'numeric' })}.`}</Text> : null}
       <Note icon={Lock}>Stored encrypted. Only you, and a doctor you book and share with, can read it.</Note>

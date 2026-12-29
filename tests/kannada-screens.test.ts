@@ -88,5 +88,5 @@ test('Case history: every form has its two pictures, its Kannada name and its li
   assert.equal(ids.length, 14);
   assert.deepEqual(forms.filter((f) => !ids.includes(f)), []);
   for (const id of ids) for (const end of ['', '-s']) assert.ok(readFileSync(new URL(`../assets/forms/${id}${end}.webp`, import.meta.url)).length > 1000, id);
-  assert.doesNotMatch(spoken('kn', 'A good one to start with. About 6 minutes'), /[A-Za-z]{2,}/);
+  assert.doesNotMatch(spoken('kn', 'The questions fit this visit, and your answers are read before you meet. About 6 minutes.'), /[A-Za-z]{2,}/);
 });

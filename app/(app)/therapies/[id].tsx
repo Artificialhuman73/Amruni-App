@@ -11,9 +11,8 @@ import { ListRow } from '@/ui/Controls';
 import { Sheet } from '@/ui/Sheet';
 import { EmptyState } from '@/ui/Feedback';
 import { LinkRow, Note } from '@/ui/Rows';
-import { Check, ChevronDown, ClipboardList, Globe, Leaf, Phone } from '@/ui/icons';
+import { Check, ChevronDown, Globe, Leaf, Phone } from '@/ui/icons';
 import { REIKI_POSTNATAL, YOGA, therapyById } from '@/data/therapies';
-import { formById } from '@/data/caseHistory';
 import { useWho } from '@/lib/who';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -55,10 +54,7 @@ export default function TherapyPage() {
       ) : null}
       <Section title="What is known"><Text variant="body" color="inkMuted">{t.standing}</Text></Section>
       <Section title="Before you start"><Text variant="body" color="inkMuted">{t.care}</Text></Section>
-      <Group>
-        {formById(t.form) ? <LinkRow icon={ClipboardList} title="Fill your health form" value="So the first session starts with you" onPress={() => router.push({ pathname: '/intake/[form]', params: { form: t.form } })} last={!t.links.length} /> : null}
-        {t.links.map((l, i) => <LinkRow key={l.href} icon={Globe} title={l.label} value="Opens in your browser" onPress={() => void Linking.openURL(l.href)} last={i === t.links.length - 1} />)}
-      </Group>
+      {t.links.length ? <Group>{t.links.map((l, i) => <LinkRow key={l.href} icon={Globe} title={l.label} value="Opens in your browser" onPress={() => void Linking.openURL(l.href)} last={i === t.links.length - 1} />)}</Group> : null}
       {t.note ? <Note>{t.note}</Note> : null}
       <Sheet visible={open} onClose={() => setOpen(false)} title="What is it for?"><View style={{ gap: 8 }} accessibilityRole="radiogroup">{list.map((x) => <ChoiceRow key={x.id} label={x.need} selected={x.id === pick} onPress={() => { setPick(x.id); setOpen(false); }} />)}</View></Sheet>
     </Page>

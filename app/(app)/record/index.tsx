@@ -5,7 +5,7 @@ import { useLocked } from '@/lib/lock';
 import { Modal, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { Card, Group } from '@/ui/Surface';
@@ -23,7 +23,7 @@ import { PICKS } from '@/features/profile/fields';
 import { qk, useAppointments, useHistory, useHistoryRequests } from '@/features/queries';
 import { CATEGORY_BY_ID, DOC_KIND_BY_ID, groupDocuments, type HistoryDoc, type HistoryItem } from '@/data/history';
 import { conditionLabel } from '@/data/conditions';
-import { historyApi } from '@/services/endpoints';
+import { intakeApi, historyApi } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -74,6 +74,7 @@ export default function Record() {
   const tr = useTr();
   const locked = useLocked();
   usePrivateScreen();
+  const forms = useQuery({ queryKey: ['intakes'], queryFn: intakeApi.list, retry: 0 });
   const router = useRouter();
   const { c } = useTheme();
   const qc = useQueryClient();
@@ -159,7 +160,7 @@ export default function Record() {
 
       <Section title="More">
         <Group>
-          <LinkRow title="Forms you have filled" value="Case history for doctors" onPress={() => router.push('/forms')} />
+          {forms.data?.length ? <LinkRow title="Forms you have filled" value="Case history for doctors" onPress={() => router.push('/forms')} /> : null}
           <LinkRow title="Self-check results" value="Mood, worry and other checks" onPress={() => router.push({ pathname: '/checks', params: { show: 'results' } })} last />
         </Group>
       </Section>
