@@ -128,6 +128,8 @@ function Runner({ tool }: { tool: Tool }) {
     );
   }
 
+  const urgent = tool.id === 'cssrs';
+  const help = <Button label="Need help now? Call 14416, free" icon={Phone} variant={urgent ? 'tonal' : 'text'} onPress={() => void Linking.openURL('tel:14416')} />;
   if (phase === 'intro') return (
     <Page title={tool.label} bg={ground} intro={tool.intro} footer={(
       <View style={{ gap: 8 }}>
@@ -135,10 +137,12 @@ function Runner({ tool }: { tool: Tool }) {
         {resume ? <Button label="Start again" variant="outlined" size="md" onPress={() => void begin()} /> : null}
       </View>
     )}>
-      <CheckPicture id={tool.id} />
+      {/* On the questions about ending your life, help comes first and nothing may push it off the screen. */}
+      {urgent ? help : null}
       <Text variant="body" color="inkMuted">{`${total} questions, about ${tool.minutes} ${tool.minutes === 1 ? 'minute' : 'minutes'}. Stop any time and pick up later.`}</Text>
       <Note icon={Lock}>{tool.group === 'doctor' ? 'This helps your doctor. It does not give you a result by itself. Only you, and a clinician you choose, can see your answers.' : 'This is a screening, not a diagnosis. It helps you see whether talking to someone might be worth it. Only you, and a clinician you choose, can see your answers.'}</Note>
-      <Button label="Need help now? Call 14416, free" icon={Phone} variant="text" onPress={() => void Linking.openURL('tel:14416')} />
+      {urgent ? null : help}
+      <CheckPicture id={tool.id} />
       {tool.rights ? <Text variant="bodySm" color="inkMuted">{tool.rights}</Text> : null}
       {gate.sheet}
     </Page>

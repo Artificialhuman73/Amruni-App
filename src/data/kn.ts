@@ -104,7 +104,7 @@ export const KN: Record<string, string> = {
   "Twenty short questions": "ಇಪ್ಪತ್ತು ಚಿಕ್ಕ ಪ್ರಶ್ನೆಗಳು",
   "Yes or no, in Kannada and English": "ಹೌದು ಅಥವಾ ಇಲ್ಲ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ",
   "Thoughts of ending your life": "ಜೀವ ಕಳೆದುಕೊಳ್ಳುವ ಯೋಚನೆಗಳು",
-  "Six direct questions, with help beside them": "ಆರು ನೇರ ಪ್ರಶ್ನೆಗಳು, ಜೊತೆಗೇ ಸಹಾಯ",
+  "Seven direct questions, with help beside them": "ಏಳು ನೇರ ಪ್ರಶ್ನೆಗಳು, ಜೊತೆಗೇ ಸಹಾಯ",
   "Unusually high energy": "ಎಂದಿಗಿಂತ ಹೆಚ್ಚು ಉತ್ಸಾಹ",
   "When you have felt far more “up” than usual": "ಎಂದಿಗಿಂತ ತುಂಬಾ ಹೆಚ್ಚು ಉತ್ಸಾಹ ಅನಿಸಿದಾಗ",
   "Around a birth": "ಹೆರಿಗೆಯ ಸಮಯ",
