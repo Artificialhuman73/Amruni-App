@@ -30,16 +30,16 @@ export default function Booked() {
 
   const qc = useQueryClient();
   // The doctor's page is still open underneath, and must not offer this time again.
-  useEffect(() => { void qc.invalidateQueries({ queryKey: ['slots'] }); }, [qc]);
+  useEffect(() => { void qc.invalidateQueries({ queryKey: ['slots'] }); void qc.invalidateQueries({ queryKey: ['doctors'] }); }, [qc]);
 
   return (
     <Screen bg={c.bgSoft} footer={(
       <View style={{ gap: 8 }}>
         {ask ? <Button label={before ? 'Choose' : 'Fill my health form'} onPress={fill} /> : null}
-        {a && !startOf(a) ? <Button label="Open the chat" variant={ask ? 'outlined' : 'filled'} onPress={() => router.replace({ pathname: '/waiting/[id]', params: { id } })} /> : <Button label={ask ? 'Skip for now' : 'Done'} variant={ask ? 'text' : 'filled'} onPress={() => router.replace('/(app)/(tabs)')} />}
+        {a && !startOf(a) ? <Button label="View chat details" variant={ask ? 'outlined' : 'filled'} onPress={() => router.replace({ pathname: '/waiting/[id]', params: { id } })} /> : <Button label={ask ? 'Skip for now' : 'Done'} variant={ask ? 'text' : 'filled'} onPress={() => router.replace('/(app)/(tabs)')} />}
       </View>
     )}>
-      <View style={{ flex: 1, alignItems: 'center', paddingTop: 16 }}>
+      <View style={{ flexGrow: 1, alignItems: 'center', paddingTop: 28 }}>
         <BloomTick label="Booking confirmed" />
         <Animated.View entering={FadeInDown.delay(900).duration(500)} style={{ alignItems: 'center' }}>
           <Text variant="display" align="center" style={{ marginTop: 12 }}>You're booked</Text>

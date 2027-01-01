@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/openExternal';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
@@ -61,7 +62,7 @@ export default function Triage() {
           </View>
         ) : null}
       </Sheet>
-      <Sheet visible={now} onClose={() => setNow(false)} title="These cannot wait" footer={<View style={{ gap: 8 }}><Button label="Call 112" icon={Phone} variant="danger" onPress={() => void Linking.openURL('tel:112')} /><Button label="Call an ambulance, 108" variant="outlined" size="md" onPress={() => void Linking.openURL('tel:108')} /></View>}>
+      <Sheet visible={now} onClose={() => setNow(false)} title="These cannot wait" footer={<View style={{ gap: 8 }}><Button label="Call 112" icon={Phone} variant="danger" onPress={() => void openExternal('tel:112')} /><Button label="Call an ambulance, 108" variant="outlined" size="md" onPress={() => void openExternal('tel:108')} /></View>}>
         <View style={{ gap: 12 }}>{NOW.filter((x) => who.cycles || !/pregnan|pad/.test(x)).map((x) => (who.cycles ? x : x.replace(', or of harming your baby', ''))).map((x) => <View key={x} style={{ flexDirection: 'row', gap: 10 }}><View style={{ width: 7, height: 7, borderRadius: 4, marginTop: 8, backgroundColor: c.emergency }} /><Text variant="body" style={{ flex: 1 }}>{x}</Text></View>)}</View>
       </Sheet>
     </Page>

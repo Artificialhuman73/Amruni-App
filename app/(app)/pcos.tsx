@@ -80,8 +80,8 @@ export default function Pcos() {
     </Page>
   );
   const q = QS[i];
-  const hn = Number(h) || undefined; const wn = Number(w) || undefined;
-  const bmi = bmiOf(hn, wn);
+  const hn = Number(h.replace(',', '.')); const wn = Number(w.replace(',', '.'));
+  const bmi = hn >= 50 && hn <= 250 && wn >= 10 && wn <= 350 ? bmiOf(hn, wn) : null;
   const finish = (skip: boolean) => { if (!skip && bmi) patchProfile({ heightCm: hn, weightKg: wn }); run.mutate({ ...(a as Record<Q['id'], boolean>), age: age ?? undefined, bmi: skip ? undefined : bmi ?? undefined }); };
   return (
     <Screen footer={q ? undefined : <View style={{ gap: 8 }}><Button label="See my result" onPress={() => finish(false)} loading={run.isPending} disabled={!bmi} /><Button label="Skip this one" variant="text" size="sm" onPress={() => finish(true)} disabled={run.isPending} /></View>}>
@@ -92,7 +92,7 @@ export default function Pcos() {
         {q ? (
           <View style={{ gap: 10 }}>{[true, false].map((v) => <ChoiceRow key={String(v)} label={v ? 'Yes' : 'No'} selected={a[q.id] === v} onPress={() => { setA({ ...a, [q.id]: v }); setTimeout(() => setI(i + 1), 180); }} />)}</View>
         ) : (
-          <View style={{ flexDirection: 'row', gap: 12 }}><View style={{ flex: 1 }}><Field label="Height (cm)" value={h} onChangeText={setH} keyboardType="decimal-pad" placeholder="160" /></View><View style={{ flex: 1 }}><Field label="Weight (kg)" value={w} onChangeText={setW} keyboardType="decimal-pad" placeholder="58" /></View></View>
+          <View style={{ flexDirection: 'row', gap: 12 }}><View style={{ flex: 1 }}><Field label="Height (cm)" error={h && !(hn >= 50 && hn <= 250) ? 'Enter a height between 50 and 250 cm.' : undefined} value={h} onChangeText={setH} keyboardType="decimal-pad" placeholder="160" /></View><View style={{ flex: 1 }}><Field label="Weight (kg)" error={w && !(wn >= 10 && wn <= 350) ? 'Enter a weight between 10 and 350 kg.' : undefined} value={w} onChangeText={setW} keyboardType="decimal-pad" placeholder="58" /></View></View>
         )}
       </Animated.View>
     </Screen>

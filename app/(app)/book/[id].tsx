@@ -18,7 +18,7 @@ import { useConsentGate } from '@/features/consent/ConsentGate';
 import { useHistory, useInsurance, qk } from '@/features/queries';
 import { bookingApi, doctorApi, type Appointment, type Payment, type ShareChoice } from '@/services/endpoints';
 import { apiError, statusOf } from '@/services/http';
-import { prettyPhone } from '@/lib/phone';
+import { chatNumber, prettyPhone } from '@/lib/phone';
 import { finishPaid, PaidError, type Settled } from '@/lib/unfinished';
 import { useApp } from '@/store/app';
 import { useWho } from '@/lib/who';
@@ -65,7 +65,7 @@ export default function Book() {
   const mental = d.specialty === 'Mental Health';
   const hidden = mental && anonymous;
   const effectiveShare: ShareChoice = hidden ? { mode: 'none' } : share;
-  const ready = reason.trim().length >= 3 && (mode === 'chat' || !!slot);
+  const ready = reason.trim().length >= 3 && (mode === 'chat' ? !!chatNumber(d) : !!slot);
 
   const finish = async (appointmentId: string) => {
     const testing = pending.current?.payment.provider === 'mock' && amount > 0;
@@ -117,6 +117,7 @@ export default function Book() {
   return (
     <Screen footer={<Button label={amount > 0 ? `Pay ${rupees(amount)} and book` : 'Book free session'} onPress={pay} loading={busy} disabled={!ready} />}>
       <AppBar title="Book appointment" />
+      {mode === 'chat' && !chatNumber(d) ? <Text variant="body" color="alert">Chat is unavailable. Choose a video appointment.</Text> : null}
       <View style={{ gap: 20, paddingTop: 8 }}>
         <Card padded={16}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>

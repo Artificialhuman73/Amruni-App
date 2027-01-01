@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/openExternal';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Page, Section } from '@/ui/Page';
@@ -48,13 +49,13 @@ export default function TherapyPage() {
           <View style={{ gap: 12, marginTop: 6 }}>{REIKI_POSTNATAL.ways.map(([n, w]) => <View key={n}><Text variant="body" weight="bold">{n}</Text><Text variant="body" color="inkMuted">{w}</Text></View>)}</View>
           <View style={{ height: 4 }} />
           <Note>{REIKI_POSTNATAL.limit}</Note>
-          <Card padded={16} tint={c.emergencySoft} borderColor="transparent"><Text variant="body" style={{ color: c.emergencyInk }}>{REIKI_POSTNATAL.urgent}</Text><View style={{ marginTop: 12 }}><Button label="Tele-MANAS 14416" icon={Phone} size="md" variant="danger" onPress={() => void Linking.openURL('tel:14416')} /></View></Card>
+          <Card padded={16} tint={c.emergencySoft} borderColor="transparent"><Text variant="body" style={{ color: c.emergencyInk }}>{REIKI_POSTNATAL.urgent}</Text><View style={{ marginTop: 12 }}><Button label="Tele-MANAS 14416" icon={Phone} size="md" variant="danger" onPress={() => void openExternal('tel:14416')} /></View></Card>
           <Text variant="body" color="inkMuted">{`Goes well with: ${REIKI_POSTNATAL.pairs.map((p) => p.toLowerCase()).join(', ')}.`}</Text>
         </Section>
       ) : null}
       <Section title="What is known"><Text variant="body" color="inkMuted">{t.standing}</Text></Section>
       <Section title="Before you start"><Text variant="body" color="inkMuted">{t.care}</Text></Section>
-      {t.links.length ? <Group>{t.links.map((l, i) => <LinkRow key={l.href} icon={Globe} title={l.label} value="Opens in your browser" onPress={() => void Linking.openURL(l.href)} last={i === t.links.length - 1} />)}</Group> : null}
+      {t.links.length ? <Group>{t.links.map((l, i) => <LinkRow key={l.href} icon={Globe} title={l.label} value="Opens in your browser" onPress={() => void openExternal(l.href)} last={i === t.links.length - 1} />)}</Group> : null}
       {t.note ? <Note>{t.note}</Note> : null}
       <Sheet visible={open} onClose={() => setOpen(false)} title="What is it for?"><View style={{ gap: 8 }} accessibilityRole="radiogroup">{list.map((x) => <ChoiceRow key={x.id} label={x.need} selected={x.id === pick} onPress={() => { setPick(x.id); setOpen(false); }} />)}</View></Sheet>
     </Page>

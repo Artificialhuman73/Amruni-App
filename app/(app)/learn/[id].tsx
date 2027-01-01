@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/openExternal';
 import { useRef } from 'react';
-import { Linking, Share, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Share, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -46,7 +47,7 @@ export default function ReadPage() {
             : <Text key={i} variant="bodyLg">{b.text}</Text>)}
       </View>
       {a.id === 'anxiety' ? <Button label="Breathe with a flower" icon={Wind} variant="tonal" size="md" onPress={() => router.push('/breathe')} /> : null}
-      {a.url ? <Button label="Open the source" variant="tonal" size="md" onPress={() => void Linking.openURL(a.url!)} /> : null}
+      {a.url ? <Button label="Open the source" variant="tonal" size="md" onPress={() => void openExternal(a.url!)} /> : null}
     </Page>
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: insets.top, left: 0, height: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: c.brand }, line]} />
     </View>

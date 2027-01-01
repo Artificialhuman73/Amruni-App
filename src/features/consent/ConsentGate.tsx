@@ -35,7 +35,7 @@ export function useConsentGate(purpose: ConsentPurpose): { ensure: () => Promise
   const resolver = useRef<((v: boolean) => void) | null>(null);
   const def = consentDef(purpose);
 
-  const has = mirror[purpose] === NOTICE_VERSION || consents.data?.current?.[purpose]?.granted === true;
+  const has = consents.pending[purpose]?.granted ?? (mirror[purpose] === NOTICE_VERSION || consents.data?.current?.[purpose]?.granted === true);
 
   const ensure = useCallback(() => {
     if (has) return Promise.resolve(true);

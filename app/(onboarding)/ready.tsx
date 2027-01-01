@@ -1,3 +1,4 @@
+import { ageFromDob } from '@/lib/dates';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, FadeInDown, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -47,7 +48,7 @@ export default function Ready() {
     setIntent(first_);
     completeOnboarding({
       stage, goals: d.goals, settings: settingsFromGoals(stage, d.goals),
-      profile: { gender: d.gender ?? undefined, periods: d.periods ?? (d.gender === 'female' ? 'yes' : undefined), student: d.student || undefined },
+      profile: { gender: d.gender ?? undefined, periods: d.periods ?? (d.gender === 'female' ? 'yes' : undefined), student: (ageFromDob(dob) ?? 111) <= 35 && d.student || undefined },
     });
     d.reset();
   };

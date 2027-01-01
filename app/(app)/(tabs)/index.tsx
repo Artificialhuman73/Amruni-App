@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/openExternal';
 import { useState } from 'react';
-import { Linking, RefreshControl, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, useWindowDimensions, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import Animated, { FadeInDown, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
@@ -103,7 +104,7 @@ function HomeUsual() {
   const phaseLine = phase ? `Day ${phase.cycleDay}${h.range ? `, next period around ${fmtRange(h.range.start, h.range.end)}` : ''}` : '';
   const large = useWindowDimensions().fontScale > 1.3;
   const steps = [
-    { done: !!contacts.data?.length, title: 'Add an emergency contact', value: 'So SOS has someone to reach', icon: UserPlus, href: '/sos' as Href },
+    { done: !!contacts.data?.length, title: 'Add an emergency contact', value: 'So SOS has someone to reach', icon: UserPlus, href: '/sos?add=1' as Href },
     { done: !!h.meds.medications.length, title: 'Add your medicines', value: 'We will remind you', icon: Pill, href: '/medicines' as Href },
     { done: !!h.visits?.length, title: 'See who can help you', value: 'Pick what is troubling you', icon: Stethoscope, href: '/triage' as Href },
   ];
@@ -200,7 +201,7 @@ function HomeLarge() {
             : <Text variant="bodyLg" color="inkMuted" style={[big, { marginTop: 6 }]}>Nothing to take</Text>}
         </Card>
         <Button label="How are you feeling?" variant="tonal" size="lg" onPress={() => router.push({ pathname: '/mood', params: { scope: 'moment' } })} />
-        {caller ? <Button label={`Call ${caller.name.split(' ')[0]}`} icon={Phone} variant="outlined" size="lg" onPress={() => void Linking.openURL(`tel:${caller.phone}`)} /> : null}
+        {caller ? <Button label={`Call ${caller.name.split(' ')[0]}`} icon={Phone} variant="outlined" size="lg" onPress={() => void openExternal(`tel:${caller.phone}`)} /> : null}
       </View>
     </Screen>
   );

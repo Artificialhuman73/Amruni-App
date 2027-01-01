@@ -24,5 +24,5 @@ export const PICKS = {
   snoring: ['No', 'Sometimes', 'Often', 'Not sure'],
   muscleLoss: ['No', 'A little', 'Yes'],
   bloodGroup: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
-  relation: ['Mother', 'Father', 'Spouse', 'Sister', 'Brother', 'Child', 'Friend'],
+  relation: ['Mother', 'Father', 'Spouse', 'Wife', 'Husband', 'Sister', 'Brother', 'Child', 'Friend'],
 } as const;

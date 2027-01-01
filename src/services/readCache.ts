@@ -43,6 +43,13 @@ export function cacheRead(uri: string, data: unknown) {
   timer = setTimeout(() => { void writeJSON(KEY, cache); }, 800);
 }
 
+export function forgetReads(...paths: string[]) {
+  for (const uri of Object.keys(cache)) {
+    if (paths.some((path) => uri.includes(path))) delete cache[uri];
+  }
+  void writeJSON(KEY, cache);
+}
+
 export function cachedRead(uri: string): Entry | null {
   return cache[uri] ?? null;
 }

@@ -1,6 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import Constants from 'expo-constants';
-import { cacheRead, cachedRead } from './readCache';
+import { cacheRead, cachedRead, forgetReads } from './readCache';
 
 const baseURL = (Constants.expoConfig?.extra?.apiUrl as string | undefined)
   ?? 'https://amruni-api-production.up.railway.app/api';
@@ -26,6 +26,12 @@ const isGet = (c?: InternalAxiosRequestConfig) => (c?.method ?? 'get').toLowerCa
 api.interceptors.response.use(
   (res) => {
     if (isGet(res.config)) cacheRead(api.getUri(res.config), res.data);
+    else {
+      const path = res.config.url ?? '';
+      if (path === '/insurance' || path.startsWith('/appointments/')) forgetReads('/insurance/receipt/', '/insurance');
+      if (path.startsWith('/community/posts/') && res.config.method === 'delete') forgetReads('/journal', path);
+      if (path.startsWith('/journal/') && res.config.method === 'delete') forgetReads('/mood', '/journal');
+    }
     return res;
   },
   (err: AxiosError) => {

@@ -17,9 +17,11 @@ import { api } from './http';
 const KEY = 'amruni_outbox';
 
 type Method = 'post' | 'put' | 'patch' | 'delete';
-type Entry = { id: string; method: Method; url: string; body?: unknown; at: number; retryNotFound?: boolean };
+export type Entry = { id: string; method: Method; url: string; body?: unknown; at: number; retryNotFound?: boolean };
 
 let queue: Entry[] = [];
+export const pendingEntries = () => queue;
+let inFlight: Entry | undefined;
 let loaded = false;
 let flushing: Promise<void> | null = null;
 const listeners = new Set<(n: number) => void>();
@@ -48,7 +50,8 @@ const isClientRejection = (err: unknown, retryNotFound = false) => {
 export async function queueMutation<T = unknown>(
   { method, url, body, optimistic, retryNotFound }: { method: Method; url: string; body?: unknown; optimistic?: T; retryNotFound?: boolean },
 ): Promise<T> {
-  if (isOnline()) {
+  // A new decision must not overtake a queued change to the same resource.
+  if (isOnline() && !queue.some((e) => e.url === url)) {
     try {
       const { data } = await api.request<T>({ method, url, data: body });
       return data;
@@ -59,6 +62,7 @@ export async function queueMutation<T = unknown>(
   queue = [...queue, { id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, method, url, body, at: Date.now(), retryNotFound }];
   persist();
   notify();
+  if (isOnline() && queue.length > 1) void flushOutbox();
   return (optimistic ?? ({ pending: true } as unknown)) as T;
 }
 
@@ -75,17 +79,27 @@ async function send() {
   // In the order they were made. One that this server cannot take yet keeps its place without holding up the rest.
   for (const next of [...queue]) {
     if (!queue.includes(next)) continue;
+    inFlight = next;
     try {
       await api.request({ method: next.method, url: next.url, data: next.body });
     } catch (err) {
       const status = (err as { response?: { status?: number } }).response?.status;
       if (next.retryNotFound && (status === 404 || status === 405)) continue;
       if (!isClientRejection(err, next.retryNotFound)) break; // still offline: keep it, try later
-    }
+    } finally { inFlight = undefined; }
     queue = queue.filter((x) => x !== next);
     persist();
     notify();
   }
+}
+
+export function cancelQueuedContact(id: string) {
+  const entry = queue.find((x) => x.id === id && x.url === '/me/sos/contacts' && x.method === 'post');
+  if (!entry || entry === inFlight) return false;
+  queue = queue.filter((x) => x !== entry);
+  persist();
+  notify();
+  return true;
 }
 
 export async function clearOutbox() {

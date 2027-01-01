@@ -13,7 +13,7 @@ import { SnackbarProvider } from '@/ui/Snackbar';
 import { applyReminders } from '@/lib/reminders';
 import { AppLock } from '@/ui/AppLock';
 import { loadReadCache } from '@/services/readCache';
-import { flushOutbox, startOutbox } from '@/services/outbox';
+import { flushOutbox, startOutbox, onPendingChange, pendingCount } from '@/services/outbox';
 import { onOnlineChange } from '@/lib/network';
 
 void SplashScreen.preventAutoHideAsync();
@@ -50,6 +50,17 @@ function Routes() {
 export default function RootLayout() {
   const [fontsReady, fontError] = useFonts(fontMap);
   const hydrated = useApp((s) => s.hydrated);
+
+  useEffect(() => {
+    let count = pendingCount();
+    return onPendingChange((next) => {
+      if (next < count) {
+        void queryClient.invalidateQueries({ queryKey: ['sos-contacts'] });
+        void queryClient.invalidateQueries({ queryKey: ['consents'] });
+      }
+      count = next;
+    });
+  }, []);
 
   useEffect(() => {
     void (async () => {

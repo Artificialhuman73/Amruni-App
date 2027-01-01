@@ -1,3 +1,4 @@
+import { pendingEntries } from '@/services/outbox';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { View } from 'react-native';
@@ -24,13 +25,13 @@ export default function Consents() {
   const [stopping, setStopping] = useState<ConsentDef | null>(null);
 
   const granted = (p: string) => q.data?.current?.[p]?.granted ?? prefs.consented[p] === NOTICE_VERSION;
-  const when = (p: string) => { const at = q.data?.current?.[p]?.at; return at ? `${granted(p) ? 'Agreed' : 'Withdrawn'} ${fmt(dayFrom(at), { day: 'numeric', month: 'short', year: 'numeric' })}` : null; };
+  const when = (p: string) => { if (q.pending[p]) return 'Waiting to sync'; const at = q.data?.current?.[p]?.at; return at ? `${granted(p) ? 'Agreed' : 'Withdrawn'} ${fmt(dayFrom(at), { day: 'numeric', month: 'short', year: 'numeric' })}` : null; };
 
   const set = async (d: ConsentDef, on: boolean) => {
     const consented = { ...prefs.consented };
     if (on) consented[d.purpose] = NOTICE_VERSION; else delete consented[d.purpose];
     patchPrefs({ consented });
-    try { await consentApi.record({ purpose: d.purpose, granted: on, textVersion: NOTICE_VERSION }); await qc.invalidateQueries({ queryKey: qk.consents }); snack.show(on ? 'Saved.' : 'Withdrawn. We will ask again before it is needed.'); }
+    try { await consentApi.record({ purpose: d.purpose, granted: on, textVersion: NOTICE_VERSION }); await qc.invalidateQueries({ queryKey: qk.consents }); snack.show(pendingEntries().some((e) => e.url === '/me/consents') ? 'Saved on this phone. Waiting to sync.' : on ? 'Saved.' : 'Withdrawn. We will ask again before it is needed.'); }
     catch (e) { patchPrefs({ consented: prefs.consented }); snack.show(apiError(e)); }
   };
 

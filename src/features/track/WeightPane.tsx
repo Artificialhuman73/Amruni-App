@@ -12,6 +12,7 @@ import { pregnancyView, sincePregnant } from '@/lib/cycle';
 import {
   bmiCategory, gainCorridorAtWeek, isPlausibleWeight, personalWeightView, pregnancyWeightView,
 } from '@/lib/pregnancyWeight';
+import { useDay } from '@/lib/useDay';
 import { fmt, today } from '@/lib/dates';
 import { confirm } from '@/lib/haptics';
 
@@ -39,6 +40,9 @@ export function WeightPane({ pregnancy: inPregnancy }: { pregnancy?: boolean }) 
   const pv = pregnancyView(preg);
   const hasStart = !!(preg.prePregnancyWeightKg && preg.heightCm);
   const logs = preg.weightLogs;
+  const day = useDay();
+  const saved = logs.find((l) => l.date === day);
+  const [editingDay, setEditingDay] = useState('');
   const latest = [...logs].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
 
   const view = useMemo((): WeightView | null => {
@@ -56,17 +60,17 @@ export function WeightPane({ pregnancy: inPregnancy }: { pregnancy?: boolean }) 
   }, [inPregnancy, view, hasStart, pv, preg.prePregnancyWeightKg, preg.heightCm]);
 
   const save = () => {
-    const v = Number(kg);
+    const v = Number(kg.replace(',', '.'));
     if (!isPlausibleWeight(v)) { snack.show('Please check that weight. It should be in kilograms.'); return; }
     const prev = logs;
     patchPregnancy({ weightLogs: [...logs.filter((l) => l.date !== today()), { date: today(), weightKg: v }] });
-    setKg(''); confirm();
+    setEditingDay(''); setKg(''); confirm();
     snack.show(`${v} kg saved.`, { label: 'Undo', onPress: () => patchPregnancy({ weightLogs: prev }) });
   };
 
   const saveStart = () => {
-    const w = Number(pre), h = Number(height);
-    if (!isPlausibleWeight(w) || h < 100 || h > 220) { snack.show('Please check your weight (kg) and height (cm).'); return; }
+    const w = Number(pre.replace(',', '.')), h = Number(height);
+    if (!isPlausibleWeight(w) || !Number.isFinite(h) || h < 100 || h > 220) { snack.show('Please check your weight (kg) and height (cm).'); return; }
     patchPregnancy({ prePregnancyWeightKg: w, heightCm: h }); setEditing(false); confirm();
   };
 
@@ -102,8 +106,13 @@ export function WeightPane({ pregnancy: inPregnancy }: { pregnancy?: boolean }) 
       </Card>
 
       <Card padded={16}>
-        <Field label="Weight today (kg)" value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder="e.g. 62.5"
-          suffix={<Button label="Save" size="sm" onPress={save} disabled={!kg} style={{ minWidth: 76 }} />} />
+        {saved && editingDay !== day ? (
+          <Button label="Edit today's weight" variant="outlined" onPress={() => { setKg(String(saved.weightKg)); setEditingDay(day); }} />
+        ) : <View style={{ gap: 12 }}>
+          <Field label="Weight today (kg)" value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder="e.g. 62.5" />
+          <Button label={saved ? 'Save changes' : 'Save'} onPress={save} disabled={!kg.trim()} />
+          {saved ? <Button label="Cancel" variant="text" onPress={() => { setEditingDay(''); setKg(''); }} /> : null}
+        </View>}
       </Card>
     </View>
   );

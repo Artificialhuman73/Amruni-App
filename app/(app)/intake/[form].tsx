@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/openExternal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Linking, View, type ScrollViewInstance } from 'react-native';
+import { BackHandler, View, type ScrollViewInstance } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -135,6 +136,7 @@ export default function Intake() {
   const problem = (fid: string, x = s): string | null => {
     const f = x?.fields.find((y) => y.id === fid); const v = answers[fid];
     if (!f) return null;
+    if (f.id === 'redFlags' && !answered(v)) return 'Choose a symptom or select Others.';
     if (f.required && !answered(v)) return f.kind === 'multi' ? 'Choose at least one, or “None of these”.' : 'This one is needed.';
     if (f.kind === 'number' && v != null && !(Number(v) >= (f.min ?? 0) && Number(v) <= (f.max ?? 1e9))) return `Enter a number from ${f.min} to ${f.max}.`;
     return null;
@@ -186,7 +188,7 @@ export default function Intake() {
       <Page title="Saved to your record" footer={<Button label={appointmentId ? 'Back to my appointment' : 'Done'} onPress={() => (appointmentId ? router.replace({ pathname: '/waiting/[id]', params: { id: appointmentId } }) : router.back())} />}>
         <Animated.View entering={FadeInDown.duration(360)} style={{ gap: 16 }}>
           <Text variant="bodyLg" color="inkMuted">{appointmentId ? 'Your doctor can read it before you meet, so you will not have to repeat yourself.' : 'It goes with you to your next consultation. Fill it again any time things change.'}</Text>
-          {help ? <Card padded={16}><Text variant="body" weight="bold">You do not have to carry this alone</Text><Text variant="body" color="inkMuted" style={{ marginTop: 4, marginBottom: 12 }}>Tele-MANAS counsellors answer day and night, free, in Kannada and English.</Text><Button label="Call Tele-MANAS 14416" icon={Phone} size="md" onPress={() => void Linking.openURL('tel:14416')} /></Card> : null}
+          {help ? <Card padded={16}><Text variant="body" weight="bold">You do not have to carry this alone</Text><Text variant="body" color="inkMuted" style={{ marginTop: 4, marginBottom: 12 }}>Tele-MANAS counsellors answer day and night, free, in Kannada and English.</Text><Button label="Call Tele-MANAS 14416" icon={Phone} size="md" onPress={() => void openExternal('tel:14416')} /></Card> : null}
           {prakriti ? (
             <Card padded={16}>
               <Text variant="titleSm">{`Your answers lean ${prakriti.label}`}</Text>
@@ -289,9 +291,9 @@ function Urgent({ kind, women, onContinue, onBack }: { kind: Danger; women: bool
       <View style={{ gap: 16, paddingTop: 24 }}>
         <Text variant="display" accessibilityRole="header">{URGENT[kind].title}</Text>
         <Text variant="bodyLg" color="inkMuted">{URGENT[kind].body}</Text>
-        {kind === 'harm' ? <Button label="Call Tele-MANAS 14416" icon={Phone} onPress={() => void Linking.openURL('tel:14416')} /> : null}
-        <Button label="Call 112" icon={Phone} variant="danger" onPress={() => void Linking.openURL('tel:112')} />
-        {kind === 'unsafe' && women ? <Button label="Call the women's helpline, 181" icon={Phone} variant="outlined" onPress={() => void Linking.openURL('tel:181')} /> : null}
+        {kind === 'harm' ? <Button label="Call Tele-MANAS 14416" icon={Phone} onPress={() => void openExternal('tel:14416')} /> : null}
+        <Button label="Call 112" icon={Phone} variant="danger" onPress={() => void openExternal('tel:112')} />
+        {kind === 'unsafe' && women ? <Button label="Call the women's helpline, 181" icon={Phone} variant="outlined" onPress={() => void openExternal('tel:181')} /> : null}
         {kind === 'unsafe' ? null : <Button label="Alert my emergency contacts" variant="outlined" onPress={() => router.push('/sos')} />}
         <Button label="I am safe, or already have help" variant="text" onPress={onContinue} />
       </View>

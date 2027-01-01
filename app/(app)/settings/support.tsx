@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/openExternal';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Page, Section } from '@/ui/Page';
 import { Chip, Field } from '@/ui/Controls';
@@ -30,7 +31,7 @@ export default function Support() {
   return (
     <Page title="Help and feedback" intro="Tell us in your own words. A person reads every message." footer={<Button label="Send" onPress={send} loading={busy} disabled={!topic || text.trim().length < 10} />}>
       <Note tone="warning">Not for emergencies or medical questions.</Note>
-      <Button label="Call 112" icon={Phone} variant="dangerSoft" size="md" onPress={() => void Linking.openURL('tel:112')} />
+      <Button label="Call 112" icon={Phone} variant="dangerSoft" size="md" onPress={() => void openExternal('tel:112')} />
       <Section title="What is it about?"><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{TOPICS.map((t) => <Chip key={t} label={t} selected={topic === t} onPress={() => setTopic(t)} />)}</View></Section>
       <Field label="Your message" value={text} onChangeText={setText} multiline maxLength={2000} height={140} hint="Please leave out health details: use a consultation for those." />
     </Page>

@@ -23,7 +23,7 @@ export default function TabsLayout() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Behind name="tabs">
         <View style={{ flex: 1, paddingLeft: rail ? RAIL_WIDTH + insets.left : 0, backgroundColor: c.bg }}>
-          <Tabs tabBar={() => null} screenOptions={{ headerShown: false, animation: 'fade' }}>
+          <Tabs tabBar={() => null} screenOptions={{ headerShown: false, animation: 'none', sceneStyle: { backgroundColor: c.bg } }}>
             <Tabs.Screen name="index" options={{ title: 'Home' }} />
             <Tabs.Screen name="consult" options={{ title: 'Consult' }} />
             <Tabs.Screen name="track" options={{ title: 'Track' }} />

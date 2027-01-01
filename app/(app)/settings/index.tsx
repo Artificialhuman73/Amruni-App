@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { onPendingChange, pendingCount } from '@/services/outbox';
+import { useSyncExternalStore, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -30,6 +31,8 @@ export default function You() {
   const { user, phone, prefs, profile, patchPrefs, signOut } = useApp();
   const care = useCareEvents();
   const plan = useSubscription();
+  const pending = useSyncExternalStore(onPendingChange, pendingCount);
+  const unsaved = useApp((s) => s.dirty || s.profileDirty || s.healthDirty);
   const [leaving, setLeaving] = useState(false);
   const who = useWho();
   const done = completeness(profile, user);
@@ -109,6 +112,7 @@ export default function You() {
             <Button label="Stay signed in" variant="outlined" size="md" onPress={() => setLeaving(false)} />
           </View>
         )}>
+        {pending || unsaved ? <Text variant="body" color="alert">Unsent changes will be lost if you sign out now. Stay signed in and reconnect to sync them first.</Text> : null}
         <Text variant="body" color="inkMuted">Everything saved to your account stays safe. Unfinished forms on this phone and your reminders are removed.</Text>
       </Sheet>
     </Page>

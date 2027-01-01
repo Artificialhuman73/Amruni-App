@@ -118,7 +118,7 @@ function Read({ entry, fresh }: { entry: JournalEntry; fresh: boolean }) {
   };
   const erase = async () => {
     setBusy(true);
-    try { await journalApi.remove(entry.id); setRemove(false); await qc.invalidateQueries({ queryKey: qk.journal }); snack.show('Entry deleted.'); router.back(); } catch (e) { snack.show(apiError(e)); setBusy(false); }
+    try { await journalApi.remove(entry.id); setRemove(false); await Promise.all([qc.invalidateQueries({ queryKey: qk.journal }), qc.invalidateQueries({ queryKey: ['moods'] })]); snack.show('Entry deleted.'); router.back(); } catch (e) { snack.show(apiError(e)); setBusy(false); }
   };
 
   const onSky = '#FFFFFF';

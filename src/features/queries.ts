@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { onPendingChange, pendingEntries } from '@/services/outbox';
+import { localContacts, pendingConsents } from '@/services/pending';
+import { useMemo, useSyncExternalStore, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   bookingApi, campApi, careApi, contentApi, doctorApi, historyApi, journalApi, medsApi, moodApi, sosApi, insuranceApi, consentApi, communityApi,
@@ -35,11 +37,26 @@ export const qk = {
 
 export const useAppointments = () => useQuery({ queryKey: qk.appointments, queryFn: bookingApi.mine });
 export const useDoctors = () => useQuery({ queryKey: qk.doctors, queryFn: doctorApi.list, staleTime: 5 * 60_000 });
-export const useConsents = () => useQuery({ queryKey: qk.consents, queryFn: consentApi.list });
+export function useConsents() {
+  const q = useQuery({ queryKey: qk.consents, queryFn: consentApi.list });
+  const entries = useSyncExternalStore(onPendingChange, pendingEntries);
+  const pending = useMemo(() => pendingConsents(entries), [entries]);
+  const data = useMemo(() => Object.keys(pending).length
+    ? { history: q.data?.history ?? [], current: { ...q.data?.current, ...pending } } : q.data, [q.data, pending]);
+  return { ...q, data, pending };
+}
 export const useHistoryRequests = () => useQuery({ queryKey: qk.historyRequests, queryFn: historyApi.requests });
 export const useHistory = () => useQuery({ queryKey: qk.history, queryFn: historyApi.get });
 export const useCamps = () => useQuery({ queryKey: qk.camps, queryFn: campApi.recent });
-export const useSosContacts = () => useQuery({ queryKey: qk.sosContacts, queryFn: sosApi.contacts });
+export function useSosContacts() {
+  const q = useQuery({ queryKey: qk.sosContacts, queryFn: sosApi.contacts });
+  const entries = useSyncExternalStore(onPendingChange, pendingEntries);
+  const data = useMemo(() => {
+    const list = localContacts(q.data ?? [], entries);
+    return list.length || q.data ? list : undefined;
+  }, [q.data, entries]);
+  return { ...q, data };
+}
 export const useSosAlerts = () => useQuery({ queryKey: qk.sosAlerts, queryFn: sosApi.alerts });
 export const useInsurance = () => useQuery({ queryKey: qk.insurance, queryFn: insuranceApi.get });
 export const useContent = () => useQuery({ queryKey: qk.content, queryFn: contentApi.list, staleTime: 10 * 60_000 });

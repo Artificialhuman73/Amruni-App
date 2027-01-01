@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/openExternal';
 import { useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Page } from '@/ui/Page';
@@ -79,7 +80,7 @@ export default function Checks() {
           {rest.length ? <View>{rest.map((t, i) => <CheckRow key={t.id} tool={t} at={i} onPress={() => take(t)} last={i === rest.length - 1} />)}</View> : null}
         </View>
       )}
-      <Button label="Need to talk? Call 14416, free" icon={Phone} variant="tonal" size="md" onPress={() => void Linking.openURL('tel:14416')} />
+      <Button label="Need to talk? Call 14416, free" icon={Phone} variant="tonal" size="md" onPress={() => void openExternal('tel:14416')} />
       <Sheet visible={!!open} onClose={() => setOpen(null)} title={open ? toolById(open.tool)!.label : ''} footer={<View style={{ gap: 8 }}><Button label="Take it again" onPress={() => { const t = open!.tool; setOpen(null); router.push({ pathname: '/screening/[tool]', params: { tool: t } }); }} />{open?.id ? <Button label="Remove this result" variant="outlined" size="md" loading={busy} onPress={remove} /> : null}</View>}>
         {open ? <View style={{ gap: 8 }}><Text variant="body" color="inkMuted">{day(open.createdAt)}</Text><Text variant="bodyLg">{say(open.summary ?? `Score ${open.score}`)}</Text><Text variant="bodySm" color="inkMuted">This is a screening, not a diagnosis.</Text></View> : null}
       </Sheet>

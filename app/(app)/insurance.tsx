@@ -41,8 +41,8 @@ function Saved({ policy: p, onEdit }: { policy: Policy; onEdit: () => void }) {
   const qc = useQueryClient();
   const snack = useSnackbar();
   const lapsed = !!p.validTill && p.validTill < today();
-  const back = async () => { try { await insuranceApi.save(p); await qc.invalidateQueries({ queryKey: qk.insurance }); } catch (e) { snack.show(apiError(e)); } };
-  const remove = async () => { try { await insuranceApi.remove(); await qc.invalidateQueries({ queryKey: qk.insurance }); snack.show('Insurance removed.', { label: 'Undo', onPress: () => void back() }); } catch (e) { snack.show(apiError(e)); } };
+  const back = async () => { try { await insuranceApi.save(p); await Promise.all([qc.invalidateQueries({ queryKey: qk.insurance }), qc.invalidateQueries({ queryKey: ['receipt'] })]); } catch (e) { snack.show(apiError(e)); } };
+  const remove = async () => { try { await insuranceApi.remove(); await Promise.all([qc.invalidateQueries({ queryKey: qk.insurance }), qc.invalidateQueries({ queryKey: ['receipt'] })]); snack.show('Insurance removed.', { label: 'Undo', onPress: () => void back() }); } catch (e) { snack.show(apiError(e)); } };
   return (
     <Page title="Insurance">
       {lapsed ? <Note tone="warning">{`This policy ended on ${fmt(p.validTill!, { day: 'numeric', month: 'long', year: 'numeric' })}. Add the new one so your receipts stay right.`}</Note> : null}
@@ -64,7 +64,7 @@ function Editor({ policy, onDone }: { policy: Policy | null; onDone: () => void 
   const [p, setP] = useState<Partial<Policy>>(policy ?? { country: 'IN', relationship: 'Myself' });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
-  const set = (x: Partial<Policy>) => setP((v) => ({ ...v, ...x }));
+  const set = (x: Partial<Policy>) => setP((v) => x.payerType === 'self' ? { country: v.country, payerType: 'self' } : { ...v, ...x, ...(x.relationship === 'Myself' ? { policyHolder: undefined } : {}) });
   const t = p.payerType;
   const need = t === 'government' ? ['insurer', 'memberId'] as const : t === 'self' || !t ? [] as const : ['insurer', 'policyNumber'] as const;
   const miss = (k: 'insurer' | 'memberId' | 'policyNumber') => (tried && (need as readonly string[]).includes(k) && !p[k]?.trim() ? 'Needed for a claim.' : null);
@@ -72,7 +72,7 @@ function Editor({ policy, onDone }: { policy: Policy | null; onDone: () => void 
     setTried(true);
     if (!t || need.some((k) => !p[k]?.trim())) return;
     setBusy(true);
-    try { await insuranceApi.save(p as Policy); await qc.invalidateQueries({ queryKey: qk.insurance }); confirm(); snack.show('Insurance saved.'); onDone(); }
+    try { await insuranceApi.save(p as Policy); await Promise.all([qc.invalidateQueries({ queryKey: qk.insurance }), qc.invalidateQueries({ queryKey: ['receipt'] })]); confirm(); snack.show('Insurance saved.'); onDone(); }
     catch (e) { snack.show(apiError(e)); } finally { setBusy(false); }
   };
   return (

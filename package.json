@@ -67,7 +67,7 @@
     "android:release": "expo run:android --variant release",
     "typecheck": "tsc --noEmit",
     "lint": "eslint app src modules --ext .ts,.tsx",
-    "test": "node --import ./tests/resolve.mjs --test 'tests/*.test.ts'"
+    "test": "node --import ./tests/resolve.mjs --test \"tests/*.test.ts\""
   },
   "private": true
 }

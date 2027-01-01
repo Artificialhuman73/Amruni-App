@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/openExternal';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
@@ -18,7 +19,7 @@ export function HeldBack({ why, onClose }: { why: Held | null; onClose: () => vo
       <View style={{ gap: 16 }}>
         <Text variant="body">This could hurt whoever reads it. Swearing about your own day is fine here, but not at each other.</Text>
         <Button label="Got it" onPress={onClose} />
-        <Button label="Having a hard time? Call 14416" icon={Phone} variant="text" size="md" onPress={() => void Linking.openURL('tel:14416')} />
+        <Button label="Having a hard time? Call 14416" icon={Phone} variant="text" size="md" onPress={() => void openExternal('tel:14416')} />
       </View>
     </Sheet>
   );
@@ -26,8 +27,8 @@ export function HeldBack({ why, onClose }: { why: Held | null; onClose: () => vo
     <Sheet visible={!!why} onClose={onClose} title="We held this one back">
       <View style={{ gap: 12 }}>
         <Text variant="body">Some of these words are about ending a life, so we did not post them. If that is how you feel, please talk to someone now. You deserve help today.</Text>
-        <Button label="Call Tele-MANAS, 14416" icon={Phone} onPress={() => void Linking.openURL('tel:14416')} />
-        <Button label="In danger right now? Call 112" variant="dangerSoft" size="md" onPress={() => void Linking.openURL('tel:112')} />
+        <Button label="Call Tele-MANAS, 14416" icon={Phone} onPress={() => void openExternal('tel:14416')} />
+        <Button label="In danger right now? Call 112" variant="dangerSoft" size="md" onPress={() => void openExternal('tel:112')} />
         <Button label="See all support" variant="text" size="md" onPress={() => { onClose(); router.navigate('/(app)/(tabs)/help'); }} />
         <Text variant="bodySm" color="inkMuted">Tele-MANAS is free and open all day and night. Your words are still here if you want to change them.</Text>
       </View>

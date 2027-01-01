@@ -1,6 +1,7 @@
+import { KeyboardSpace } from '@/ui/KeyboardSpace';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocked } from '@/lib/lock';
-import { BackHandler, KeyboardAvoidingView, Modal, Pressable, StyleSheet, View, type ViewProps } from 'react-native';
+import { BackHandler, Modal, Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -117,7 +118,7 @@ export function Sheet({ visible, onClose, title, children, max = 0.9, bg, scroll
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }, dim]}>
             <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" />
           </Animated.View>
-          <KeyboardAvoidingView behavior="padding" style={[styles.anchor, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
+          <KeyboardSpace style={[styles.anchor, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
             <GestureDetector gesture={pan}>
               <Animated.View
                 accessibilityViewIsModal
@@ -141,7 +142,7 @@ export function Sheet({ visible, onClose, title, children, max = 0.9, bg, scroll
                 {footer ? <Foot style={[pad, { paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.divider }]}>{footer}</Foot> : null}
               </Animated.View>
             </GestureDetector>
-          </KeyboardAvoidingView>
+          </KeyboardSpace>
         </SnackbarProvider>
         </View>
         {locked ? <LockCover /> : null}
