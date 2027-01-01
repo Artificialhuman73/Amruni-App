@@ -36,7 +36,7 @@ export default function ReceiptScreen() {
   const test = !!p.reference?.startsWith('order_mock');
   const pay: [string, string | null | undefined][] = [['Amount', rupees(p.amount)], ['Status', test ? 'Test payment, no money taken' : p.status ? STATUS[p.status] ?? p.status : null], ['Paid on', long(p.paidAt)], ['Reference', test ? null : p.reference], ['Receipt', r.receiptNo]];
   const visit: [string, string | null | undefined][] = [['For', r.patient.name ?? r.patient.note], ['With', w.name], ['Specialty', specLabel(w.specialty)], ['Date', long(v.date)], ['Time', v.time?.toLowerCase()], ['By', v.mode === 'chat' ? 'Chat' : 'Video'], ['Reason', v.reason], ['Diagnosis', v.diagnosis], ['Follow-up', long(v.followUp) ?? v.followUp]];
-  const policy = r.policy ? POLICY.map(([k, l]) => [l, (r.policy as Record<string, string | undefined>)[k]] as [string, string | undefined]).filter(([, x]) => x) : [];
+  const policy = r.policy && r.policy.payerType !== 'self' ? POLICY.filter(([k]) => k !== 'policyHolder' || r.policy?.relationship !== 'Myself').map(([k, l]) => [l, (r.policy as Record<string, string | undefined>)[k]] as [string, string | undefined]).filter(([, x]) => x) : [];
   const share = async () => {
     setBusy(true);
     try { await sharePdf(`Amruni receipt ${r.receiptNo}`, `<h1>Receipt</h1>${table(pay)}<h2>Consultation</h2>${table(visit)}${policy.length ? `<h2>Insurance</h2>${table(policy)}` : ''}${r.disclaimer ? para(r.disclaimer) : ''}`); }

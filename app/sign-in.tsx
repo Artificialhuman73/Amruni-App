@@ -1,5 +1,7 @@
+import { KeyboardSpace } from '@/ui/KeyboardSpace';
+import { openExternal } from '@/lib/openExternal';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Pressable, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
@@ -140,7 +142,7 @@ export default function SignIn() {
         <Text variant="overline" color="inkSubtle" style={{ marginTop: 10 }}>For every stage of life</Text>
       </Animated.View>
 
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, marginLeft: short ? paneW : 0 }} pointerEvents="box-none">
+      <KeyboardSpace style={{ flex: 1, marginLeft: short ? paneW : 0 }} pointerEvents="box-none">
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} pointerEvents="box-none"
           contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: short ? insets.top + 64 : logoCenterY + 56, paddingBottom: Math.max(insets.bottom, 12) + 16 }}>
           <View style={{ flexGrow: 1, width: '100%', maxWidth: 440, alignSelf: 'center' }}>
@@ -181,12 +183,12 @@ export default function SignIn() {
             <Reveal t={t} at={REVEAL + 0.33}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 14, borderRadius: 14, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
                 <ShieldCheck size={20} color={c.brand} strokeWidth={2} />
-                <Text variant="bodySm" color="inkMuted" style={{ flex: 1 }} onPress={() => Linking.openURL('tel:112')} accessibilityRole="link">Not an emergency service. In an emergency, call 112.</Text>
+                <Text variant="bodySm" color="inkMuted" style={{ flex: 1 }} onPress={() => openExternal('tel:112')} accessibilityRole="link">Not an emergency service. In an emergency, call 112.</Text>
               </View>
             </Reveal>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSpace>
 
       <View style={{ position: 'absolute', top: insets.top + 12, right: insets.right + 16 }}>
         <Reveal t={t} at={REVEAL} lift={0}>

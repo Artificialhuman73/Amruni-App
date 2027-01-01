@@ -370,6 +370,16 @@ CREATE INDEX IF NOT EXISTS idx_meds_user ON medications(user_id, active);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_meds_from_record
   ON medications(user_id, record_id, name) WHERE record_id IS NOT NULL;
 
+CREATE TABLE IF NOT EXISTS medication_schedule_history (
+  id INTEGER PRIMARY KEY,
+  medication_id TEXT NOT NULL REFERENCES medications(id) ON DELETE CASCADE,
+  through_minute TEXT NOT NULL,
+  times TEXT NOT NULL,
+  started_on TEXT,
+  ends_on TEXT,
+  active INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_med_schedule ON medication_schedule_history(medication_id, through_minute);
 CREATE TABLE IF NOT EXISTS medication_doses (
   user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   medication_id TEXT NOT NULL REFERENCES medications(id) ON DELETE CASCADE,
@@ -1045,6 +1055,8 @@ def insurance_json(row, full=False) -> dict:
     Everything else — a booking summary, a doctor's chart — gets the mask, so
     a screenshot of any of those is not a credential.
     """
+    if row["payer_type"] == "self":
+        return {"country": row["country"], "payerType": "self", "updatedAt": row["updated_at"]}
     policy_number = crypto.dec(row["policy_number"]) or ""
     member_id = crypto.dec(row["member_id"]) or ""
     out = {
@@ -1053,7 +1065,7 @@ def insurance_json(row, full=False) -> dict:
         "insurer": crypto.dec(row["insurer"]),
         "planName": crypto.dec(row["plan_name"]),
         "groupNumber": crypto.dec(row["group_number"]) if full else None,
-        "policyHolder": crypto.dec(row["policy_holder"]),
+        "policyHolder": None if row["relationship"] == "Myself" else crypto.dec(row["policy_holder"]),
         "relationship": row["relationship"],
         "validTill": row["valid_till"],
         "tpa": crypto.dec(row["tpa"]),

@@ -109,7 +109,6 @@ export default function Otp() {
           );
         })}
       </Pressable>
-      </Animated.View>
       <TextInput
         ref={input}
         value={code}
@@ -119,9 +118,10 @@ export default function Otp() {
         autoComplete="sms-otp"
         textContentType="oneTimeCode"
         caretHidden
-        style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }}
+        style={{ position: 'absolute', bottom: 0, left: 0, opacity: 0, width: 1, height: 1 }}
         accessibilityLabel="One-time code, six digits"
       />
+      </Animated.View>
 
       {error ? <Text variant="bodySm" color="alert" style={{ marginTop: 14 }} accessibilityLiveRegion="polite">{error}</Text> : null}
       <Text variant="body" color="inkMuted" style={{ marginTop: 20 }}>

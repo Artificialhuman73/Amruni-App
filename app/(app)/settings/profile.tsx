@@ -15,7 +15,7 @@ import { bmiBand, bmiOf, PICKS } from '@/features/profile/fields';
 import { useApp } from '@/store/app';
 import { whoOf } from '@/lib/who';
 import { draftDob } from '@/store/onboarding';
-import { fmt } from '@/lib/dates';
+import { ageFromDob, fmt } from '@/lib/dates';
 import { isDialable } from '@/lib/phone';
 import { PickError, pickPhoto } from '@/lib/pickFile';
 import { fittingStage, stageLabel, stagesFor, type Gender, type Stage } from '@/lib/lifeStage';
@@ -63,9 +63,10 @@ export default function ProfileScreen() {
   const set = (x: Partial<Profile>) => setP((v) => ({ ...v, ...x }));
 
   const h = num(height); const w = num(weight); const sl = num(sleep);
+  const profileAge = ageFromDob(dob);
   const err = {
     name: name.trim().length < 2 ? 'Enter a name of at least two letters.' : null,
-    dob: !dob ? 'Enter a full date of birth.' : null,
+    dob: !dob ? 'Enter a full date of birth.' : profileAge == null || profileAge < 10 || profileAge > 110 ? 'Enter a date of birth for ages 10 to 110.' : null,
     email: p.email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(p.email) ? 'This email looks incomplete.' : null,
     height: !between(h, 50, 250) || (height && h === undefined) ? 'Enter a height between 50 and 250 cm.' : null,
     weight: !between(w, 10, 350) || (weight && w === undefined) ? 'Enter a weight between 10 and 350 kg.' : null,

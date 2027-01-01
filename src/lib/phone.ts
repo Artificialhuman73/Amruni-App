@@ -51,3 +51,11 @@ export function maskPhone(p: string): string {
 }
 /** A contact's number typed freely: Indian by default, any country with +. */
 export const isDialable = (p: string) => (p.trim().startsWith('+') ? /^\+\d{8,15}$/.test(e164(p)) : isIndian(p));
+
+/** Seed numbers are test logins, never WhatsApp destinations. */
+export function chatNumber(doctor?: { phone?: string | null; name?: string } | null) {
+  const override = /samadhana/i.test(doctor?.name ?? '') ? process.env.EXPO_PUBLIC_SAMADHANA_WHATSAPP : undefined;
+  const number = e164(override?.trim() || doctor?.phone || '');
+  if (!isDialable(number) || /^\+9198765432(?:1\d|2[0-7])$/.test(number)) return null;
+  return number;
+}

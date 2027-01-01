@@ -1,6 +1,7 @@
+import { openExternal } from '@/lib/openExternal';
 import { Press } from '@/ui/Press';
 import { useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -155,7 +156,7 @@ export function PregnancyPane() {
               <Text variant="body" style={{ color: c.emergencyInk, marginTop: 4 }}>{URGENCY_COPY[worst as 'now' | 'today'].body}</Text>
               {hit.map((f) => <Text key={f.id} variant="bodySm" style={{ color: c.emergencyInk, marginTop: 8 }}><Text variant="bodySm" weight="bold" style={{ color: c.emergencyInk }}>{f.label}. </Text>{f.meaning}</Text>)}
               <View style={{ gap: 8, marginTop: 14 }}>
-                <Button label="Call 112" variant="danger" icon={Phone} onPress={() => Linking.openURL('tel:112')} />
+                <Button label="Call 112" variant="danger" icon={Phone} onPress={() => openExternal('tel:112')} />
                 <Button label="Talk to a doctor now" variant="outlined" size="md" onPress={() => router.navigate('/(app)/(tabs)/consult')} />
                 <Button label="I have already been seen about this" variant="text" size="sm" onPress={() => { setSeen(true); snack.show('Noted. It stays on today\'s record either way.'); }} />
               </View>

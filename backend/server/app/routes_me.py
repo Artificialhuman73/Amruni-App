@@ -81,16 +81,34 @@ def me_payload(user_id: int) -> dict:
     }
 
 
-class ProfilePatch(BaseModel):
-    name: str | None = None
+from datetime import date as calendar_date
+from pydantic import field_validator
+
+
+class BirthDateModel(BaseModel):
     dob: str | None = None
+
+    @field_validator("dob")
+    @classmethod
+    def check_birth_date(cls, value):
+        if value is None:
+            return None
+        born = calendar_date.fromisoformat(value)
+        today = calendar_date.today()
+        age = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+        if not 10 <= age <= 110:
+            raise ValueError("Age must be between 10 and 110")
+        return born.isoformat()
+
+
+class ProfilePatch(BirthDateModel):
+    name: str | None = None
     lifeStage: str | None = None
     isOnboarded: bool | None = None
 
 
-class UserSlice(BaseModel):
+class UserSlice(BirthDateModel):
     name: str | None = None
-    dob: str | None = None
     lifeStage: str | None = None
     goal: str | None = None
     isOnboarded: bool | None = None

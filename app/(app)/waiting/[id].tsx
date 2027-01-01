@@ -17,7 +17,7 @@ import { bookingApi, type Appointment, type Slot } from '@/services/endpoints';
 import { apiError } from '@/services/http';
 import { doctorName, minutesUntil, whenLabel } from '@/lib/appointments';
 import { rupees, specLabel } from '@/lib/specialty';
-import { waLink } from '@/lib/phone';
+import { chatNumber, waLink } from '@/lib/phone';
 import { qk } from '@/features/queries';
 import { SlotPicker, useOpenSlots } from '@/features/consult/SlotPicker';
 import { BeforeVisit } from '@/features/consult/BeforeVisit';
@@ -85,13 +85,14 @@ export default function Waiting() {
   const join = async () => {
     try {
       if (chat) {
-        if (!a.doctor?.phone) { snack.show('This doctor has no chat number on file yet. Please write to support.'); return; }
-        await Linking.openURL(waLink(a.doctor.phone, `Hello, I have booked a chat consultation on Amruni. Reference ${a.appointmentId.slice(-10).toUpperCase()}.`));
+        const number = chatNumber(a.doctor);
+        if (!number) { router.push('/settings/support'); return; }
+        await Linking.openURL(waLink(number, `Hello, I have booked a chat consultation on Amruni. Reference ${a.appointmentId.slice(-10).toUpperCase()}.`));
       } else if (a.meetLink) await Linking.openURL(a.meetLink);
       else snack.show('Your video link is still being made. Try again in a moment.');
     } catch { snack.show(chat ? 'WhatsApp could not be opened on this phone.' : 'No app on this phone could open the video link.'); }
   };
-  const settle = async () => { await Promise.all([qc.invalidateQueries({ queryKey: qk.appointments }), qc.invalidateQueries({ queryKey: ['appointment', id] }), qc.invalidateQueries({ queryKey: ['slots'] })]); };
+  const settle = async () => { await Promise.all([qc.invalidateQueries({ queryKey: qk.appointments }), qc.invalidateQueries({ queryKey: ['appointment', id] }), qc.invalidateQueries({ queryKey: ['slots'] }), qc.invalidateQueries({ queryKey: ['doctors'] }), qc.invalidateQueries({ queryKey: ['receipt', id] })]); };
   const cancel = async () => {
     setBusy(true);
     try { await bookingApi.cancel(a.appointmentId); await settle(); setSheet(null); confirm(); }
@@ -113,7 +114,7 @@ export default function Waiting() {
   return (
     <Screen footer={(
       <View style={{ gap: 8 }}>
-        <Button label={chat ? 'Open chat on WhatsApp' : 'Join consultation'} icon={chat ? MessageCircle : Video} onPress={join} disabled={!ready} />
+        <Button label={chat ? (chatNumber(a.doctor) ? 'Open chat on WhatsApp' : 'Contact support') : 'Join consultation'} icon={chat ? MessageCircle : Video} onPress={join} disabled={!ready} />
         {!ready ? <Text variant="bodySm" color="inkMuted" align="center">Opens 10 minutes before the start</Text> : null}
       </View>
     )}>

@@ -89,7 +89,8 @@ export default function Medicines() {
   const qc = useQueryClient();
   const snack = useSnackbar();
   const { medications, past, today: due, isLoading, isError, data: known, refetch } = useMeds();
-  const adherence = useQuery({ queryKey: ['adherence'], queryFn: () => medsApi.adherence(14), enabled: medications.some((m) => m.times?.length) });
+  const hasSchedule = [...medications, ...past].some((m) => m.times?.length);
+  const adherence = useQuery({ queryKey: [...qk.meds, 'adherence', 14], queryFn: () => medsApi.adherence(14), enabled: hasSchedule });
   const [sheet, setSheet] = useState<{ med: Medication | null; again?: Medication } | null>(null);
   const taken = due.filter((d) => d.taken).length;
   const sending = useRef(0);
@@ -105,7 +106,6 @@ export default function Medicines() {
     try {
       if (d.taken) await medsApi.undo(d.id, today(), d.slot); else await medsApi.take(d.id, today(), d.slot);
       if (!d.taken && taken + 1 === due.length) confirm();
-      void qc.invalidateQueries({ queryKey: ['adherence'] });
     } catch (e) { flip(d.taken); snack.show(apiError(e)); }
     // Only after the last of several quick taps: a list from in between would miss the others.
     if (--sending.current === 0) void qc.invalidateQueries({ queryKey: qk.meds });
@@ -143,7 +143,7 @@ export default function Medicines() {
         </Section>
       ) : null}
 
-      {adherence.data?.rate != null && adherence.data.scheduled > 3 ? (
+      {hasSchedule && adherence.data?.rate != null && adherence.data.scheduled > 3 ? (
         <Card padded={16}>
           <Text variant="titleSm">{`${adherence.data.taken} of ${adherence.data.scheduled} doses in two weeks`}</Text>
           <Text variant="bodySm" color="inkMuted" style={{ marginTop: 2 }}>{adherence.data.rate >= 0.8 ? 'That is a steady routine.' : 'Missed ones happen. Linking a dose to a meal or brushing your teeth can help.'}</Text>

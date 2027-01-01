@@ -1,4 +1,5 @@
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardSpace } from '@/ui/KeyboardSpace';
+import { ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -84,8 +85,8 @@ export function Screen({
   return (
     <View style={[styles.root, { backgroundColor: background }]}>
       <StatusBar style={statusStyle} />
-      {/* Edge-to-edge windows are not resized for the keyboard, so both platforms pad for it. */}
-      {keyboard ? <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">{inner}</KeyboardAvoidingView> : inner}
+      {/* Avoid reserving the keyboard height twice on Android. */}
+      {keyboard ? <KeyboardSpace style={{ flex: 1 }}>{inner}</KeyboardSpace> : inner}
       {/* Scrolled content fades out before the clock and battery instead of running through them. */}
       {scroll && !bare && insets.top ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>

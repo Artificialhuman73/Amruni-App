@@ -1,4 +1,5 @@
-import { Linking, View } from 'react-native';
+import { openExternal } from '@/lib/openExternal';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Page, Section } from '@/ui/Page';
@@ -45,8 +46,8 @@ export default function Samadhana() {
       </Group>
       <Section title="Need someone now?">
         <Group>
-          <LinkRow icon={Phone} title="Tele-MANAS, 14416" value="Free, day and night, many languages" onPress={() => void Linking.openURL('tel:14416')} />
-          <LinkRow icon={Phone} title="Emergency, 112" value="If you or someone else is in danger" onPress={() => void Linking.openURL('tel:112')} last />
+          <LinkRow icon={Phone} title="Tele-MANAS, 14416" value="Free, day and night, many languages" onPress={() => void openExternal('tel:14416')} />
+          <LinkRow icon={Phone} title="Emergency, 112" value="If you or someone else is in danger" onPress={() => void openExternal('tel:112')} last />
         </Group>
       </Section>
       <Note icon={Lock}>What you share here goes to the counsellor you book, and nobody else at Amruni reads it.</Note>

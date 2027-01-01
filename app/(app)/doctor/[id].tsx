@@ -1,3 +1,4 @@
+import { chatNumber } from '@/lib/phone';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -36,14 +37,14 @@ export default function DoctorProfile() {
 
   const licences = d.licences ?? [];
   const fee = mode === 'video' ? chosen?.price ?? d.videoFee : d.chatFee;
-  const canContinue = mode === 'chat' || !!chosen;
+  const canContinue = mode === 'chat' ? !!chatNumber(d) : !!chosen;
   const go = () => router.push({ pathname: '/book/[id]', params: { id: String(d.id), mode, slotId: chosen?.id ?? '' } });
 
   return (
     <Screen footer={(
       <View style={{ gap: 6 }}>
         {chosen && mode === 'video' ? <Animated.View key={chosen.id} entering={FadeInDown.duration(motion.base)}><Text variant="label" weight="semi" align="center" accessibilityLiveRegion="polite">{fmt(chosen.date, { weekday: 'long', day: 'numeric', month: 'long' })} · {chosen.time.toLowerCase()}</Text></Animated.View> : null}
-        <Button label={canContinue ? `Continue · ${rupees(fee)}` : 'Choose a time'} onPress={go} disabled={!canContinue} />
+        <Button label={canContinue ? `Continue · ${rupees(fee)}` : mode === 'chat' ? 'Chat unavailable' : 'Choose a time'} onPress={go} disabled={!canContinue} />
       </View>
     )}>
       <AppBar />
@@ -74,7 +75,9 @@ export default function DoctorProfile() {
 
         <Segmented value={mode} onChange={(m) => { setMode(m); setChosen(null); }} label="Consultation type" options={[{ id: 'video', label: `Video · ${rupees(d.videoFee)}` }, { id: 'chat', label: `Chat · ${rupees(d.chatFee)}` }]} />
 
-        {mode === 'chat' ? (
+        {mode === 'chat' && !chatNumber(d) ? (
+          <Button label="Choose a video appointment" variant="outlined" onPress={() => setMode('video')} />
+        ) : mode === 'chat' ? (
           <Card tint={c.skySoft} borderColor="transparent" padded={14}>
             <Text variant="label" weight="bold" color="sky">Instant chat</Text>
             <Text variant="bodySm" color="inkMuted" style={{ marginTop: 4 }}>{d.chatFee > 0 ? 'After you pay, you' : 'You'} connect with {d.name} on WhatsApp straight away. No time to choose.</Text>

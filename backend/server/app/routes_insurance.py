@@ -77,6 +77,11 @@ def put_insurance(body: PolicyBody, user: dict = Depends(current_user)):
     if not body.country.strip():
         raise HTTPException(400, "Country of residence is required.")
 
+    if body.payerType == "self":
+        body = PolicyBody(country=body.country, payerType="self")
+    elif body.relationship == "Myself":
+        body.policyHolder = None
+
     missing = [
         field for field in REQUIRED_BY_PAYER[body.payerType]
         if not (getattr(body, field) or "").strip()
@@ -207,7 +212,7 @@ def policy_for_doctor(db, user_id: int) -> dict | None:
     policy number, so she does not get it.
     """
     row = db.execute("SELECT * FROM insurance_policies WHERE user_id = ?", (user_id,)).fetchone()
-    if not row:
+    if not row or row["payer_type"] == "self":
         return None
     data = insurance_json(row)
     return {

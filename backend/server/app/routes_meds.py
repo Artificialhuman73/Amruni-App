@@ -181,6 +181,7 @@ def sync_from_prescription(db, user_id: int, record_id: int, prescription: list[
             same = (before or "") == (item.get("frequency") or "") and (crypto.dec(existing["dose"]) or "") == (item.get("dose") or "")
             if not existing["active"] and existing["stopped_by"] == "patient" and same:
                 continue
+            _remember_schedule(db, existing["id"])
             db.execute(
                 """UPDATE medications SET dose = ?, frequency = ?, times = ?, ends_on = ?,
                        doctor_name = ?, active = 1, stopped_by = NULL WHERE id = ?""",
@@ -205,8 +206,20 @@ def sync_from_prescription(db, user_id: int, record_id: int, prescription: list[
         _stop(db, med_id, "doctor")
 
 
+def _remember_schedule(db, med_id: str):
+    # Keep each schedule until the minute it changed. Dose records remain independent.
+    db.execute(
+        """INSERT INTO medication_schedule_history
+           (medication_id, through_minute, times, started_on, ends_on, active)
+           SELECT id, ?, COALESCE(times, '[]'), started_on, ends_on, active
+           FROM medications WHERE id = ?""",
+        (datetime.now().strftime("%Y-%m-%dT%H:%M"), med_id),
+    )
+
+
 def _stop(db, med_id: str, by: str):
     """Keeps the last day, so the days after it are not counted as missed."""
+    _remember_schedule(db, med_id)
     db.execute(
         """UPDATE medications SET active = 0, stopped_by = ?,
                ends_on = CASE WHEN ends_on IS NOT NULL AND ends_on < ? THEN ends_on ELSE ? END
@@ -335,6 +348,7 @@ def update_medication(med_id: str, body: MedBody, user: dict = Depends(current_u
         ).fetchone()
         if not existing:
             raise HTTPException(404, "Medicine not found.")
+        _remember_schedule(db, med_id)
         db.execute(
             """UPDATE medications SET name = ?, dose = ?, frequency = ?, times = ?,
                    started_on = ?, ends_on = ? WHERE id = ?""",
@@ -413,29 +427,41 @@ def adherence_summary(db, user_id: int, days: int = 14) -> dict:
 
     taken = {(d["medication_id"], d["date"], d["slot"]) for d in doses}
     per_med = {m["id"]: {"scheduled": 0, "taken": 0} for m in meds}
-    scheduled = 0
-    done = 0
-    for offset in range(days):
-        iso = (since + timedelta(days=offset)).isoformat()
-        for m in meds:
-            start = m["started_on"]
-            if start and iso < start:
-                continue
-            if m["ends_on"] and iso > m["ends_on"]:
-                continue
-            if not m["active"] and iso == today_iso:
-                continue
-            for slot in json.loads(m["times"] or "[]"):
-                # Today's later doses aren't late yet — counting them as missed
-                # would show a falling score every morning.
-                # One already ticked counts, however early.
-                if iso == today_iso and slot > now_hhmm and (m["id"], iso, slot) not in taken:
-                    continue
-                scheduled += 1
-                per_med[m["id"]]["scheduled"] += 1
-                if (m["id"], iso, slot) in taken:
-                    done += 1
-                    per_med[m["id"]]["taken"] += 1
+    history = {}
+    for version in db.execute(
+        """SELECT h.* FROM medication_schedule_history h
+           JOIN medications m ON m.id = h.medication_id
+           WHERE m.user_id = ? AND through_minute >= ? ORDER BY h.id""",
+        (user_id, since.isoformat()),
+    ):
+        history.setdefault(version["medication_id"], []).append(version)
+
+    # Include actual ticks even when a reminder moved or was taken early.
+    scheduled_slots = {key for key in taken if key[1] <= today_iso and key[0] in per_med}
+    cutoff = f"{today_iso}T{now_hhmm}"
+    for m in meds:
+        after = ""
+        versions = history.get(m["id"], [])
+        for version in [*versions, m]:
+            until = cutoff if version is m else version["through_minute"]
+            slots = json.loads(version["times"] or "[]")
+            if version["active"] or (version is m and not versions):
+                for offset in range(days):
+                    iso = (since + timedelta(days=offset)).isoformat()
+                    if version["started_on"] and iso < version["started_on"]:
+                        continue
+                    if version["ends_on"] and iso > version["ends_on"]:
+                        continue
+                    for slot in slots:
+                        if after < f"{iso}T{slot}" <= min(until, cutoff):
+                            scheduled_slots.add((m["id"], iso, slot))
+            after = until
+    scheduled = len(scheduled_slots)
+    done = len(scheduled_slots & taken)
+    for key in scheduled_slots:
+        counts = per_med[key[0]]
+        counts["scheduled"] += 1
+        counts["taken"] += int(key in taken)
 
     return {
         "days": days,

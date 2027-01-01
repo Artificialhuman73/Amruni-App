@@ -39,7 +39,7 @@ export type Prefs = {
 };
 
 const defaultPrefs: Prefs = {
-  theme: 'system', language: 'en', stage: null, goals: [], appLock: false, largeUi: false, bloomSeen: false,
+  theme: 'light', language: 'en', stage: null, goals: [], appLock: false, largeUi: false, bloomSeen: false,
   notify: { appointments: true, cycle: true, medicines: true, checkins: false, camps: false },
   channels: { sms: true, whatsapp: false, email: false },
   consented: {}, journalWeather: true, weatherAsked: false,

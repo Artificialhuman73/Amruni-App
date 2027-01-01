@@ -1,3 +1,4 @@
+import { cleanPolicy } from '@/lib/policy';
 import type { FormChoice, SharedForm } from '@/lib/formShare';
 import { Platform } from 'react-native';
 import { api } from './http';
@@ -315,8 +316,8 @@ export type ReceiptData = {
   policy?: Partial<Policy> | null; disclaimer?: string;
 };
 export const insuranceApi = {
-  get: () => d<Partial<Policy>>(api.get('/insurance')).then((p) => (p && p.country ? (p as Policy) : null)),
-  save: (p: Policy) => d<Policy>(api.put('/insurance', p)),
+  get: () => d<Partial<Policy>>(api.get('/insurance')).then((p) => (p && p.country ? cleanPolicy(p as Policy) : null)),
+  save: (p: Policy) => d<Policy>(api.put('/insurance', cleanPolicy(p))),
   remove: () => d<unknown>(api.delete('/insurance')),
   receipt: (appointmentId: string) => d<ReceiptData>(api.get(`/insurance/receipt/${appointmentId}`)),
 };

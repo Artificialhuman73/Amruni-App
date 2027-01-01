@@ -1,6 +1,8 @@
+import { openExternal } from '@/lib/openExternal';
+import { cancelQueuedContact } from '@/services/outbox';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Linking, Pressable, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -59,10 +61,11 @@ export default function Sos() {
   // A due date stays saved after the birth. Responders are told of a pregnancy only while it is one.
   const pregnant = settings.pregnancyMode && who.cycles;
 
-  const [adding, setAdding] = useState(false);
+  const { add } = useLocalSearchParams<{ add?: string }>();
+  const [adding, setAdding] = useState(add === '1');
   const [confirmSheet, setConfirmSheet] = useState<null | 'real' | 'test'>(null);
   const [phase, setPhase] = useState<'idle' | 'sending' | 'done'>('idle');
-  const [outcome, setOutcome] = useState<{ located: boolean; denied: boolean; opened: boolean; test: boolean } | null>(null);
+  const [outcome, setOutcome] = useState<{ located: boolean; denied: boolean; result: Awaited<ReturnType<typeof openComposer>>; test: boolean } | null>(null);
   const [reader, setReader] = useState(false);
   const [holding, setHolding] = useState(false);
   const [askFirst, setAskFirst] = useState(false);
@@ -107,18 +110,23 @@ export default function Sos() {
     const { fix, denied } = await currentFix();
     const body = smsBody(user.name, fix ? mapsLink(fix.lat, fix.lng) : null, medical, { test });
     const numbers = list.map((x) => x.phone);
-    // Logged before the messages app opens: they may never come back to this screen.
-    const logged = sosApi.saveAlert({ message: body, sentTo: list.map((x) => x.name), isTest: test }).then(() => true, () => false);
     const sent = await openComposer(numbers, body).catch(() => 'unavailable' as const);
-    // Never waited for: with a weak signal the next step has to show at once.
-    void logged.then((ok) => { if (ok) void qc.invalidateQueries({ queryKey: qk.sosAlerts }); else snack.show('The alert was written, but we could not add it to your list of alerts.'); });
-    setOutcome({ located: Boolean(fix), denied, opened: sent !== 'unavailable', test });
+    if (sent === 'sent' || sent === 'unknown') {
+      const logged = sosApi.saveAlert({ message: body, sentTo: list.map((x) => x.name), isTest: test }).then(() => true, () => false);
+      // Never waited for: with a weak signal the next step has to show at once.
+      void logged.then((ok) => { if (ok) void qc.invalidateQueries({ queryKey: qk.sosAlerts }); else snack.show('The alert was written, but we could not add it to your list of alerts.'); });
+    }
+    setOutcome({ located: Boolean(fix), denied, result: sent, test });
     setPhase('done');
   }, [list, user.name, medical, qc, snack, nobody]);  
 
   const fire = useCallback(() => { fired.current = true; void send(false); }, [send]);
 
   const remove = async (x: (typeof list)[number]) => {
+    if (x.pending) {
+      snack.show(cancelQueuedContact(String(x.id)) ? 'Contact removed.' : 'Contact is syncing. Try again in a moment.');
+      return;
+    }
     const again = () => sosApi.addContact({ name: x.name, phone: x.phone, relation: x.relation }).then(() => qc.invalidateQueries({ queryKey: qk.sosContacts })).catch((e) => { warn(); snack.show(apiError(e, `${x.name} is not on your list. Please add them again.`)); });
     // One tap takes away somebody an alert would reach, so it can be taken back.
     try { await sosApi.deleteContact(x.id); snack.show(`${x.name} removed.`, { label: 'Undo', onPress: () => void again() }); } catch (e) { warn(); snack.show(apiError(e, `${x.name} is still on your list. Please try again.`)); }
@@ -155,18 +163,21 @@ export default function Sos() {
         <AppBar title="" />
         <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><CircleCheck size={40} color={c.emergency} strokeWidth={1.8} /></View>
-          <Text variant="headline">{outcome.test ? 'Test alert ready' : 'Alert ready to send'}</Text>
+          <Text variant="headline">{outcome.result === 'sent' ? (outcome.test ? 'Test message sent' : 'Message sent') : outcome.result === 'cancelled' ? 'Message cancelled' : outcome.result === 'unknown' ? 'Check your messages' : 'SMS unavailable'}</Text>
           <Text variant="bodyLg" color="inkMuted">
-            {outcome.opened
-              ? `Your messages app is open with the alert written for ${list.length} contact${list.length === 1 ? '' : 's'}. Tap Send there to deliver it.`
+            {
+              outcome.result === 'sent' ? 'Your phone reported the message sent. Delivery is not confirmed.'
+              : outcome.result === 'cancelled' ? 'No message was sent.'
+              : outcome.result === 'unknown' ? 'We cannot confirm whether the message was sent. Check your messages before trying again.'
               : 'This phone cannot send SMS. Please call a contact or 112 now.'}
           </Text>
-          {!outcome.located ? (
+          {outcome.result !== 'sent' ? <Button label="Try again" onPress={() => setPhase('idle')} /> : null}
+          {!outcome.located && outcome.result !== 'cancelled' ? (
             <Card tint={c.warningBg} borderColor={c.warningBorder}><Text variant="bodySm" style={{ color: c.warningInk }}>{outcome.denied ? 'Location is off for Amruni, so your position is not in the message.' : 'We could not read your location in time, so it is not in the message.'} Tell them where you are.</Text></Card>
           ) : null}
           <View style={{ gap: 10 }}>
-            <Button label="Call 112 now" variant="danger" icon={Phone} onPress={() => Linking.openURL('tel:112')} />
-            {first ? <Button label={`Call ${first.name.split(' ')[0]}`} variant="outlined" icon={Phone} onPress={() => Linking.openURL(`tel:${first.phone}`)} /> : null}
+            <Button label="Call 112 now" variant="danger" icon={Phone} onPress={() => openExternal('tel:112')} />
+            {first ? <Button label={`Call ${first.name.split(' ')[0]}`} variant="outlined" icon={Phone} onPress={() => openExternal(`tel:${first.phone}`)} /> : null}
           </View>
         </View>
       </Screen>
@@ -236,7 +247,7 @@ export default function Sos() {
               </View>
               <IconButton icon={X} label={tr('Remove {who}', { who: x.name })} size={18} color={c.inkSubtle} onPress={() => void remove(x)} />
             </View>
-          )) : unknown ? <View style={{ marginTop: 8, gap: 8 }}><Button label="Call 112 now" variant="danger" icon={Phone} onPress={() => Linking.openURL('tel:112')} /><Button label="Try again" variant="tonal" size="md" loading={contacts.isFetching} onPress={() => void refetch()} /></View> : <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>No emergency contacts yet. Add a partner, parent or friend.</Text>}
+          )) : unknown ? <View style={{ marginTop: 8, gap: 8 }}><Button label="Call 112 now" variant="danger" icon={Phone} onPress={() => openExternal('tel:112')} /><Button label="Try again" variant="tonal" size="md" loading={contacts.isFetching} onPress={() => void refetch()} /></View> : <Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>No emergency contacts yet. Add a partner, parent or friend.</Text>}
         </Card>
 
         <Card padded={16}>
@@ -246,7 +257,7 @@ export default function Sos() {
           {askFirst ? <View style={{ marginTop: 12 }}><Button label="Allow location now" variant="tonal" size="md" onPress={() => { Location.requestForegroundPermissionsAsync().then((p) => setAskFirst(!p.granted && p.canAskAgain)).catch(() => undefined); }} /><Text variant="bodySm" color="inkMuted" style={{ marginTop: 8 }}>So your phone does not stop to ask in an emergency. SOS reads it only when you send an alert. Your journal can also use your rough area, to add the weather.</Text></View> : null}
         </Card>
 
-        <Button label="Call 112 now" variant="dangerSoft" icon={Phone} onPress={() => Linking.openURL('tel:112')} />
+        <Button label="Call 112 now" variant="dangerSoft" icon={Phone} onPress={() => openExternal('tel:112')} />
         <Text variant="bodySm" color="inkSubtle" align="center">112 is India's unified emergency number. SOS shares your location only inside an alert you send.</Text>
 
         {list.length ? <Button label="Send a test alert to my contacts" variant="text" onPress={() => setConfirmSheet('test')} /> : null}

@@ -227,7 +227,7 @@ export function ListRow({ title, value, trailing, onPress, last, destructive, le
   );
   if (!onPress) return body;
   return (
-    <Press accessibilityRole="button" accessibilityLabel={say(value ? `${title}. ${value}` : title)} onPress={() => { tap(); onPress(); }} android_ripple={{ color: c.brandWash }}>
+    <Press accessibilityRole="button" style={{ borderRadius: 14, overflow: 'hidden' }} accessibilityLabel={say(value ? `${title}. ${value}` : title)} onPress={() => { tap(); onPress(); }} android_ripple={{ color: c.brandWash }}>
       {body}
     </Press>
   );

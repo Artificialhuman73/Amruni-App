@@ -1,4 +1,5 @@
-import { Linking, View } from 'react-native';
+import { openExternal } from '@/lib/openExternal';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen } from '@/ui/Screen';
 import { Section } from '@/ui/Page';
@@ -12,7 +13,7 @@ import { fmt, dayFrom } from '@/lib/dates';
 import { usePrivateScreen } from '@/lib/privacy';
 import { useWho } from '@/lib/who';
 
-const call = (n: string) => () => void Linking.openURL(`tel:${n}`);
+const call = (n: string) => () => void openExternal(`tel:${n}`);
 
 /** A human voice first, scores second. Blocked from screenshots, and nothing here shows on Home or in a notification. */
 export default function Help() {
@@ -55,7 +56,7 @@ export default function Help() {
             <LinkRow icon={Phone} title="NIMHANS" value="080 4611 0007" onPress={call('08046110007')} />
             {who.gender !== 'male' ? <LinkRow icon={Phone} title="Women's helpline" value="181, if you are not safe at home" onPress={call('181')} /> : null}
             <LinkRow icon={Phone} title="Childline" value="1098, for anyone under 18" onPress={call('1098')} />
-            <LinkRow icon={Globe} title="NIMHANS website" value="Opens in your browser" onPress={() => void Linking.openURL('https://nimhans.ac.in')} last />
+            <LinkRow icon={Globe} title="NIMHANS website" value="Opens in your browser" onPress={() => void openExternal('https://nimhans.ac.in')} last />
           </Group>
         </Section>
         <Note icon={Lock}>Nothing you do here shows on Home or in a notification.</Note>

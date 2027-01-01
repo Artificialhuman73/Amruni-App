@@ -40,7 +40,8 @@ const scale = (id: string, label: string, ends: [string, string], x: Partial<Fie
 
 const safety = (extra: string[] = []): SectionDef => ({
   id: 'safety', title: 'First, is this an emergency?', note: 'These need care now, not a booked visit.', urgent: true,
-  fields: [multi('redFlags', 'Is any of this happening right now?', [...extra, 'Severe trouble breathing', 'Severe chest pain', 'Fainting or passing out', 'Sudden weakness, face drooping or slurred speech', 'Heavy bleeding that does not stop', 'A severe allergic reaction', 'A serious injury', 'Thoughts of ending my life'], { required: true })],
+  fields: [multi('redFlags', 'Is any of this happening right now?', [...extra, 'Severe trouble breathing', 'Severe chest pain', 'Fainting or passing out', 'Sudden weakness, face drooping or slurred speech', 'Heavy bleeding that does not stop', 'A severe allergic reaction', 'A serious injury', 'Thoughts of ending my life'], { required: true }),
+    long('otherProblem', 'What problem are you experiencing?', { when: (a) => has(a, 'redFlags', NONE), placeholder: 'Describe it in your own words' })],
 });
 const complaint: SectionDef = {
   id: 'complaint', title: 'What brings you here',
@@ -316,7 +317,7 @@ export function dangerIn(s: SectionDef, a: Answers): Danger | null {
 }
 
 /** Answers that are only true on the day: never carried to another visit, always asked again. */
-const DATED = /^(redFlags|lmp|pregNow|pregState|harmPast|srq\d+)$/;
+const DATED = /^(redFlags|otherProblem|lmp|pregNow|pregState|harmPast|srq\d+)$/;
 /** Last time's answers for a new visit, without the ones that go out of date. */
 export const carryOver = (a: Answers): Answers => Object.fromEntries(Object.entries(a).filter(([k]) => !DATED.test(k) && k !== '_version'));
 /** The parts to ask again before last time's answers can be sent. */

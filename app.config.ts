@@ -16,6 +16,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',
   android: {
+    softwareKeyboardLayoutMode: 'resize',
     package: 'com.amruni.app',
     versionCode: 1,
     adaptiveIcon: {

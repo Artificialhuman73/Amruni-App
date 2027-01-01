@@ -52,8 +52,8 @@ export function FieldView({ f, value, onChange, error, bilingual, from, last, on
 
       {f.kind === 'choice' || f.kind === 'multi' ? (
         opts.some((o) => o.length > 34) ? (
-          <View style={{ gap: 8 }}>{opts.map((o) => <ChoiceRow key={o} kind={f.kind === 'multi' ? 'multi' : 'single'} label={shown(o)} selected={f.kind === 'multi' ? list.includes(o) : value === o} onPress={() => (f.kind === 'multi' ? toggle(o) : pick(o))} />)}</View>
-        ) : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{opts.map((o) => <Chip key={o} role={f.kind === 'multi' ? 'checkbox' : 'radio'} label={shown(o)} selected={f.kind === 'multi' ? list.includes(o) : value === o} onPress={() => (f.kind === 'multi' ? toggle(o) : pick(o))} />)}</View>
+          <View style={{ gap: 8 }}>{opts.map((o) => <ChoiceRow key={o} kind={f.kind === 'multi' ? 'multi' : 'single'} label={f.id === 'redFlags' && o === f.exclusive ? 'Others' : shown(o)} selected={f.kind === 'multi' ? list.includes(o) : value === o} onPress={() => (f.kind === 'multi' ? toggle(o) : pick(o))} />)}</View>
+        ) : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{opts.map((o) => <Chip key={o} role={f.kind === 'multi' ? 'checkbox' : 'radio'} label={f.id === 'redFlags' && o === f.exclusive ? 'Others' : shown(o)} selected={f.kind === 'multi' ? list.includes(o) : value === o} onPress={() => (f.kind === 'multi' ? toggle(o) : pick(o))} />)}</View>
       ) : null}
 
       {f.kind === 'bool' ? <View style={{ flexDirection: 'row', gap: 8 }}>{[true, false].map((v) => <Chip key={String(v)} role="radio" label={v ? 'Yes' : 'No'} selected={value === v} onPress={() => onChange(value === v ? undefined : v)} style={{ flex: 1, maxWidth: 160 }} />)}</View> : null}

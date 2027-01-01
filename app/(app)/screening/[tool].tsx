@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/openExternal';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Linking, Pressable, View } from 'react-native';
+import { BackHandler, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInLeft, FadeInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
@@ -120,7 +121,7 @@ function Runner({ tool }: { tool: Tool }) {
             ))}</View></Card>
           ) : r.hideScore ? null : <Text variant="body">{`${tool.short} score: ${r.score}`}</Text>}
           <Note tone="warning">{tool.id === 'menopause' ? 'This is a list to take to a doctor, not a test.' : 'This is a screening, not a diagnosis. Only a qualified person can tell you what is going on.'}</Note>
-          {r.care !== 'self' ? <Button label="Call Tele-MANAS 14416" icon={Phone} variant="outlined" size="md" onPress={() => void Linking.openURL('tel:14416')} /> : null}
+          {r.care !== 'self' ? <Button label="Call Tele-MANAS 14416" icon={Phone} variant="outlined" size="md" onPress={() => void openExternal('tel:14416')} /> : null}
           <Text variant="bodySm" color="inkMuted">{saved === 'yes' ? 'Saved to your record. It never appears on Home or in notifications.' : saved === 'saving' ? 'Saving…' : 'Not saved yet.'}</Text>
           {saved === 'no' ? <Button label="Try saving again" variant="tonal" size="sm" onPress={() => void save(answers)} /> : null}
         </Animated.View>
@@ -129,7 +130,7 @@ function Runner({ tool }: { tool: Tool }) {
   }
 
   const urgent = tool.id === 'cssrs';
-  const help = <Button label="Need help now? Call 14416, free" icon={Phone} variant={urgent ? 'tonal' : 'text'} onPress={() => void Linking.openURL('tel:14416')} />;
+  const help = <Button label="Need help now? Call 14416, free" icon={Phone} variant={urgent ? 'tonal' : 'text'} onPress={() => void openExternal('tel:14416')} />;
   if (phase === 'intro') return (
     <Page title={tool.label} bg={ground} intro={tool.intro} footer={(
       <View style={{ gap: 8 }}>
@@ -211,13 +212,13 @@ function Safety({ ground, onContinue, more, contacts, onCounsellor }: { ground: 
         <Text variant="headline" align="center">Thank you for telling us.</Text>
         <Text variant="bodyLg" color="inkMuted" align="center" style={{ maxWidth: 300 }}>What you're feeling matters, and you don't have to carry it alone. Talking to someone today can help.</Text>
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 14 }}>
-          <Button label="Call Tele-MANAS 14416" icon={Phone} bg={c.mauve} fg={c.onTone} onPress={() => Linking.openURL('tel:14416')} />
+          <Button label="Call Tele-MANAS 14416" icon={Phone} bg={c.mauve} fg={c.onTone} onPress={() => openExternal('tel:14416')} />
           <Button label="Talk to an Amruni counsellor" variant="outlined" onPress={onCounsellor} />
           {first ? <Button label={tr('Message {who}', { who: first.name.split(' ')[0] })} variant="outlined" onPress={messagePerson} /> : null}
         </View>
         <Card padded={14} style={{ alignSelf: 'stretch' }}>
           <Text variant="body">If you might act on these thoughts right now, call 112 or go to the nearest hospital emergency.</Text>
-          <View style={{ marginTop: 10 }}><Button label="Call 112" icon={Phone} variant="dangerSoft" size="md" onPress={() => void Linking.openURL('tel:112')} /></View>
+          <View style={{ marginTop: 10 }}><Button label="Call 112" icon={Phone} variant="dangerSoft" size="md" onPress={() => void openExternal('tel:112')} /></View>
         </Card>
         <Button label={more ? 'Carry on with the questions' : 'See my result'} variant="text" onPress={onContinue} />
       </Animated.View>

@@ -30,7 +30,7 @@ export function usePostActions() {
     vote: async (post: Post, i: number) => { const r = await communityApi.vote(post.id, i); change(post.id, (p) => ({ ...p, ...r })); },
     drop: (id: string) => eachPost(qc, (p) => (p.id === id ? null : p)),
     replied: (parent: string) => { change(parent, (p) => ({ ...p, replyCount: p.replyCount + 1 })); void qc.invalidateQueries({ queryKey: ['thread', parent] }); },
-    refresh: () => Promise.all([qc.invalidateQueries({ queryKey: ['feed'] }), qc.invalidateQueries({ queryKey: ['thread'] })]),
+    refresh: () => Promise.all([qc.invalidateQueries({ queryKey: ['feed'] }), qc.invalidateQueries({ queryKey: ['thread'] }), qc.invalidateQueries({ queryKey: ['journal'] })]),
   };
 }
 

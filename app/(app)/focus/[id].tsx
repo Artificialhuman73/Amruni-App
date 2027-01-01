@@ -1,4 +1,5 @@
-import { Linking, View } from 'react-native';
+import { openExternal } from '@/lib/openExternal';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Page, Section } from '@/ui/Page';
 import { Text } from '@/ui/Text';
@@ -53,7 +54,7 @@ export default function FocusPage() {
       </Section>
       <Card padded={16} tint={c.emergencySoft} borderColor="transparent">
         <Text variant="body" style={{ color: c.emergencyInk }}>{f.urgent}</Text>
-        {f.id === 'postnatal' ? <View style={{ gap: 8, marginTop: 14 }}><Button label="Call 112" variant="danger" size="md" icon={Phone} onPress={() => void Linking.openURL('tel:112')} /><Button label="Tele-MANAS 14416, free, day and night" variant="outlined" size="md" onPress={() => void Linking.openURL('tel:14416')} /></View> : null}
+        {f.id === 'postnatal' ? <View style={{ gap: 8, marginTop: 14 }}><Button label="Call 112" variant="danger" size="md" icon={Phone} onPress={() => void openExternal('tel:112')} /><Button label="Tele-MANAS 14416, free, day and night" variant="outlined" size="md" onPress={() => void openExternal('tel:14416')} /></View> : null}
       </Card>
       <Note>General information, not yet reviewed by a clinician. It does not replace a doctor.</Note>
     </Page>
